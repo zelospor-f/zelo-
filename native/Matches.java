@@ -873,6 +873,7 @@ abstract class Matches extends Leaderboard {
         card.addView(top, lpm(0, 0, 0, 12));
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // keep team_a (home) on the same side as the first score number
         TextView a = txt(teamName(m.optString("team_a", "")), Color.WHITE, 15, true); a.setGravity(Gravity.CENTER);
         TextView b = txt(teamName(m.optString("team_b", "")), Color.WHITE, 15, true); b.setGravity(Gravity.CENTER);
         TextView md = txt(mid, live ? 0xFF14F195 : GOLD, (done || live) ? 24 : 18, true);
