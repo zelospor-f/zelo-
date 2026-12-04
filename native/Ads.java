@@ -245,7 +245,7 @@ abstract class Ads extends Store {
         try {
             RewardedAd.load(this, AD_REWARDED, new AdRequest.Builder().build(), new RewardedAdLoadCallback() {
                 @Override public void onAdFailedToLoad(LoadAdError e) {
-                    adStatus(L("لا توجد إعلانات متاحة حاليًا، عُد بعد قليل.", "No ads are available right now. Please check back soon."), true);
+                    adStatus("Ad error " + e.getCode() + ": " + e.getMessage(), true);
                     adEnd();
                 }
                 @Override public void onAdLoaded(RewardedAd ad) {
