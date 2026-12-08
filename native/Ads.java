@@ -448,7 +448,6 @@ abstract class Ads extends Store {
     }
 
     protected void adShowBanner() {
-        if (true) return; // الإعلان صار بين المنشورات (adFeedView) بدل الشريط الثابت
         if (adBannerOn || uid == null) return;
         fetchTier(new TierCb() { @Override public void on(int tier) {
             if (tier >= 1 || adBannerOn) return;
