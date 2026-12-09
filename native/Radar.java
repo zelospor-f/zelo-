@@ -615,7 +615,7 @@ abstract class Radar extends Referrals {
         c.addView(txt("● " + L("مباراة مباشرة الآن", "Live now"), 0xFF14F195, 11, true));
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t1 = txt(teamName(m.optString("team_a")), Color.WHITE, 14, true), sc = txt(h + " - " + a, 0xFF14F195, 22, true), t2 = txt(teamName(m.optString("team_b")), Color.WHITE, 14, true);
+        TextView t1 = txt(teamName(m.optString("team_a")), Color.WHITE, 14, true), sc = txt(a + " - " + h, 0xFF14F195, 22, true), t2 = txt(teamName(m.optString("team_b")), Color.WHITE, 14, true);
         t1.setGravity(Gravity.CENTER); t2.setGravity(Gravity.CENTER); sc.setGravity(Gravity.CENTER);
         row.addView(t1, lpw(1f)); row.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)); row.addView(t2, lpw(1f));
         c.addView(row, lpm(0, 6, 0, 0));

@@ -364,8 +364,8 @@ abstract class Leagues extends Matches {
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView big, tag;
-        if (fin) { big = txt((m.isNull("home_score") ? "-" : m.optString("home_score")) + " - " + (m.isNull("away_score") ? "-" : m.optString("away_score")), Color.WHITE, 24, true); tag = txt(L("انتهت", "Full time"), 0xFFC9D3FF, 10, true); }
-        else if (live) { big = txt((m.isNull("live_home") ? 0 : m.optInt("live_home")) + " - " + (m.isNull("live_away") ? 0 : m.optInt("live_away")), 0xFFFF5F7D, 24, true); tag = txt("● " + L("مباشر", "LIVE"), 0xFFFF5F7D, 10, true); }
+        if (fin) { big = txt((m.isNull("away_score") ? "-" : m.optString("away_score")) + " - " + (m.isNull("home_score") ? "-" : m.optString("home_score")), Color.WHITE, 24, true); tag = txt(L("انتهت", "Full time"), 0xFFC9D3FF, 10, true); }
+        else if (live) { big = txt((m.isNull("live_away") ? 0 : m.optInt("live_away")) + " - " + (m.isNull("live_home") ? 0 : m.optInt("live_home")), 0xFFFF5F7D, 24, true); tag = txt("● " + L("مباشر", "LIVE"), 0xFFFF5F7D, 10, true); }
         else { big = txt(fmtTime(when), GOLD, 21, true); tag = txt(L("بتوقيتك", "Your time"), 0xFFC9D3FF, 10, true); }
         big.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         tag.setPadding(dp(9), dp(1), dp(9), dp(1)); tag.setBackground(rbg(0x14FFFFFF, 0, 20));
