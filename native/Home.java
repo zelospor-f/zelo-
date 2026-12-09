@@ -2691,14 +2691,23 @@ public class Home extends Stories {
                     return;
                 }
             } catch (Exception ignore) {}
+            // لا ننتظر تحميل صف المستخدم من الشبكة إن وُجدت نسخة محفوظة: تجديد الجلسة فقط ثم الرئيسية
+            String cachedRow0 = "";
+            try { cachedRow0 = getSharedPreferences("zn_auth", MODE_PRIVATE).getString("urow", ""); } catch (Exception ignore) {}
+            final String cachedRow = cachedRow0;
             pool.execute(new Runnable() {
                 @Override public void run() {
                     boolean ok = refreshSession();
-                    final JSONObject row = ok || token != null ? loadUserRow(uid) : null;
+                    JSONObject row0 = null;
+                    if (ok && cachedRow.length() > 0) { try { row0 = new JSONObject(cachedRow); } catch (Exception ignore) {} }
+                    final JSONObject row = row0 != null ? row0 : (ok || token != null ? loadUserRow(uid) : null);
                     runOnUiThread(new Runnable() { @Override public void run() {
                         if (token == null || (row == null && !restoreSession())) { clearSession(); startLogin(); return; }
                         applyUserRow(row);
                         buildHome();
+                        if (cachedRow.length() > 0) pool.execute(new Runnable() { @Override public void run() {
+                            try { loadUserRow(uid); } catch (Exception ignore) {}
+                        } });
                     } });
                 }
             });
