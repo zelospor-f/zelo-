@@ -183,6 +183,16 @@ jobs:
           </resources>
           EOF
 
+          cat > $APP_DIR/app/src/main/res/values/styles.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="ZeloTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+                  <item name="android:windowBackground">@color/ic_launcher_background</item>
+                  <item name="android:colorBackground">@color/ic_launcher_background</item>
+              </style>
+          </resources>
+          EOF
+
           mkdir -p $APP_DIR/app/src/main/res/drawable
           cat > $APP_DIR/app/src/main/res/drawable/ic_stat_zelo.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
@@ -234,7 +244,7 @@ jobs:
                   android:allowBackup="false"
                   android:supportsRtl="true"
                   android:usesCleartextTraffic="false"
-                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+                  android:theme="@style/ZeloTheme">
 
                   <meta-data
                       android:name="com.google.firebase.messaging.default_notification_icon"
