@@ -456,13 +456,6 @@ abstract class WalletWithdraw extends Ads {
 
     protected void wwRequest() {
         if (wwBusy || wwAmount <= 0) return;
-        if (!wwPro) {
-            wwMsg = L("وثّق حسابك بالاشتراك لتتمكن من السحب", "Verify your account by subscribing to be able to withdraw");
-            wwRender();
-            if (wwDlg != null) wwDlg.dismiss();
-            openSubscriptions();
-            return;
-        }
         if (wwAddr == null || wwAddr.length() == 0) { wwMsg = L("احفظ عنوان المحفظة أولاً", "Save your wallet address first"); wwRender(); return; }
         final long amt = wwAmount;
         pool.execute(new Runnable() { @Override public void run() {

@@ -458,10 +458,6 @@ abstract class Compose extends Profile {
     // ---------- الصور والفيديو ----------
     // camera=false: أيقونة الإرفاق (معرض صور وفيديو)، camera=true: أيقونة الكاميرا (صورة أو فيديو)
     private void cmPickMedia(final boolean camera) {
-        if (cmTier < 2) {
-            cmNote(L("📎 نشر الصور والفيديو في الباقة المميّزة (1.99$) فما فوق (اضغط)", "📎 Images and video need the Plus plan or higher (tap)"), "media");
-            return;
-        }
         MediaCb cb = new MediaCb() { @Override public void picked(Uri u, boolean video) { if (video) cmHandleVideo(u); else cmHandleImage(u); } };
         if (camera) mediaCameraShow(cb); else mediaAttachShow(cb);
     }
@@ -671,6 +667,7 @@ abstract class Compose extends Profile {
                     cmPost.setText(L("نشر", "Post"));
                     if (fe.indexOf("premium_required") >= 0) { openSubscriptions(); return; }
                     if (fe.indexOf("video_daily_limit") >= 0) toast(L("وصلت إلى حد 5 فيديوهات اليوم.", "You reached the limit of 5 videos today."));
+                    else if (fe.indexOf("image_daily_limit") >= 0) toast(L("وصلت إلى حد 20 صورة اليوم.", "You reached the limit of 20 images today."));
                     else if (fe.indexOf("tier3_required") >= 0) { toast(L("أنواع المنشور في الباقة الكاملة (4.99$).", "Post types need the Pro plan.")); openSubscriptions(); }
                     else if (fe.indexOf("post_too_long") >= 0) toast(L("المنشور أطول من 1000 حرف.", "Post is over 1000 characters."));
                     else toast(L("فشل النشر: ", "Post failed: ") + fe);

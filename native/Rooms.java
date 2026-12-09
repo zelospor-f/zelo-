@@ -235,6 +235,7 @@ abstract class Rooms extends Stats {
             { "slow_down", L("مهلاً، أرسل ببطء قليلاً", "Slow down a little") },
             { "room_closed", L("هذه الغرفة مغلقة حالياً", "This room is closed right now") },
             { "premium_required", L("الرسائل الصوتية والصور والفيديوهات للمشتركين فقط", "Voice, photos and videos are for subscribers only") },
+            { "room_media_daily_limit", L("وصلت إلى حد 60 رسالة صوت أو صورة أو فيديو اليوم", "You reached today's limit of 60 voice, photo or video messages") },
             { "bad_voice", L("تعذر إرسال الرسالة الصوتية", "Could not send the voice message") },
             { "bad_media", L("تعذر إرسال الصورة أو الفيديو", "Could not send the photo or video") },
             { "media_big", L("الفيديو كبير جداً (الحد 40 ميغابايت)", "The video is too large (limit 40 MB)") }
@@ -1109,10 +1110,7 @@ abstract class Rooms extends Stats {
     }
 
     protected void rmMicClick() {
-        fetchTier(new TierCb() { @Override public void on(int tier) {
-            if (tier < 1) { toast(L("الرسائل الصوتية للمشتركين فقط", "Voice messages are for subscribers only")); openSubscriptions(); return; }
-            rmStartRec();
-        } });
+        rmStartRec();
     }
     // ---------- الصور والفيديوهات في الغرف ----------
     protected static final long RM_VID_MAX = 40L * 1024 * 1024;
@@ -1126,7 +1124,6 @@ abstract class Rooms extends Stats {
     protected void rmMediaClick() {
         if (rmCustom == null) return;
         fetchTier(new TierCb() { @Override public void on(int tier) {
-            if (tier < 1) { toast(L("الصور والفيديوهات للمشتركين فقط", "Photos and videos are for subscribers only")); openSubscriptions(); return; }
             final Dialog d = sheetDialog(false);
             LinearLayout root = new LinearLayout(rmThis());
             root.setOrientation(LinearLayout.VERTICAL);
