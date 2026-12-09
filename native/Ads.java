@@ -14,6 +14,7 @@ import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
 import com.google.android.gms.ads.OnUserEarnedRewardListener;
 import com.google.android.gms.ads.RequestConfiguration;
+import com.google.android.gms.ads.appopen.AppOpenAd;
 import com.google.android.gms.ads.initialization.InitializationStatus;
 import com.google.android.gms.ads.initialization.OnInitializationCompleteListener;
 import com.google.android.gms.ads.rewarded.RewardItem;
@@ -97,6 +98,57 @@ abstract class Ads extends Store {
     protected static final String AD_NATIVE = AD_REAL ? "ca-app-pub-7228036597766836/7235068044" : "ca-app-pub-3940256099942544/2247696110"; // الحقيقي: ضع معرّف وحدة Native من AdMob
     protected final List<NativeAd> adNativeList = new ArrayList<NativeAd>();
     protected static final long AD_COOLDOWN_MS = 30 * 1000L;
+
+    // ---------- إعلان فتح التطبيق (App Open) ----------
+    protected static final String AD_APP_OPEN = AD_REAL ? "ca-app-pub-7228036597766836/6185041379" : "ca-app-pub-3940256099942544/9257395921";
+    protected static final long AD_OPEN_GAP_MS = 0L;                    // 0 = في كل فتح (غيّره لعدد ميلي ثانية لتحديد فاصل)
+    protected static final long AD_OPEN_WAIT_MS = 6000L;                // إن تأخر التحميل أكثر من هذا لا نعرضه
+    protected static final long AD_OPEN_AWAY_MS = 60 * 1000L;           // العودة من الخلفية تُحسب فتحًا جديدًا بعد دقيقة على الأقل
+    protected static boolean adOpenTried = false;                       // مرة واحدة لكل تشغيل
+    protected long adOpenStopAt = 0;
+
+    // يُستدعى مرة عند بناء الشاشة الرئيسية. لا يظهر في أول فتح بعد التثبيت.
+    protected void adOpenStart() {
+        if (adOpenTried) return;
+        adOpenTried = true;
+        try {
+            SharedPreferences sp = getSharedPreferences("zn_adopen", MODE_PRIVATE);
+            long now = System.currentTimeMillis();
+            if (sp.getLong("first", 0) == 0) { sp.edit().putLong("first", now).apply(); return; }
+            adOpenLoad();
+        } catch (Throwable ignore) {}
+    }
+
+    @Override protected void onStop() { super.onStop(); adOpenStopAt = System.currentTimeMillis(); }
+    // العودة إلى التطبيق بعد غياب أكثر من دقيقة (وليس من منتقي الصور أو الشراء)
+    @Override protected void onRestart() {
+        super.onRestart();
+        if (adOpenTried && adOpenStopAt > 0 && System.currentTimeMillis() - adOpenStopAt >= AD_OPEN_AWAY_MS) adOpenLoad();
+    }
+
+    protected void adOpenLoad() {
+        try {
+            final SharedPreferences sp = getSharedPreferences("zn_adopen", MODE_PRIVATE);
+            final long t0 = System.currentTimeMillis();
+            if (t0 - sp.getLong("last", 0) < AD_OPEN_GAP_MS) return;
+            adInitSdk(new Runnable() { @Override public void run() {
+                try {
+                    AppOpenAd.load(Ads.this, AD_APP_OPEN, new AdRequest.Builder().build(), new AppOpenAd.AppOpenAdLoadCallback() {
+                        @Override public void onAdLoaded(AppOpenAd ad) {
+                            if (System.currentTimeMillis() - t0 > AD_OPEN_WAIT_MS || isFinishing()) return;
+                            ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+                                @Override public void onAdShowedFullScreenContent() {
+                                    sp.edit().putLong("last", System.currentTimeMillis()).apply();
+                                }
+                            });
+                            try { ad.show(Ads.this); } catch (Throwable ignore) {}
+                        }
+                        @Override public void onAdFailedToLoad(LoadAdError e) { }
+                    });
+                } catch (Throwable ignore) {}
+            } });
+        } catch (Throwable ignore) {}
+    }
 
     protected boolean adInit = false, adBusy = false, adBannerOn = false, adRewardEarned = false;
     protected long adLastShown = 0;
@@ -245,7 +297,7 @@ abstract class Ads extends Store {
         try {
             RewardedAd.load(this, AD_REWARDED, new AdRequest.Builder().build(), new RewardedAdLoadCallback() {
                 @Override public void onAdFailedToLoad(LoadAdError e) {
-                    adStatus(L("لا توجد إعلانات متاحة حاليًا، عُد بعد قليل.", "No ads are available right now. Please check back soon."), true);
+                    adStatus(L("لا توجد إعلانات متاحة حاليًا، عُد بعد قليل.", "No ads are available right now. Please check back soon.") + " (" + e.getCode() + ")", true);
                     adEnd();
                 }
                 @Override public void onAdLoaded(RewardedAd ad) {
