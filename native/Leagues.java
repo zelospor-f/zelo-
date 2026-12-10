@@ -368,6 +368,8 @@ abstract class Leagues extends Matches {
         else if (live) { big = txt((m.isNull("live_away") ? 0 : m.optInt("live_away")) + " - " + (m.isNull("live_home") ? 0 : m.optInt("live_home")), 0xFFFF5F7D, 24, true); tag = txt("● " + L("مباشر", "LIVE"), 0xFFFF5F7D, 10, true); }
         else { big = txt(fmtTime(when), GOLD, 21, true); tag = txt(L("بتوقيتك", "Your time"), 0xFFC9D3FF, 10, true); }
         big.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        big.setGravity(Gravity.CENTER);
+        tag.setGravity(Gravity.CENTER);
         tag.setPadding(dp(9), dp(1), dp(9), dp(1)); tag.setBackground(rbg(0x14FFFFFF, 0, 20));
         mid.addView(big);
         mid.addView(tag);
