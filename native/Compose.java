@@ -869,6 +869,46 @@ abstract class Compose extends Profile {
         if (camera) mediaCameraShow(cb); else mediaAttachShow(cb);
     }
 
+    // الصورة الشخصية: التقاط صورة / معرض (صور فقط) / بطاقة NFT (اختياري)
+    protected void mediaPhotoShow(final MediaCb cb, final Runnable nft) {
+        mpCb = cb;
+        final Dialog d = sheetDialog(false);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackground(rbg(NAVY, 0x22FFFFFF, 22));
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setPadding(dp(16), dp(16), dp(16), dp(16) + navH());
+        TextView h = tv(GOLD, 17, true);
+        h.setText(L("الصورة الشخصية", "Profile photo"));
+        h.setGravity(Gravity.CENTER);
+        root.addView(h, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(10);
+        TextView ph = mpRow(L("التقاط صورة بالكاميرا", "Take a photo"), 31);
+        TextView gl = mpRow(L("اختيار من المعرض", "Choose from gallery"), -1);
+        root.addView(ph, lp); root.addView(gl, lp);
+        if (nft != null) {
+            TextView nf = mpRow(L("اختيار من بطاقات NFT", "Choose from NFT cards"), -1);
+            root.addView(nf, lp);
+            nf.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { d.dismiss(); nft.run(); } });
+        }
+        TextView no = mpRow(L("إلغاء", "Cancel"), -1);
+        no.setTextColor(MUTED); no.setGravity(Gravity.CENTER);
+        root.addView(no, lp);
+        ph.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { d.dismiss(); mpOpenCamera(true); } });
+        gl.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+            d.dismiss();
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            i.setType("image/*");
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            try { startActivityForResult(Intent.createChooser(i, null), MP_GAL); }
+            catch (Exception e) { toast(L("تعذّر فتح المعرض", "Could not open the gallery")); }
+        } });
+        no.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { d.dismiss(); } });
+        d.setContentView(root);
+        d.show();
+    }
+
     // أيقونة الإرفاق: معرض الهاتف (صور وفيديو معاً)
     protected void mediaAttachShow(MediaCb cb) {
         mpCb = cb;

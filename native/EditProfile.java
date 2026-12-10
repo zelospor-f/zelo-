@@ -22,6 +22,7 @@ import android.graphics.Outline;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.LruCache;
 import android.view.Gravity;
@@ -176,7 +177,10 @@ abstract class EditProfile extends Compose {
         cam.setText("📷");
         cam.setGravity(Gravity.CENTER);
         cam.setBackground(oval(0xFF2C4BB5, 0));
-        cam.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { epDlg.dismiss(); openNftMarket(); } });
+        cam.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+            mediaPhotoShow(new MediaCb() { @Override public void picked(Uri u, boolean video) { if (!video) epUploadPhoto(u); } },
+                new Runnable() { @Override public void run() { epDlg.dismiss(); openNftMarket(); } });
+        } });
         avf.addView(cam, new FrameLayout.LayoutParams(dp(34), dp(34), Gravity.BOTTOM | Gravity.END));
         avRow.addView(avf, new LinearLayout.LayoutParams(dp(104), dp(104)));
         if (epPhoto.length() > 0) {
@@ -188,7 +192,7 @@ abstract class EditProfile extends Compose {
         }
         TextView note = tv(MUTED, 12, false);
         note.setGravity(Gravity.CENTER);
-        note.setText(L("الصورة تأتي من بطاقة NFT: اضغط 📷 لفتح السوق.", "Your photo comes from an NFT card: tap 📷 to open the market."));
+        note.setText(L("اضغط 📷 لاختيار صورة من الكاميرا أو المعرض أو من بطاقات NFT.", "Tap 📷 to pick a photo from the camera, gallery or NFT cards."));
         note.setPadding(0, dp(6), 0, 0);
         avRow.addView(note);
         epHero.addView(avRow);
@@ -360,6 +364,46 @@ abstract class EditProfile extends Compose {
                     epBadge = id;
                     stPut("badgeClub", id); stPut("badge_club", id);
                     epDraw();
+                } });
+            }
+        });
+    }
+
+    // ---------- رفع الصورة الشخصية (كاميرا/معرض) ----------
+    private void epUploadPhoto(final Uri u) {
+        toast(L("جارٍ رفع الصورة...", "Uploading photo..."));
+        pool.execute(new Runnable() {
+            @Override public void run() {
+                String url2 = null, err = null;
+                try {
+                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                    o.inJustDecodeBounds = true;
+                    java.io.InputStream in = getContentResolver().openInputStream(u);
+                    android.graphics.BitmapFactory.decodeStream(in, null, o);
+                    in.close();
+                    int s = 1;
+                    while (Math.max(o.outWidth, o.outHeight) / s > 1600) s *= 2;
+                    o = new android.graphics.BitmapFactory.Options();
+                    o.inSampleSize = s;
+                    in = getContentResolver().openInputStream(u);
+                    android.graphics.Bitmap full = android.graphics.BitmapFactory.decodeStream(in, null, o);
+                    in.close();
+                    if (full == null) throw new Exception(L("الملف ليس صورة", "Not an image"));
+                    full = mpExifFix(u, full);
+                    int side = Math.min(full.getWidth(), full.getHeight());
+                    android.graphics.Bitmap sq = android.graphics.Bitmap.createBitmap(full, (full.getWidth() - side) / 2, (full.getHeight() - side) / 2, side, side);
+                    if (side > 512) sq = android.graphics.Bitmap.createScaledBitmap(sq, 512, 512, true);
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    sq.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, bo);
+                    JSONObject si = r2UploadBytes(bo.toByteArray(), "image", "image/jpeg");
+                    url2 = si.getString("publicUrl");
+                } catch (Exception e) { err = String.valueOf(e.getMessage()); }
+                final String fu = url2, fe = err;
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    if (fu == null) { toast(L("تعذّر رفع الصورة: ", "Could not upload photo: ") + fe); return; }
+                    epPhoto = fu;
+                    epDraw();
+                    toast(L("تم رفع الصورة، اضغط حفظ لتثبيتها", "Photo uploaded, tap Save to apply it"));
                 } });
             }
         });
