@@ -10,7 +10,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       KS_PASS: ${{ secrets.KEYSTORE_PASS }}
       APP_DIR: app-project
