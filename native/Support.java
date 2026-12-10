@@ -630,16 +630,21 @@ abstract class Support extends Base {
                 try {
                     JSONArray a = new JSONArray(rpc("support_supporters", "{\"p_post_id\":" + pk + ",\"p_limit\":50}"));
                     Map<String, String> names = new HashMap<String, String>();
+                    Map<String, String> photos = new HashMap<String, String>();
+                    Map<String, String> unames = new HashMap<String, String>();
                     StringBuilder ids = new StringBuilder();
                     for (int i = 0; i < a.length(); i++) { if (ids.length() > 0) ids.append(","); ids.append(a.getJSONObject(i).optString("from_user_id")); }
                     if (ids.length() > 0) {
                         try {
-                            JSONArray pp = new JSONArray(get("public_profiles?select=user_id,nickname,username&user_id=in.(" + ids + ")"));
+                            JSONArray pp = new JSONArray(get("public_profiles?select=*&user_id=in.(" + ids + ")"));
                             for (int i = 0; i < pp.length(); i++) {
                                 JSONObject p = pp.getJSONObject(i);
                                 String nn = p.isNull("nickname") ? "" : p.optString("nickname", "");
                                 if (nn.length() == 0) nn = p.isNull("username") ? "" : p.optString("username", "");
                                 if (nn.length() > 0) names.put(p.optString("user_id"), nn);
+                                String[] pk2 = { "photo_url", "photoUrl", "avatar_url", "avatar", "photo" };
+                                for (String k2 : pk2) if (!p.isNull(k2) && p.optString(k2).length() > 4) { photos.put(p.optString("user_id"), p.optString(k2)); break; }
+                                if (!p.isNull("username") && p.optString("username").length() > 0) unames.put(p.optString("user_id"), p.optString("username"));
                             }
                         } catch (Exception ignore) {}
                     }
@@ -647,7 +652,7 @@ abstract class Support extends Base {
                         JSONObject r = a.getJSONObject(i);
                         String uidr = r.optString("from_user_id");
                         String nm = names.containsKey(uidr) ? names.get(uidr) : r.optString("from_name", "مستخدم");
-                        rows.add(new String[] { nm, String.valueOf(r.optLong("total_amount")), String.valueOf(r.optInt("times")) });
+                        rows.add(new String[] { nm, String.valueOf(r.optLong("total_amount")), String.valueOf(r.optInt("times")), photos.containsKey(uidr) ? photos.get(uidr) : "", unames.containsKey(uidr) ? unames.get(uidr) : "", uidr });
                     }
                 } catch (Exception e) { err = String.valueOf(e.getMessage()); }
                 long[] st = sup.get(pk);
@@ -678,14 +683,27 @@ abstract class Support extends Base {
                             rank.setGravity(Gravity.CENTER);
                             rank.setBackground(oval(i < 3 ? rk[i] : 0x1FFFFFFF, 0x00000000));
                             line.addView(rank, new LinearLayout.LayoutParams(dp(24), dp(24)));
+                            View av = rpAvatar(r[0], r[3], 40);
+                            LinearLayout.LayoutParams avp = new LinearLayout.LayoutParams(dp(40), dp(40));
+                            avp.setMargins(dp(10), 0, 0, 0);
+                            line.addView(av, avp);
                             LinearLayout mid = new LinearLayout(this_());
                             mid.setOrientation(LinearLayout.VERTICAL);
                             mid.setPadding(dp(10), 0, dp(10), 0);
                             TextView nm = tv(Color.WHITE, 15, true);
                             nm.setText(r[0]);
                             nm.setSingleLine(true);
+                            nm.setGravity(Gravity.START);
                             mid.addView(nm);
+                            if (r[4].length() > 0) {
+                                TextView un = tv(MUTED, 12, false);
+                                un.setText("@" + r[4]);
+                                un.setSingleLine(true);
+                                un.setGravity(Gravity.START);
+                                mid.addView(un);
+                            }
                             TextView sb = tv(MUTED, 12, false);
+                            sb.setGravity(Gravity.START);
                             sb.setText(nfmt(Long.parseLong(r[1])) + L(" كورة", " Kora") + " · " + r[2] + L(" مرة", " times"));
                             mid.addView(sb);
                             line.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
