@@ -2714,6 +2714,14 @@ public class Home extends Stories {
         } else startLogin();
     }
 
+    private ImageView homeMeImg;
+    @Override protected void onProfilePhotoChanged(String u) {
+        uavatar = u == null ? "" : u;
+        if (homeMeImg == null) return;
+        if (isImg(uavatar)) { homeMeImg.setVisibility(View.VISIBLE); loadImage(uavatar, homeMeImg); }
+        else homeMeImg.setVisibility(View.GONE);
+    }
+
     // يملأ بيانات المستخدم من صف users (بدل ما كان يمرّره الويب)
     protected void applyUserRow(JSONObject r) {
         try {
@@ -2804,6 +2812,7 @@ public class Home extends Stories {
         FrameLayout meBox = new FrameLayout(this);
         meBox.addView(me, new FrameLayout.LayoutParams(dp(46), dp(46)));
         final ImageView meImg = circImg(46);
+        homeMeImg = meImg;
         meImg.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openProfile(null); }
         });

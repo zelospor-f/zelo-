@@ -369,6 +369,9 @@ abstract class EditProfile extends Compose {
         });
     }
 
+    // تُستبدل في الصفحة الرئيسية لتحديث دائرة الصورة العلوية فورًا
+    protected void onProfilePhotoChanged(String url) {}
+
     // ---------- رفع الصورة الشخصية (كاميرا/معرض) ----------
     private void epUploadPhoto(final Uri u) {
         toast(L("جارٍ رفع الصورة...", "Uploading photo..."));
@@ -441,6 +444,7 @@ abstract class EditProfile extends Compose {
                         if (String.valueOf(e.getMessage()).indexOf("dob_visible") >= 0) { row.remove("dob_visible"); upsertUser(row); }
                         else throw e;
                     }
+                    try { loadUserRow(uid); } catch (Exception ignore) {}
                 } catch (Exception e) {
                     err = String.valueOf(e.getMessage());
                     if (err.contains("23505")) err = L("الاسم مأخوذ", "Name is taken");
@@ -454,6 +458,7 @@ abstract class EditProfile extends Compose {
                     stPut("nickname_ar", nick.length() > 0 && far ? nick : ""); stPut("nickname_en", nick.length() > 0 && !far ? nick : "");
                     stPut("nickname", nick); stPut("bio", bio); stPut("dob", dob); stPut("dobVisible", vis); stPut("dob_visible", vis);
                     stPut("photoUrl", photo); stPut("photo_url", photo);
+                    onProfilePhotoChanged(photo);
                     toast(L("تم حفظ الملف الشخصي بنجاح ✅", "Profile saved successfully ✅"));
                     epDlg.dismiss();
                     openProfile(null);
