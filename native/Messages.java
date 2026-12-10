@@ -343,10 +343,12 @@ abstract class Messages extends Login {
         super.onPageClosed();
         dmListBox = null; dmMsgsPane = null; dmRoomsPane = null; dmSearch = null; dmFab = null;
         timerH.removeCallbacks(dmTick);
+        updateMsgBadge();
     }
 
     protected void loadDmList() {
         if (uid == null) return;
+        updateMsgBadge();
         pool.execute(new Runnable() {
             @Override public void run() {
                 try {
