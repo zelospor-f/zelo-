@@ -406,8 +406,8 @@ public class Home extends Stories {
         side.addView(sideBtn(3, 1, new Runnable() { public void run() { toggleRepost(vList.get(vPos)); } }));
         side.addView(sideBtn(4, 4, new Runnable() { public void run() { toggleSave(vList.get(vPos)); } }));
         side.addView(sideBtn(5, 5, new Runnable() { public void run() { shareLink(vList.get(vPos)); } }));
-        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        sl.setMargins(dp(6), dp(30), 0, navH());
+        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM);
+        sl.setMargins(dp(6), 0, 0, navH() + dp(60));
         fl.addView(side, sl);
 
         // الأسفل: الناشر والوصف
