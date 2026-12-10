@@ -24,6 +24,7 @@ import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.SeekBar;
 import android.widget.VideoView;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -121,6 +122,8 @@ abstract class Stories extends FollowList {
     private boolean stSeenLoaded = false;
     private boolean stBusy = false;
     private boolean stPosting = false;
+    private long stDurMs = 0;
+    private boolean stTrimming = false;
     private PopupWindow stPw;
     private final Set<String> stMyLikes = new HashSet<String>();
     private ImageView stHeart;
@@ -905,12 +908,12 @@ abstract class Stories extends FollowList {
                 c.close();
             }
             if (name == null || !name.toLowerCase().endsWith(".mp4")) return L("الصيغة المقبولة MP4 فقط.", "Only MP4 files are allowed.");
-            if (size > ST_VID_MAX_BYTES) return L("حجم الفيديو يتجاوز 50 ميغابايت.", "Video is larger than 50 MB.");
             android.media.MediaMetadataRetriever mr = new android.media.MediaMetadataRetriever();
             mr.setDataSource(this, u);
             String dur = mr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
             mr.release();
-            if (dur != null && Long.parseLong(dur) > ST_VID_MAX_MS + 500) return L("مدة الستوري تتجاوز 30 ثانية.", "A story can be up to 30 seconds.");
+            if (dur != null && Long.parseLong(dur) > ST_VID_MAX_MS + 500) { stDurMs = Long.parseLong(dur); return "TRIM"; }
+            if (size > ST_VID_MAX_BYTES) return L("حجم الفيديو يتجاوز 50 ميغابايت.", "Video is larger than 50 MB.");
             return null;
         } catch (Exception e) { return L("تعذّر قراءة الفيديو.", "Could not read the video."); }
     }
@@ -922,6 +925,7 @@ abstract class Stories extends FollowList {
                 final Bitmap bm = (video || err != null) ? null : stDecode(u);
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
+                        if ("TRIM".equals(err)) { stTrimUi(u, stDurMs); return; }
                         if (err != null) { toast(err); return; }
                         if (!video && bm == null) { toast(L("الملف ليس صورة", "Not an image")); return; }
                         stCompose(u, video, bm);
@@ -929,6 +933,170 @@ abstract class Stories extends FollowList {
                 });
             }
         });
+    }
+
+    private String stFmt(long ms) {
+        long sec = ms / 1000;
+        return (sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
+    }
+
+    // نافذة قص الفيديو الطويل: اختيار 30 ثانية
+    private void stTrimUi(final Uri u, final long durMs) {
+        final Dialog d = sheetDialog(false);
+        ScrollView sc = new ScrollView(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(rbg(NAVY, 0x22FFFFFF, 22));
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setPadding(dp(16), dp(16), dp(16), dp(16) + navH());
+        TextView h = tv(GOLD, 17, true);
+        h.setText(L("قص الفيديو", "Trim video"));
+        h.setGravity(Gravity.CENTER);
+        box.addView(h, new LinearLayout.LayoutParams(-1, -2));
+        TextView sub = tv(MUTED, 12, false);
+        sub.setText(L("الستوري حتى 30 ثانية. حرّك الشريط لاختيار بداية المقطع.", "A story can be up to 30 seconds. Slide to choose where it starts."));
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, dp(6), 0, dp(6));
+        box.addView(sub, new LinearLayout.LayoutParams(-1, -2));
+        final VideoView vv = new VideoView(this);
+        vv.setVideoURI(u);
+        vv.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
+            @Override public void onPrepared(android.media.MediaPlayer mp) { vv.seekTo(1); }
+        });
+        vv.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { if (vv.isPlaying()) vv.pause(); else vv.start(); }
+        });
+        LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(-1, dp(300));
+        vp.topMargin = dp(8);
+        box.addView(vv, vp);
+        final long maxStart = Math.max(0, durMs - ST_VID_MAX_MS);
+        final TextView lab = tv(Color.WHITE, 14, true);
+        lab.setGravity(Gravity.CENTER);
+        lab.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        lab.setText(stFmt(0) + " - " + stFmt(ST_VID_MAX_MS));
+        final SeekBar sb = new SeekBar(this);
+        sb.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        sb.setMax((int) (maxStart / 100));
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar b, int p, boolean user) {
+                long st = Math.min(maxStart, (long) p * 100);
+                lab.setText(stFmt(st) + " - " + stFmt(st + ST_VID_MAX_MS));
+                if (user) { try { vv.pause(); vv.seekTo((int) st); } catch (Exception ignore) {} }
+            }
+            @Override public void onStartTrackingTouch(SeekBar b) {}
+            @Override public void onStopTrackingTouch(SeekBar b) {}
+        });
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = dp(10);
+        box.addView(sb, sp);
+        box.addView(lab, new LinearLayout.LayoutParams(-1, -2));
+        TextView tap = tv(MUTED, 11, false);
+        tap.setText(L("اضغط على الفيديو للتشغيل أو الإيقاف", "Tap the video to play or pause"));
+        tap.setGravity(Gravity.CENTER);
+        tap.setPadding(0, dp(4), 0, 0);
+        box.addView(tap, new LinearLayout.LayoutParams(-1, -2));
+        final TextView go = tv(NAVY, 16, true);
+        go.setText(L("قص ومتابعة", "Trim and continue"));
+        go.setGravity(Gravity.CENTER);
+        go.setBackground(rbg(GOLD, 0, 24));
+        go.setPadding(0, dp(13), 0, dp(13));
+        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(-1, -2);
+        gp.topMargin = dp(12);
+        box.addView(go, gp);
+        go.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (stTrimming) return;
+                stTrimming = true;
+                go.setAlpha(0.6f);
+                go.setText(L("جارٍ القص...", "Trimming..."));
+                try { vv.pause(); } catch (Exception ignore) {}
+                final long st = Math.min(maxStart, (long) sb.getProgress() * 100);
+                pool.execute(new Runnable() {
+                    @Override public void run() {
+                        final java.io.File f = stTrim(u, st, ST_VID_MAX_MS);
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                stTrimming = false;
+                                go.setAlpha(1f);
+                                go.setText(L("قص ومتابعة", "Trim and continue"));
+                                if (f == null || f.length() == 0) { toast(L("تعذّر قص الفيديو.", "Could not trim the video.")); return; }
+                                if (f.length() > ST_VID_MAX_BYTES) { toast(L("حجم المقطع يتجاوز 50 ميغابايت.", "The clip is larger than 50 MB.")); return; }
+                                try { vv.stopPlayback(); } catch (Exception ignore) {}
+                                d.dismiss();
+                                stCompose(Uri.fromFile(f), true, null);
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        sc.addView(box);
+        d.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override public void onDismiss(DialogInterface di) { try { vv.stopPlayback(); } catch (Exception ignore) {} }
+        });
+        d.setContentView(sc);
+        d.show();
+    }
+
+    // قص مقطع بدون إعادة ترميز (يبدأ من أقرب إطار مفتاحي قبل نقطة البداية)
+    private java.io.File stTrim(Uri u, long startMs, long lenMs) {
+        android.media.MediaExtractor ex = new android.media.MediaExtractor();
+        android.media.MediaMuxer mx = null;
+        java.io.File out = null;
+        boolean started = false, wrote = false;
+        try {
+            ex.setDataSource(this, u, null);
+            out = new java.io.File(getCacheDir(), "st_trim_" + System.currentTimeMillis() + ".mp4");
+            mx = new android.media.MediaMuxer(out.getAbsolutePath(), android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+            int n = ex.getTrackCount();
+            int[] map = new int[n];
+            for (int i = 0; i < n; i++) {
+                android.media.MediaFormat f = ex.getTrackFormat(i);
+                String mime = f.getString(android.media.MediaFormat.KEY_MIME);
+                if (mime != null && (mime.startsWith("video/") || mime.startsWith("audio/"))) {
+                    ex.selectTrack(i);
+                    map[i] = mx.addTrack(f);
+                } else map[i] = -1;
+            }
+            try {
+                android.media.MediaMetadataRetriever mr = new android.media.MediaMetadataRetriever();
+                mr.setDataSource(this, u);
+                String rot = mr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION);
+                mr.release();
+                if (rot != null) mx.setOrientationHint(Integer.parseInt(rot));
+            } catch (Exception ignore) {}
+            mx.start();
+            started = true;
+            ex.seekTo(startMs * 1000L, android.media.MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+            java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate(4 * 1024 * 1024);
+            android.media.MediaCodec.BufferInfo bi = new android.media.MediaCodec.BufferInfo();
+            long base = -1;
+            while (true) {
+                int sz = ex.readSampleData(buf, 0);
+                if (sz < 0) break;
+                int ti = ex.getSampleTrackIndex();
+                long t = ex.getSampleTime();
+                if (base < 0) base = t;
+                if (t - base > lenMs * 1000L) break;
+                if (ti >= 0 && ti < n && map[ti] >= 0) {
+                    bi.offset = 0;
+                    bi.size = sz;
+                    bi.presentationTimeUs = Math.max(0L, t - base);
+                    bi.flags = (ex.getSampleFlags() & android.media.MediaExtractor.SAMPLE_FLAG_SYNC) != 0 ? android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME : 0;
+                    mx.writeSampleData(map[ti], buf, bi);
+                    wrote = true;
+                }
+                ex.advance();
+            }
+        } catch (Throwable e) {
+            wrote = false;
+        } finally {
+            try { ex.release(); } catch (Throwable ignore) {}
+            try { if (mx != null && started) mx.stop(); } catch (Throwable ignore) { wrote = false; }
+            try { if (mx != null) mx.release(); } catch (Throwable ignore) {}
+        }
+        if (!wrote) { try { if (out != null) out.delete(); } catch (Throwable ignore) {} return null; }
+        return out;
     }
 
     private void stCompose(final Uri vid, final boolean video, final Bitmap img) {
