@@ -128,6 +128,11 @@ abstract class ShareCard extends Search {
 
     // يفتح قائمة المشاركة الأصلية (FileProvider الذي تعرّفه Capacitor، مستدعى بالانعكاس)
     protected void shareImageFile(java.io.File f) {
+        String lk = "";
+        try { lk = referralLink(); } catch (Exception ignore) {}
+        shareImageFile(f, lk.length() > 0 ? "ZELO Sport\n" + lk : "");
+    }
+    protected void shareImageFile(java.io.File f, String text) {
         try {
             Class<?> fp = Class.forName("androidx.core.content.FileProvider");
             android.net.Uri uri = (android.net.Uri) fp.getMethod("getUriForFile", Context.class, String.class, java.io.File.class).invoke(null, this, getPackageName() + ".fileprovider", f);
@@ -135,10 +140,95 @@ abstract class ShareCard extends Search {
             it.setType("image/png");
             it.putExtra(Intent.EXTRA_STREAM, uri);
             it.putExtra(Intent.EXTRA_TITLE, "ZELO SPORT");
-            try { String lk = referralLink(); if (lk.length() > 0) it.putExtra(Intent.EXTRA_TEXT, "ZELO Sport\n" + lk); } catch (Exception ignore) {}
+            if (text != null && text.length() > 0) it.putExtra(Intent.EXTRA_TEXT, text);
             it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(Intent.createChooser(it, "ZELO SPORT"));
         } catch (Throwable e) { toast(L("تعذّرت المشاركة", "Could not share")); }
+    }
+
+    // ===== مشاركة «مباريات الليلة» كصورة زجاجية + رسالة دعوة برابط المستخدم =====
+    @Override protected void shareTonightMatches(final List<JSONObject> rows) {
+        if (rows == null || rows.isEmpty()) return;
+        toast(L("جارٍ تجهيز الصورة…", "Preparing image…"));
+        pool.execute(new Runnable() {
+            @Override public void run() {
+                try {
+                    Bitmap bmp = drawTonightCard(rows);
+                    java.io.File f = new java.io.File(getCacheDir(), "zelo-tonight.png");
+                    java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
+                    bmp.compress(Bitmap.CompressFormat.PNG, 100, fo);
+                    fo.close();
+                    final java.io.File ff = f;
+                    String lk = "";
+                    try { lk = referralLink(); } catch (Exception ignore) {}
+                    final String msg = L("حمّل ZELO Sport وارتقِ بمستواك واجمع كورة ⚽", "Download ZELO Sport, level up and collect Kora ⚽") + (lk.length() > 0 ? "\n" + lk : "");
+                    runOnUiThread(new Runnable() { @Override public void run() { shareImageFile(ff, msg); } });
+                } catch (Exception e) { final String m = String.valueOf(e.getMessage()); runOnUiThread(new Runnable() { @Override public void run() { toast(m); } }); }
+            }
+        });
+    }
+
+    protected Bitmap drawTonightCard(List<JSONObject> all) {
+        final int W = 1080, GD = 0xFFF5C35A;
+        int n = Math.min(all.size(), 7);
+        final int rowH = 150, gap = 22, top = 340;
+        int H = Math.max(1350, top + n * (rowH + gap) + 330);
+        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        c.drawColor(0xFF0A1033);
+        // توهّجات ملوّنة خلف الزجاج
+        float[][] orbs = { { 0.05f, 0.10f, 760, 0x66F5C35A }, { 0.98f, 0.45f, 900, 0x803C78FF }, { 0.30f, 0.92f, 820, 0x579650FF } };
+        for (float[] o : orbs) {
+            int col = (int) o[3];
+            p.setShader(new android.graphics.RadialGradient(o[0] * W, o[1] * H, o[2], new int[] { col, col & 0x00FFFFFF }, null, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, W, H, p);
+        }
+        p.setShader(null);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTypeface(Typeface.DEFAULT_BOLD);
+        // العنوان
+        p.setColor(GD); p.setTextSize(88);
+        scCenterText(c, p, L("مباريات الليلة", "Tonight's matches"), W / 2f, 150, W - 120);
+        p.setTypeface(Typeface.DEFAULT); p.setColor(0xFFC9D3FF); p.setTextSize(38);
+        scCenterText(c, p, new SimpleDateFormat("EEEE d MMMM", dateLoc()).format(new Date()), W / 2f, 225, W - 120);
+        // الصفوف الزجاجية
+        for (int i = 0; i < n; i++) {
+            JSONObject m = all.get(i);
+            float y0 = top + i * (rowH + gap), y1 = y0 + rowH;
+            RectF r = new RectF(48, y0, W - 48, y1);
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new android.graphics.LinearGradient(48, y0, W - 48, y1, 0x47FFFFFF, 0x0FFFFFFF, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRoundRect(r, 44, 44, p);
+            p.setShader(null);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.5f); p.setColor(0x66FFFFFF);
+            c.drawRoundRect(r, 44, 44, p);
+            p.setStyle(Paint.Style.FILL);
+            float cy = y0 + rowH / 2f;
+            p.setTypeface(Typeface.DEFAULT_BOLD); p.setColor(Color.WHITE); p.setTextSize(38);
+            scCenterText(c, p, teamName(m.optString("team_a", "")), 790, cy - 4, 330);
+            p.setTextSize(38);
+            scCenterText(c, p, teamName(m.optString("team_b", "")), 290, cy - 4, 330);
+            long when = isoMs(m.optString("match_date"));
+            p.setTextSize(54); p.setColor(GD);
+            scCenterText(c, p, when > 0 ? fmtTime(when) : "--:--", W / 2f, cy - 14, 200);
+            String comp = m.isNull("competition_name") ? "" : m.optString("competition_name", "");
+            p.setTypeface(Typeface.DEFAULT); p.setTextSize(25); p.setColor(0xFFB8C2F0);
+            scCenterText(c, p, comp, W / 2f, cy + 40, 300);
+        }
+        // التذييل
+        float fy = top + n * (rowH + gap) + 40;
+        p.setTypeface(Typeface.DEFAULT_BOLD); p.setColor(GD); p.setTextSize(52);
+        scCenterText(c, p, L("حمّل التطبيق وارتقِ بمستواك واجمع كورة", "Download the app, level up and collect Kora"), W / 2f, fy + 30, W - 100);
+        p.setColor(Color.WHITE); p.setTextSize(44);
+        scCenterText(c, p, "ZELO Sport", W / 2f, fy + 105, W - 100);
+        String code = "";
+        try { code = cleanCode(uname); } catch (Exception ignore) {}
+        p.setTypeface(Typeface.DEFAULT); p.setColor(0xFFC9D3FF); p.setTextSize(32);
+        if (code.length() > 0) scCenterText(c, p, L("كود الدعوة: ", "Invite code: ") + code, W / 2f, fy + 165, W - 100);
+        p.setColor(0xFF8D99CF); p.setTextSize(26);
+        scCenterText(c, p, L("تطبيق مستقل وغير مرتبط بأي نادٍ أو دوري", "Independent app, not affiliated with any club or league"), W / 2f, H - 40, W - 100);
+        return bmp;
     }
 
     protected void scCenterText(Canvas c, Paint p, String s, float cx, float cy, float maxW) {

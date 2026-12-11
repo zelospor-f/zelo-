@@ -790,6 +790,7 @@ abstract class Matches extends Leaderboard {
     }
 
     protected LinearLayout tmBody;
+    protected void shareTonightMatches(List<JSONObject> rows) {} // يُعاد تعريفه في ShareCard
     protected void openTodayMatches(String mode) {
         tmMode = "live".equals(mode) ? "live" : "tonight";
         if (tmDialog != null) { try { tmDialog.dismiss(); } catch (Exception ignore) {} }
@@ -845,6 +846,15 @@ abstract class Matches extends Leaderboard {
                         tmBody.addView(uHeader(live ? L("المباريات المباشرة", "Live matches") : L("مباريات الليلة", "Tonight's matches"), GOLD, new Runnable() { @Override public void run() { if (tmDialog != null) tmDialog.dismiss(); } }));
                         if (!fok) { tmBody.addView(uEmpty(L("تعذّر تحميل المباريات", "Could not load matches") + "\n" + (fer.length() > 90 ? fer.substring(0, 90) : fer))); return; }
                         if (fr.isEmpty()) tmBody.addView(uEmpty(live ? L("لا توجد مباريات مباشرة الآن", "No live matches right now") : L("لا توجد مباريات قادمة الليلة", "No upcoming matches tonight")));
+                        if (!live && !fr.isEmpty()) {
+                            TextView sh = txt("📤 " + L("شارك مباريات الليلة مع أصدقائك", "Share tonight's matches"), GOLD, 14, true);
+                            sh.setGravity(Gravity.CENTER);
+                            sh.setPadding(dp(8), dp(12), dp(8), dp(12));
+                            sh.setBackground(btnGlass(14, GOLD, 2));
+                            final List<JSONObject> shRows = fr;
+                            sh.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { shareTonightMatches(shRows); } });
+                            tmBody.addView(sh, lpm(0, 0, 0, 12));
+                        }
                         for (JSONObject m : fr) tmBody.addView(tmCard(m));
                     }
                 });
