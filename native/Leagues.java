@@ -226,30 +226,6 @@ abstract class Leagues extends Matches {
         });
     }
 
-    // ===== أسلوب زجاجي: خلفية شفافة متدرجة + حافة لامعة، ووهج ملوّن خلف الصفحة ليظهر الزجاج =====
-    protected GradientDrawable glassBg(int rDp, int stroke) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0x3DFFFFFF, 0x0FFFFFFF });
-        g.setCornerRadius(dp(rDp));
-        g.setStroke(Math.max(1, dp(1)), stroke);
-        return g;
-    }
-    protected GradientDrawable glowLayer(int color, float cx, float cy, int rDp) {
-        GradientDrawable g = new GradientDrawable();
-        g.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        g.setGradientCenter(cx, cy);
-        g.setGradientRadius(dp(rDp));
-        g.setColors(new int[] { color, color & 0x00FFFFFF });
-        return g;
-    }
-    protected Drawable glowBg() {
-        return new android.graphics.drawable.LayerDrawable(new Drawable[] {
-            new ColorDrawable(NAVY),
-            glowLayer(0x66F5C35A, 0.02f, 0.14f, 280),
-            glowLayer(0x7A3C78FF, 0.98f, 0.46f, 340),
-            glowLayer(0x4D9650FF, 0.30f, 0.90f, 300)
-        });
-    }
-
     protected View lqSection(String s) {
         TextView t = txt(s, GOLD, 13, true);
         t.setPadding(dp(2), dp(14), dp(2), dp(6));

@@ -85,6 +85,32 @@ abstract class Matches extends Leaderboard {
         if (stroke != 0) g.setStroke(dp(1), stroke);
         return g;
     }
+    // ===== أسلوب زجاجي: خلفية شفافة متدرجة + حافة لامعة، ووهج ملوّن خلف الصفحة ليظهر الزجاج =====
+    protected GradientDrawable glassBg(int rDp, int stroke) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0x3DFFFFFF, 0x0FFFFFFF });
+        g.setCornerRadius(dp(rDp));
+        g.setStroke(Math.max(1, dp(1)), stroke);
+        return g;
+    }
+    protected GradientDrawable glowLayer(int color, float cx, float cy, int rDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        g.setGradientCenter(cx, cy);
+        g.setGradientRadius(dp(rDp));
+        g.setColors(new int[] { color, color & 0x00FFFFFF });
+        return g;
+    }
+    protected Drawable glowBg() {
+        return new android.graphics.drawable.LayerDrawable(new Drawable[] {
+            new ColorDrawable(NAVY),
+            glowLayer(0x66F5C35A, 0.02f, 0.14f, 280),
+            glowLayer(0x7A3C78FF, 0.98f, 0.46f, 340),
+            glowLayer(0x4D9650FF, 0.30f, 0.90f, 300)
+        });
+    }
+
+    protected String lqName(String code, String fallback) { return fallback; } // تعيد Leagues تعريفها بالأسماء العربية
+
     // زر زجاجي كحلي بحافة ذهبية (للأزرار على البطاقات الزجاجية)
     protected GradientDrawable btnGlass(int rDp, int strokeColor, int strokeDp) {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0x66466EFF, 0x33283CA0 });
@@ -797,6 +823,7 @@ abstract class Matches extends Leaderboard {
         tmBody = uRoot();
         tmBody.addView(uLoading());
         tmDialog = uFull(tmBody);
+        try { ((View) tmBody.getParent()).setBackground(glowBg()); } catch (Exception ignore) {}
         tmDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override public void onDismiss(DialogInterface di) { tmDialog = null; timerH.removeCallbacks(tmTick); }
         });
@@ -867,40 +894,47 @@ abstract class Matches extends Leaderboard {
         boolean done = m.optString("status", "").toUpperCase().equals("FINISHED");
         long when = isoMs(m.optString("match_date"));
         String hm = when > 0 ? fmtTime(when) : "";
-        String mid, tag; int tagC, tagBg;
-        if (done) { mid = (m.isNull("home_score") ? 0 : m.optInt("home_score")) + " - " + (m.isNull("away_score") ? 0 : m.optInt("away_score")); tag = L("انتهت", "Full time"); tagC = 0xFFC9D3FF; tagBg = 0x14FFFFFF; }
-        else if (live) { mid = (m.isNull("live_home") ? 0 : m.optInt("live_home")) + " - " + (m.isNull("live_away") ? 0 : m.optInt("live_away")); tag = "● " + L("مباشر", "LIVE"); tagC = 0xFF14F195; tagBg = 0x1F14F195; }
-        else { mid = hm; tag = L("لم تبدأ", "Upcoming"); tagC = 0xFFFFD98A; tagBg = 0x1FF5C35A; }
+        String mid; int midC = GOLD; int midSz = 26;
+        if (done) { mid = (m.isNull("home_score") ? 0 : m.optInt("home_score")) + " - " + (m.isNull("away_score") ? 0 : m.optInt("away_score")); midC = Color.WHITE; midSz = 28; }
+        else if (live) { mid = (m.isNull("live_home") ? 0 : m.optInt("live_home")) + " - " + (m.isNull("live_away") ? 0 : m.optInt("live_away")); midC = 0xFF14F195; midSz = 28; }
+        else mid = hm;
+        FrameLayout wrap = new FrameLayout(this);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(14), dp(12), dp(14), dp(12));
-        card.setBackground(rbg(CARD, live ? 0x5914F195 : 0x14FFFFFF, 18));
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        String comp = m.isNull("competition_name") ? "" : m.optString("competition_name", "");
-        if (m.optString("competition_emblem", "").length() > 0 && !m.isNull("competition_emblem")) top.addView(lgCrest(m.optString("competition_emblem"), 16));
-        TextView cn = txt(comp, MUTED, 12, false);
-        cn.setSingleLine(true); cn.setEllipsize(android.text.TextUtils.TruncateAt.END); cn.setPadding(dp(6), 0, dp(6), 0);
-        top.addView(cn, lpw(1f));
-        TextView tg = txt(tag, tagC, 12, true);
-        tg.setPadding(dp(10), dp(3), dp(10), dp(3)); tg.setBackground(rbg(tagBg, 0, 20));
-        top.addView(tg);
-        card.addView(top, lpm(0, 0, 0, 12));
+        card.setPadding(dp(10), dp(24), dp(10), dp(16));
+        card.setBackground(glassBg(22, live ? 0xB314F195 : 0x59FFFFFF));
+        // الفريق الأول يمين والثاني يسار (مثل صورة المشاركة)
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // keep team_a (home) on the same side as the first score number
-        TextView a = txt(teamName(m.optString("team_a", "")), Color.WHITE, 15, true); a.setGravity(Gravity.CENTER);
-        TextView b = txt(teamName(m.optString("team_b", "")), Color.WHITE, 15, true); b.setGravity(Gravity.CENTER);
-        TextView md = txt(mid, live ? 0xFF14F195 : GOLD, (done || live) ? 24 : 18, true);
-        md.setGravity(Gravity.CENTER); md.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); md.setMinWidth(dp(74));
+        r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        TextView a = txt(teamName(m.optString("team_a", "")), Color.WHITE, 17, true); a.setGravity(Gravity.CENTER); a.setMaxLines(2);
+        TextView b = txt(teamName(m.optString("team_b", "")), Color.WHITE, 17, true); b.setGravity(Gravity.CENTER); b.setMaxLines(2);
+        TextView md = txt(mid, midC, midSz, true);
+        md.setGravity(Gravity.CENTER); md.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); md.setMinWidth(dp(86));
         r.addView(a, lpw(1f)); r.addView(md); r.addView(b, lpw(1f));
         card.addView(r);
-        if (!(!done && !live && hm.length() > 0) && hm.length() > 0) {
-            TextView t = txt("🕒 " + hm, 0xFF8D99CF, 12, false);
-            t.setGravity(Gravity.CENTER);
-            card.addView(t, lpm(0, 8, 0, 0));
+        if (live || done) {
+            TextView st = txt(live ? "● " + L("مباشر", "LIVE") : L("انتهت", "Full time"), live ? 0xFF14F195 : 0xFFC9D3FF, 12, true);
+            st.setGravity(Gravity.CENTER);
+            card.addView(st, lpm(0, 6, 0, 0));
         }
-        card.setLayoutParams(lpm(0, 0, 0, 12));
-        return card;
+        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cl.setMargins(0, dp(10), 0, 0);
+        wrap.addView(card, cl);
+        // وسم الدوري الذهبي أعلى يمين البطاقة
+        String code = m.isNull("competition_code") ? "" : m.optString("competition_code", "");
+        String comp = lqName(code, m.isNull("competition_name") ? "" : m.optString("competition_name", ""));
+        if (comp.length() > 0) {
+            TextView tg = txt(comp, NAVY, 12, true);
+            tg.setPadding(dp(10), dp(3), dp(10), dp(3));
+            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0xFFFFE7AD, 0xFFF5C35A });
+            g.setCornerRadius(dp(8));
+            tg.setBackground(g);
+            FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+            tl.setMargins(dp(14), 0, dp(14), 0);
+            wrap.addView(tg, tl);
+        }
+        wrap.setLayoutParams(lpm(0, 0, 0, 10));
+        return wrap;
     }
 }
