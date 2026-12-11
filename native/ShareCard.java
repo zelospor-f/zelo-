@@ -230,7 +230,7 @@ abstract class ShareCard extends Search {
         Paint.FontMetrics fmB = p.getFontMetrics();
         c.drawText("ZELO Sport", lx0 - 16, (ly0 + ly1) / 2f - (fmB.ascent + fmB.descent) / 2, p);
         p.setStyle(Paint.Style.FILL); p.setStrokeWidth(0); p.setTextAlign(Paint.Align.CENTER);
-        String dt = new SimpleDateFormat("EEEE d MMMM", dateLoc()).format(new Date());
+        String dt = new SimpleDateFormat("EEEE d MMMM", isAr() ? java.util.Locale.forLanguageTag("ar-u-nu-latn") : java.util.Locale.US).format(new Date());
         p.setTypeface(tcLoadFont()); p.setTextSize(29);
         float pw = p.measureText(dt) + 52;
         RectF pill = new RectF(64, ly0 + 14, 64 + pw, ly0 + 14 + 48);
@@ -262,7 +262,7 @@ abstract class ShareCard extends Search {
             tcText(c, p, teamName(m.optString("team_b", "")), 251, cy, 310, 52, Color.WHITE, 1.2f);
             long when = isoMs(m.optString("match_date"));
             p.setShadowLayer(26, 0, 0, 0x8CF5C35A);
-            tcText(c, p, when > 0 ? fmtTime(when) : "--:--", W / 2f, cy - 2, 240, 72, GD, 1.5f);
+            tcText(c, p, when > 0 ? new SimpleDateFormat("HH:mm", java.util.Locale.US).format(new Date(when)) : "--:--", W / 2f, cy - 2, 240, 72, GD, 1.5f);
             p.clearShadowLayer();
             // وسم الدوري (ذهبي) يتدلّى من أعلى يمين الصف
             String comp = "";
