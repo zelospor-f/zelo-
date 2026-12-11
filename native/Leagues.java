@@ -123,6 +123,7 @@ abstract class Leagues extends Matches {
         lqBox.setOrientation(LinearLayout.VERTICAL);
         lqBox.setPadding(dp(14), statusH() + dp(6), dp(14), dp(24));
         lqScroll.addView(lqBox);
+        lqScroll.setBackground(glowBg());
         lqCode = null;
         pgOpen(lqScroll, 7);
         lqHub();
@@ -182,7 +183,7 @@ abstract class Leagues extends Matches {
                             LinearLayout row = new LinearLayout(this_());
                             row.setGravity(Gravity.CENTER_VERTICAL);
                             row.setPadding(dp(12), dp(12), dp(12), dp(12));
-                            row.setBackground(rbg(CARD, 0x12FFFFFF, 16));
+                            row.setBackground(glassBg(18, 0x59FFFFFF));
                             row.addView(lqIconBox(code, o[1], 42));
                             LinearLayout nm = new LinearLayout(this_());
                             nm.setOrientation(LinearLayout.VERTICAL);
@@ -205,7 +206,7 @@ abstract class Leagues extends Matches {
                         LinearLayout soon = new LinearLayout(this_());
                         soon.setGravity(Gravity.CENTER_VERTICAL);
                         soon.setPadding(dp(12), dp(12), dp(12), dp(12));
-                        soon.setBackground(rbg(CARD, 0x12FFFFFF, 16));
+                        soon.setBackground(glassBg(18, 0x40FFFFFF));
                         soon.setAlpha(0.75f);
                         FrameLayout ib = new FrameLayout(this_());
                         ib.setBackground(rbg(0xFF14206B, 0x59F5C35A, 12));
@@ -222,6 +223,30 @@ abstract class Leagues extends Matches {
                     }
                 });
             }
+        });
+    }
+
+    // ===== أسلوب زجاجي: خلفية شفافة متدرجة + حافة لامعة، ووهج ملوّن خلف الصفحة ليظهر الزجاج =====
+    protected GradientDrawable glassBg(int rDp, int stroke) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0x3DFFFFFF, 0x0FFFFFFF });
+        g.setCornerRadius(dp(rDp));
+        g.setStroke(Math.max(1, dp(1)), stroke);
+        return g;
+    }
+    protected GradientDrawable glowLayer(int color, float cx, float cy, int rDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        g.setGradientCenter(cx, cy);
+        g.setGradientRadius(dp(rDp));
+        g.setColors(new int[] { color, color & 0x00FFFFFF });
+        return g;
+    }
+    protected Drawable glowBg() {
+        return new android.graphics.drawable.LayerDrawable(new Drawable[] {
+            new ColorDrawable(NAVY),
+            glowLayer(0x66F5C35A, 0.02f, 0.14f, 280),
+            glowLayer(0x7A3C78FF, 0.98f, 0.46f, 340),
+            glowLayer(0x4D9650FF, 0.30f, 0.90f, 300)
         });
     }
 
@@ -340,14 +365,14 @@ abstract class Leagues extends Matches {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
-        card.setBackground(rbg(0x0DFFFFFF, live ? 0x73FF5F7D : 0x17FFFFFF, 20));
+        card.setBackground(glassBg(22, live ? 0xB3FF5F7D : 0x59FFFFFF));
         if (!fin) {
             LinearLayout rt = new LinearLayout(this);
             TextView c1 = txt("💬 " + L("غرفة المباراة", "Match room"), GOLD, 12, true);
-            c1.setPadding(dp(11), dp(5), dp(11), dp(5)); c1.setBackground(rbg(0, 0x66F5C35A, 20));
+            c1.setPadding(dp(11), dp(5), dp(11), dp(5)); c1.setBackground(btnGlass(20, 0x99F5C35A, 1));
             c1.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openMatchRoom(String.valueOf(id)); } });
             TextView c2 = txt("＋ " + L("إنشاء غرفة", "Create room"), 0xFFFFD98A, 12, true);
-            c2.setPadding(dp(11), dp(5), dp(11), dp(5)); c2.setBackground(rbg(0x14F5C35A, 0x8CF5C35A, 20));
+            c2.setPadding(dp(11), dp(5), dp(11), dp(5)); c2.setBackground(btnGlass(20, 0xB3F5C35A, 1));
             c2.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { createMatchRoom(String.valueOf(id)); } });
             rt.addView(c1);
             View sp = new View(this);
@@ -410,15 +435,13 @@ abstract class Leagues extends Matches {
                 JSONObject p = predMap.get(k);
                 String extra = (p != null && !p.isNull("predicted_home")) ? " · " + p.optInt("predicted_home") + " - " + p.optInt("predicted_away") : "";
                 pb = txt(L("تم التوقع", "Predicted") + extra, GOLD, 14, true);
-                pb.setBackground(rbg(0x33F5C35A, GOLD, 14));
+                pb.setBackground(btnGlass(14, GOLD, 2));
             } else if (started) {
                 pb = txt(L("مغلق", "Closed"), MUTED, 14, true);
                 pb.setBackground(rbg(0x0DFFFFFF, 0xFF14206B, 14));
             } else {
-                pb = txt(L("توقّع واكسب", "Predict & win"), NAVY, 14, true);
-                GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0xFFFFE7AD, 0xFFF5C35A });
-                g.setCornerRadius(dp(14));
-                pb.setBackground(g);
+                pb = txt(L("توقّع واكسب", "Predict & win"), GOLD, 14, true);
+                pb.setBackground(btnGlass(14, GOLD, 3));
                 final String ta = m.optString("team_a"), tb = m.optString("team_b");
                 pb.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { showPredictionModal(id, ta, tb); } });
             }

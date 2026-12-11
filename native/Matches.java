@@ -85,6 +85,13 @@ abstract class Matches extends Leaderboard {
         if (stroke != 0) g.setStroke(dp(1), stroke);
         return g;
     }
+    // زر زجاجي كحلي بحافة ذهبية (للأزرار على البطاقات الزجاجية)
+    protected GradientDrawable btnGlass(int rDp, int strokeColor, int strokeDp) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0x66466EFF, 0x33283CA0 });
+        g.setCornerRadius(dp(rDp));
+        g.setStroke(Math.max(1, dp(strokeDp)), strokeColor);
+        return g;
+    }
     protected LinearLayout.LayoutParams lpm(int l, int t, int r, int b) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.setMargins(dp(l), dp(t), dp(r), dp(b));
@@ -457,9 +464,7 @@ abstract class Matches extends Leaderboard {
         TextView b = txt("👥 " + L("تحدَّ أصدقاءك", "Challenge friends"), GOLD, 14, true);
         b.setGravity(Gravity.CENTER);
         b.setPadding(dp(8), dp(12), dp(8), dp(12));
-        GradientDrawable g = rbg(0, GOLD, 12);
-        g.setStroke(dp(2), GOLD);
-        b.setBackground(g);
+        b.setBackground(btnGlass(14, GOLD, 2));
         b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { fcPicker(matchId); } });
         return b;
     }

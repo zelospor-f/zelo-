@@ -154,7 +154,7 @@ final class ClubsData {
         { "argentina", "gimnasia", "جيمناسيا", "Gimnasia", "🇦🇷", "https://images.fotmob.com/image_resources/logo/teamlogo/10095.png", "linear-gradient(135deg, #000055, #ffffff)" },
         { "argentina", "union", "يونيون", "Union", "🇦🇷", "https://images.fotmob.com/image_resources/logo/teamlogo/10096.png", "linear-gradient(135deg, #ff0000, #ffffff)" },
         { "argentina", "colon", "كولون", "Colon", "🇦🇷", "https://images.fotmob.com/image_resources/logo/teamlogo/10097.png", "linear-gradient(135deg, #ff0000, #000000)" },
-        { "saudiArabia", "alhilal", "الهلال", "Al-Hilal", "🇸🇦", "https://images.fotmob.com/image_resources/logo/teamlogo/10216.png", "linear-gradient(135deg, #0053a0, #ffffff)" },
+        { "saudiArabia", "alhilal", "الهلال", "Al-Hilal", "🇸🇦", "https://images.fotmob.com/image_resources/logo/teamlogo/2529.png", "linear-gradient(135deg, #0053a0, #ffffff)" },
         { "saudiArabia", "alnassr", "النصر", "Al-Nassr", "🇸🇦", "https://images.fotmob.com/image_resources/logo/teamlogo/10217.png", "linear-gradient(135deg, #fff200, #0054a6)" },
         { "saudiArabia", "alittihad", "الاتحاد", "Al-Ittihad", "🇸🇦", "https://images.fotmob.com/image_resources/logo/teamlogo/10211.png", "linear-gradient(135deg, #000000, #fcf003)" },
         { "saudiArabia", "alahli", "الأهلي", "Al-Ahli", "🇸🇦", "https://images.fotmob.com/image_resources/logo/teamlogo/10215.png", "linear-gradient(135deg, #007a3d, #ffffff)" },
