@@ -239,11 +239,15 @@ abstract class ShareCard extends Search {
         p.setStyle(Paint.Style.FILL);
         tcText(c, p, dt, pill.centerX(), pill.centerY(), pw, 29, GD, 0);
         // العنوان: «مباريات» أبيض + «الليلة» ذهبي
-        String w1 = L("مباريات", "Tonight's"), w2 = L("الليلة", "matches");
-        p.setTypeface(tcLoadFont()); p.setTextSize(128);
-        float m1 = p.measureText(w1), m2 = p.measureText(w2), sp = 36, tot = m1 + sp + m2;
-        tcText(c, p, w1, W / 2f + tot / 2 - m1 / 2, 228, 0, 128, Color.WHITE, 2.5f);
-        tcText(c, p, w2, W / 2f - tot / 2 + m2 / 2, 228, 0, 128, GD, 2.5f);
+        if (isAr()) {
+            String w1 = "مباريات", w2 = "الليلة";
+            p.setTypeface(tcLoadFont()); p.setTextSize(128);
+            float m1 = p.measureText(w1), m2 = p.measureText(w2), sp = 36, tot = m1 + sp + m2;
+            tcText(c, p, w1, W / 2f + tot / 2 - m1 / 2, 228, 0, 128, Color.WHITE, 2.5f);
+            tcText(c, p, w2, W / 2f - tot / 2 + m2 / 2, 228, 0, 128, GD, 2.5f);
+        } else {
+            tcText(c, p, L("مباريات الليلة", "Tonight's matches"), W / 2f, 228, W - 128, 110, GD, 2.5f);
+        }
         tcText(c, p, L("المواعيد بتوقيتك المحلي", "Times in your local time"), W / 2f, 354, W - 120, 36, 0xFF9AA6D6, 0);
         // الصفوف الزجاجية
         for (int i = 0; i < n; i++) {
@@ -258,8 +262,8 @@ abstract class ShareCard extends Search {
             c.drawRoundRect(r, 34, 34, p);
             p.setStyle(Paint.Style.FILL);
             float cy = (y0 + y1) / 2f + 2;
-            tcText(c, p, teamName(m.optString("team_a", "")), 829, cy, 310, 52, Color.WHITE, 1.2f);
-            tcText(c, p, teamName(m.optString("team_b", "")), 251, cy, 310, 52, Color.WHITE, 1.2f);
+            tcText(c, p, teamName(m.optString("team_a", "")), isAr() ? 829 : 251, cy, 310, 52, Color.WHITE, 1.2f);
+            tcText(c, p, teamName(m.optString("team_b", "")), isAr() ? 251 : 829, cy, 310, 52, Color.WHITE, 1.2f);
             long when = isoMs(m.optString("match_date"));
             p.setShadowLayer(26, 0, 0, 0x8CF5C35A);
             tcText(c, p, when > 0 ? new SimpleDateFormat("HH:mm", java.util.Locale.US).format(new Date(when)) : "--:--", W / 2f, cy - 2, 240, 72, GD, 1.5f);
