@@ -168,66 +168,127 @@ abstract class ShareCard extends Search {
         });
     }
 
+    // خط Tajawal: يُحمَّل مرة واحدة من المستودع ويُخزَّن (إن لم يتوفر نستعمل خط النظام)
+    protected Typeface tcFont;
+    protected Typeface tcLoadFont() {
+        if (tcFont != null) return tcFont;
+        try {
+            java.io.File f = new java.io.File(getFilesDir(), "Tajawal-Regular.ttf");
+            if (!f.exists() || f.length() < 10000) {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://raw.githubusercontent.com/zelospor-f/zelo-/main/Tajawal-Regular.ttf").openConnection();
+                c.setConnectTimeout(5000); c.setReadTimeout(8000);
+                java.io.InputStream in = c.getInputStream();
+                java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
+                byte[] buf = new byte[8192]; int n;
+                while ((n = in.read(buf)) > 0) fo.write(buf, 0, n);
+                fo.close(); in.close();
+            }
+            tcFont = Typeface.createFromFile(f);
+        } catch (Throwable e) { tcFont = Typeface.DEFAULT_BOLD; }
+        return tcFont;
+    }
+    // نص بخط عريض مصطنع (Tajawal-Regular فقط) متمركز عند (cx, cy)
+    protected void tcText(Canvas c, Paint p, String s, float cx, float cy, float maxW, float size, int color, float stroke) {
+        p.setTypeface(tcLoadFont()); p.setTextSize(size); p.setColor(color);
+        p.setStyle(stroke > 0 ? Paint.Style.FILL_AND_STROKE : Paint.Style.FILL);
+        p.setStrokeWidth(stroke);
+        scCenterText(c, p, s, cx, cy, maxW);
+        p.setStyle(Paint.Style.FILL); p.setStrokeWidth(0);
+    }
     protected Bitmap drawTonightCard(List<JSONObject> all) {
         final int W = 1080, GD = 0xFFF5C35A;
         int n = Math.min(all.size(), 7);
-        final int rowH = 150, gap = 22, top = 340;
-        int H = Math.max(1350, top + n * (rowH + gap) + 330);
+        final int rowH = 135, pitch = 157, top = 430;
+        int rowsEnd = top + n * pitch - 22;
+        int H = Math.max(1350, rowsEnd + 245 + 70);
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         c.drawColor(0xFF0A1033);
-        // توهّجات ملوّنة خلف الزجاج
-        float[][] orbs = { { 0.05f, 0.10f, 760, 0x66F5C35A }, { 0.98f, 0.45f, 900, 0x803C78FF }, { 0.30f, 0.92f, 820, 0x579650FF } };
-        for (float[] o : orbs) {
-            int col = (int) o[3];
-            p.setShader(new android.graphics.RadialGradient(o[0] * W, o[1] * H, o[2], new int[] { col, col & 0x00FFFFFF }, null, android.graphics.Shader.TileMode.CLAMP));
+        float k = H / 1350f;
+        Object[][] orbs = { { 0.918f * W, 0f, 900f, 0xFF2C4BB5, 0.9f }, { 0f, (float) H, 800f, 0xFF1A2A8A, 0.9f },
+                            { 140f, 640f * k, 300f, 0xFFF5C35A, 0.50f }, { 1140f, 960f * k, 380f, 0xFF4682FF, 0.55f }, { 470f, 1070f * k, 260f, 0xFF965AFF, 0.38f } };
+        for (Object[] o : orbs) {
+            int col = (Integer) o[3]; int a1 = (int) (255 * (Float) o[4]);
+            int c1 = (col & 0x00FFFFFF) | (a1 << 24);
+            p.setShader(new android.graphics.RadialGradient((Float) o[0], (Float) o[1], (Float) o[2], new int[] { c1, col & 0x00FFFFFF }, null, android.graphics.Shader.TileMode.CLAMP));
             c.drawRect(0, 0, W, H, p);
         }
         p.setShader(null);
         p.setTextAlign(Paint.Align.CENTER);
-        p.setTypeface(Typeface.DEFAULT_BOLD);
-        // العنوان
-        p.setColor(GD); p.setTextSize(88);
-        scCenterText(c, p, L("مباريات الليلة", "Tonight's matches"), W / 2f, 150, W - 120);
-        p.setTypeface(Typeface.DEFAULT); p.setColor(0xFFC9D3FF); p.setTextSize(38);
-        scCenterText(c, p, new SimpleDateFormat("EEEE d MMMM", dateLoc()).format(new Date()), W / 2f, 225, W - 120);
+        // الشريط العلوي: الشعار + الاسم (يمين) والتاريخ (يسار)
+        Bitmap logo = fetchBitmap("https://raw.githubusercontent.com/zelospor-f/zelo-/main/king-logo.jpg");
+        float lx1 = W - 64, lx0 = lx1 - 76, ly0 = 56, ly1 = ly0 + 76;
+        if (logo != null) {
+            c.save();
+            Path cp = new Path(); cp.addRoundRect(new RectF(lx0, ly0, lx1, ly1), 20, 20, Path.Direction.CW); c.clipPath(cp);
+            c.drawBitmap(logo, null, new RectF(lx0, ly0, lx1, ly1), p);
+            c.restore();
+        }
+        p.setTextAlign(Paint.Align.RIGHT);
+        p.setTypeface(tcLoadFont()); p.setTextSize(40); p.setColor(GD); p.setStyle(Paint.Style.FILL_AND_STROKE); p.setStrokeWidth(1f);
+        Paint.FontMetrics fmB = p.getFontMetrics();
+        c.drawText("ZELO Sport", lx0 - 16, (ly0 + ly1) / 2f - (fmB.ascent + fmB.descent) / 2, p);
+        p.setStyle(Paint.Style.FILL); p.setStrokeWidth(0); p.setTextAlign(Paint.Align.CENTER);
+        String dt = new SimpleDateFormat("EEEE d MMMM", dateLoc()).format(new Date());
+        p.setTypeface(tcLoadFont()); p.setTextSize(29);
+        float pw = p.measureText(dt) + 52;
+        RectF pill = new RectF(64, ly0 + 14, 64 + pw, ly0 + 14 + 48);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(0x80F5C35A);
+        c.drawRoundRect(pill, 24, 24, p);
+        p.setStyle(Paint.Style.FILL);
+        tcText(c, p, dt, pill.centerX(), pill.centerY(), pw, 29, GD, 0);
+        // العنوان: «مباريات» أبيض + «الليلة» ذهبي
+        String w1 = L("مباريات", "Tonight's"), w2 = L("الليلة", "matches");
+        p.setTypeface(tcLoadFont()); p.setTextSize(128);
+        float m1 = p.measureText(w1), m2 = p.measureText(w2), sp = 36, tot = m1 + sp + m2;
+        tcText(c, p, w1, W / 2f + tot / 2 - m1 / 2, 228, 0, 128, Color.WHITE, 2.5f);
+        tcText(c, p, w2, W / 2f - tot / 2 + m2 / 2, 228, 0, 128, GD, 2.5f);
+        tcText(c, p, L("المواعيد بتوقيتك المحلي", "Times in your local time"), W / 2f, 354, W - 120, 36, 0xFF9AA6D6, 0);
         // الصفوف الزجاجية
         for (int i = 0; i < n; i++) {
             JSONObject m = all.get(i);
-            float y0 = top + i * (rowH + gap), y1 = y0 + rowH;
-            RectF r = new RectF(48, y0, W - 48, y1);
+            float y0 = top + i * pitch, y1 = y0 + rowH;
+            RectF r = new RectF(64, y0, W - 64, y1);
             p.setStyle(Paint.Style.FILL);
-            p.setShader(new android.graphics.LinearGradient(48, y0, W - 48, y1, 0x47FFFFFF, 0x0FFFFFFF, android.graphics.Shader.TileMode.CLAMP));
-            c.drawRoundRect(r, 44, 44, p);
+            p.setShader(new android.graphics.LinearGradient(64, y0, W - 64, y1, 0x3DFFFFFF, 0x0FFFFFFF, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRoundRect(r, 34, 34, p);
             p.setShader(null);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.5f); p.setColor(0x66FFFFFF);
-            c.drawRoundRect(r, 44, 44, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(0x61FFFFFF);
+            c.drawRoundRect(r, 34, 34, p);
             p.setStyle(Paint.Style.FILL);
-            float cy = y0 + rowH / 2f;
-            p.setTypeface(Typeface.DEFAULT_BOLD); p.setColor(Color.WHITE); p.setTextSize(38);
-            scCenterText(c, p, teamName(m.optString("team_a", "")), 790, cy - 4, 330);
-            p.setTextSize(38);
-            scCenterText(c, p, teamName(m.optString("team_b", "")), 290, cy - 4, 330);
+            float cy = (y0 + y1) / 2f + 2;
+            tcText(c, p, teamName(m.optString("team_a", "")), 829, cy, 310, 52, Color.WHITE, 1.2f);
+            tcText(c, p, teamName(m.optString("team_b", "")), 251, cy, 310, 52, Color.WHITE, 1.2f);
             long when = isoMs(m.optString("match_date"));
-            p.setTextSize(54); p.setColor(GD);
-            scCenterText(c, p, when > 0 ? fmtTime(when) : "--:--", W / 2f, cy - 14, 200);
-            String comp = m.isNull("competition_name") ? "" : m.optString("competition_name", "");
-            p.setTypeface(Typeface.DEFAULT); p.setTextSize(25); p.setColor(0xFFB8C2F0);
-            scCenterText(c, p, comp, W / 2f, cy + 40, 300);
+            p.setShadowLayer(26, 0, 0, 0x8CF5C35A);
+            tcText(c, p, when > 0 ? fmtTime(when) : "--:--", W / 2f, cy - 2, 240, 72, GD, 1.5f);
+            p.clearShadowLayer();
+            // وسم الدوري (ذهبي) يتدلّى من أعلى يمين الصف
+            String comp = "";
+            try { comp = lqName(m.optString("competition_code"), m.isNull("competition_name") ? "" : m.optString("competition_name")); } catch (Throwable ignore) {}
+            if (comp.length() > 0) {
+                p.setTypeface(tcLoadFont()); p.setTextSize(25);
+                float tw = Math.min(p.measureText(comp) + 36, 360);
+                RectF tg = new RectF(W - 64 - 30 - tw, y0 - 20, W - 64 - 30, y0 - 20 + 40);
+                p.setShader(new android.graphics.LinearGradient(tg.left, tg.top, tg.right, tg.bottom, 0xFFFFE7AD, 0xFFF5C35A, android.graphics.Shader.TileMode.CLAMP));
+                p.setShadowLayer(14, 0, 4, 0x73F5C35A);
+                c.drawRoundRect(tg, 14, 14, p);
+                p.clearShadowLayer(); p.setShader(null);
+                tcText(c, p, comp, tg.centerX(), tg.centerY() + 1, tw - 24, 25, 0xFF0A1033, 0.6f);
+            }
         }
         // التذييل
-        float fy = top + n * (rowH + gap) + 40;
-        p.setTypeface(Typeface.DEFAULT_BOLD); p.setColor(GD); p.setTextSize(52);
-        scCenterText(c, p, L("حمّل التطبيق وارتقِ بمستواك واجمع كورة", "Download the app, level up and collect Kora"), W / 2f, fy + 30, W - 100);
-        p.setColor(Color.WHITE); p.setTextSize(44);
-        scCenterText(c, p, "ZELO Sport", W / 2f, fy + 105, W - 100);
-        String code = "";
-        try { code = cleanCode(uname); } catch (Exception ignore) {}
-        p.setTypeface(Typeface.DEFAULT); p.setColor(0xFFC9D3FF); p.setTextSize(32);
-        if (code.length() > 0) scCenterText(c, p, L("كود الدعوة: ", "Invite code: ") + code, W / 2f, fy + 165, W - 100);
-        p.setColor(0xFF8D99CF); p.setTextSize(26);
-        scCenterText(c, p, L("تطبيق مستقل وغير مرتبط بأي نادٍ أو دوري", "Independent app, not affiliated with any club or league"), W / 2f, H - 40, W - 100);
+        tcText(c, p, L("نتائج مباشرة • إشعارات الأهداف • غرف نقاش المباريات", "Live scores • Goal alerts • Match rooms"), W / 2f, rowsEnd + 83, W - 128, 32, 0xFFD6DCF5, 0);
+        String cta = L("حمّل ZELO Sport من Google Play", "Get ZELO Sport on Google Play");
+        p.setTypeface(tcLoadFont()); p.setTextSize(40);
+        float cw = Math.min(p.measureText(cta) + 112, W - 100);
+        RectF cb = new RectF(W / 2f - cw / 2, rowsEnd + 170 - 40, W / 2f + cw / 2, rowsEnd + 170 + 40);
+        p.setShader(new android.graphics.LinearGradient(cb.left, cb.top, cb.right, cb.bottom, 0xFFF5C35A, 0xFFFDE9A8, android.graphics.Shader.TileMode.CLAMP));
+        c.drawRoundRect(cb, 50, 50, p);
+        p.setShader(null);
+        tcText(c, p, cta, cb.centerX(), cb.centerY() + 1, cw - 60, 40, 0xFF0A1033, 1f);
+        tcText(c, p, L("تطبيق مستقل وغير مرتبط بأي نادٍ أو دوري", "Independent app, not affiliated with any club or league"), W / 2f, rowsEnd + 245, W - 128, 23, 0xFF7F8BC0, 0);
         return bmp;
     }
 
