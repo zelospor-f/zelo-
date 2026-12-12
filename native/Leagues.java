@@ -388,10 +388,9 @@ abstract class Leagues extends Matches {
             if (p != null && !p.isNull("predicted_home")) {
                 int ph = p.optInt("predicted_home"), pa = p.optInt("predicted_away"), hs = m.optInt("home_score"), as = m.optInt("away_score");
                 boolean exact = ph == hs && pa == as;
-                boolean win = Integer.signum(ph - pa) == Integer.signum(hs - as);
-                String t = exact ? L("نتيجة دقيقة 🎯", "Exact score 🎯") : win ? L("أصبت ✓", "Correct ✓") : L("لم تصب ✗", "Missed ✗");
-                c = txt(L("توقعك", "Your pick") + " " + ph + " - " + pa + " · " + t, (exact || win) ? 0xFF14F195 : 0xFFFF8F9D, 12, true);
-                c.setBackground(rbg((exact || win) ? 0x1F14F195 : 0x1FFF5A6E, (exact || win) ? 0x6614F195 : 0x66FF5A6E, 20));
+                String t = exact ? L("نتيجة دقيقة 🎯", "Exact score 🎯") : L("لم تصب ✗", "Missed ✗");
+                c = txt(L("توقعك", "Your pick") + " " + ph + " - " + pa + " · " + t, exact ? 0xFF14F195 : 0xFFFF8F9D, 12, true);
+                c.setBackground(rbg(exact ? 0x1F14F195 : 0x1FFF5A6E, exact ? 0x6614F195 : 0x66FF5A6E, 20));
             } else {
                 c = txt(L("لم تتوقع هذه المباراة", "You did not predict this match"), 0xFF8D99CF, 12, false);
             }
