@@ -585,6 +585,93 @@ abstract class Stats extends Settings {
         return r;
     }
 
+
+    // ---- تصميم زجاجي لشروط البرنامج (حلقة تقدم + بطاقات بعمودين) ----
+    protected View crRing(final int done, final int total) {
+        final float stroke = dp(7);
+        View v = new View(this) {
+            @Override protected void onDraw(Canvas cv) {
+                float w = getWidth(), h = getHeight();
+                float r = Math.min(w, h) / 2f - stroke;
+                RectF rc = new RectF(w / 2f - r, h / 2f - r, w / 2f + r, h / 2f + r);
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(stroke);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setColor(0x24FFFFFF);
+                cv.drawArc(rc, 0, 360, false, p);
+                if (done > 0) {
+                    p.setColor(done >= total ? SX_GREEN : GOLD);
+                    cv.drawArc(rc, -90, 360f * done / Math.max(1, total), false, p);
+                }
+                Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
+                t.setColor(done >= total ? SX_GREEN : GOLD);
+                t.setTextAlign(Paint.Align.CENTER);
+                t.setTextSize(dp(18));
+                t.setFakeBoldText(true);
+                cv.drawText(done + "/" + total, w / 2f, h / 2f + dp(6), t);
+            }
+        };
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(76), dp(76)));
+        return v;
+    }
+
+    protected View crTile(boolean ok, String icon, String label, String val, double frac, boolean bar, String note, boolean action, View.OnClickListener click) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(glassBg(20, ok ? 0x9914F195 : 0x47FFFFFF));
+        c.setPadding(dp(14), dp(14), dp(14), dp(14));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(dp(5), dp(5), dp(5), dp(5));
+        c.setLayoutParams(lp);
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView ic = txt(icon, Color.WHITE, 18, false);
+        ic.setGravity(Gravity.CENTER);
+        ic.setBackground(rbg(ok ? 0x2914F195 : 0x29F5C35A, ok ? 0x8014F195 : 0x66F5C35A, 14));
+        top.addView(ic, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        String st = ok ? L("مكتمل", "Done") : (action ? L("مطلوب", "Required") : L("قيد الإنجاز", "In progress"));
+        TextView chip = txt(st, ok ? SX_GREEN : (action ? GOLD : 0xCCFFFFFF), 11, true);
+        chip.setPadding(dp(8), dp(2), dp(8), dp(2));
+        chip.setBackground(rbg(ok ? 0x2914F195 : (action ? 0x26F5C35A : 0x1AFFFFFF), ok ? 0x8014F195 : (action ? 0x80F5C35A : 0x40FFFFFF), 10));
+        top.addView(chip);
+        c.addView(top);
+        TextView lb = txt(label, Color.WHITE, 14, true);
+        lb.setPadding(0, dp(10), 0, 0);
+        c.addView(lb);
+        if (ok) {
+            c.addView(txt("\u2713", SX_GREEN, 26, true));
+        } else if (action) {
+            TextView b = txt(L("+ إضافة", "+ Add"), 0xFF1A1200, 13, true);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(dp(14), dp(7), dp(14), dp(7));
+            b.setBackground(rbg(GOLD, 0x00000000, 16));
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            bl.topMargin = dp(10);
+            c.addView(b, bl);
+        } else {
+            c.addView(txt(val, GOLD, 24, true));
+            if (bar) c.addView(sxBar(frac));
+        }
+        if (note != null) {
+            TextView n = txt(note, MUTED, 11, false);
+            n.setPadding(0, dp(4), 0, 0);
+            c.addView(n);
+        }
+        if (click != null) c.setOnClickListener(click);
+        return c;
+    }
+
+    protected LinearLayout crPair(View a, View b) {
+        LinearLayout r = new LinearLayout(this);
+        r.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        r.addView(a);
+        if (b != null) r.addView(b);
+        else { View sp = new View(this); LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, 1, 1f); l.setMargins(dp(5), 0, dp(5), 0); r.addView(sp, l); }
+        return r;
+    }
+
     protected void crBuild(final JSONObject d) {
         crBody.removeAllViews();
         JSONObject c = d.optJSONObject("check");
@@ -592,14 +679,24 @@ abstract class Stats extends Settings {
         // الحالة
         LinearLayout hero = sxCard();
         hero.setGravity(Gravity.CENTER_HORIZONTAL);
-        hero.addView(txt("💰", Color.WHITE, 36, false));
+        int crDone = (c.optBoolean("age_ok") ? 1 : 0) + (c.optBoolean("days_ok") ? 1 : 0) + (c.optBoolean("vf_ok") ? 1 : 0) + (c.optBoolean("views_ok") ? 1 : 0) + (c.optBoolean("wallet_ok") ? 1 : 0);
         if (elig) {
+            hero.addView(txt("💰", Color.WHITE, 36, false));
             hero.addView(txt(L("أنت ضمن البرنامج ✓", "You are in the program ✓"), SX_GREEN, 17, true));
             hero.addView(txt(L("أرباحك التقديرية هذا الشهر", "Your estimated earnings this month"), MUTED, 13, false));
             hero.addView(txt(crUsd(d.optDouble("est", 0)), GOLD, 34, true));
         } else {
-            hero.addView(txt(L("لم تتأهل بعد", "Not eligible yet"), GOLD, 17, true));
-            hero.addView(txt(L("أكمل الشروط التالية للانضمام", "Complete the requirements below to join"), MUTED, 13, false));
+            hero.setBackground(rbg(0x1FF5C35A, 0x73F5C35A, 22));
+            LinearLayout hrow = new LinearLayout(this);
+            hrow.setGravity(Gravity.CENTER_VERTICAL);
+            hrow.addView(crRing(crDone, 5));
+            LinearLayout htx = new LinearLayout(this);
+            htx.setOrientation(LinearLayout.VERTICAL);
+            htx.setPadding(dp(14), 0, dp(14), 0);
+            htx.addView(txt(L("لم تتأهل بعد", "Not eligible yet"), GOLD, 20, true));
+            htx.addView(txt(L("أكمل الشروط الخمسة للانضمام إلى مكافآت المحتوى الأصلي", "Complete the five requirements to join original content rewards"), 0xCCFFFFFF, 13, false));
+            hrow.addView(htx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            hero.addView(hrow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         crBody.addView(hero);
         // دعم المشجعين (يعمل لكل المستخدمين دون تأهل)
@@ -613,21 +710,36 @@ abstract class Stats extends Settings {
             sup.addView(sl);
             crBody.addView(sup);
         }
-        // الشروط
-        LinearLayout rq = sxCard();
-        rq.addView(txt(L("الشروط", "Requirements"), Color.WHITE, 16, true));
+        // الشروط (بطاقات زجاجية بعمودين)
+        TextView rqt = txt(L("الشروط", "Requirements"), Color.WHITE, 16, true);
+        rqt.setPadding(dp(6), dp(2), dp(6), dp(6));
+        crBody.addView(rqt);
         double vfReq = c.optDouble("vf_req", 500), vwReq = c.optDouble("views_req", 20000);
         double vf = c.optDouble("vf", 0), vw = c.optDouble("views", 0);
-        rq.addView(crReq(c.optBoolean("age_ok"), L("العمر ", "Age ") + crN(c.optDouble("age_req", 18)) + L(" فأكثر", "+"), c.optBoolean("age_ok") ? "" : crN(c.optDouble("age", 0)), 0, false, null));
-        rq.addView(crReq(c.optBoolean("days_ok"), L("مدة الحساب (يوم)", "Account age (days)"), crN(c.optDouble("days", 0)) + " / " + crN(c.optDouble("days_req", 30)), 0, false, null));
-        rq.addView(crReq(c.optBoolean("vf_ok"), L("متابعون موثّقون", "Verified followers"), crN(vf) + " / " + crN(vfReq), vf / Math.max(1, vfReq), true,
-            L("المتابع الموثّق = مشترك باشتراك فعّال", "Verified follower = active subscriber")));
-        rq.addView(crReq(c.optBoolean("views_ok"), L("مشاهدات آخر 90 يوماً", "Views, last 90 days"), crN(vw) + " / " + crN(vwReq), vw / Math.max(1, vwReq), true,
-            L("لا يشمل الردود ولا مشاهداتك", "Excludes replies and your own views")));
-        View wr = crReq(c.optBoolean("wallet_ok"), L("عنوان السحب", "Withdrawal address"), c.optBoolean("wallet_ok") ? "" : L("إضافة ›", "Add ›"), 0, false, null);
-        if (!c.optBoolean("wallet_ok")) wr.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { crOpenWallet(); } });
-        rq.addView(wr);
-        crBody.addView(rq);
+        boolean wOk = c.optBoolean("wallet_ok");
+        View tAge = crTile(c.optBoolean("age_ok"), "🎂", L("العمر ", "Age ") + crN(c.optDouble("age_req", 18)) + L(" فأكثر", "+"), crN(c.optDouble("age", 0)), 0, false, null, false, null);
+        View tDays = crTile(c.optBoolean("days_ok"), "📅", L("مدة الحساب (يوم)", "Account age (days)"), crN(c.optDouble("days", 0)) + " / " + crN(c.optDouble("days_req", 30)), c.optDouble("days", 0) / Math.max(1, c.optDouble("days_req", 30)), true, null, false, null);
+        View tVf = crTile(c.optBoolean("vf_ok"), "👥", L("متابعون موثّقون", "Verified followers"), crN(vf) + " / " + crN(vfReq), vf / Math.max(1, vfReq), true,
+            L("المتابع الموثّق = مشترك باشتراك فعّال", "Verified follower = active subscriber"), false, null);
+        View tVw = crTile(c.optBoolean("views_ok"), "👀", L("مشاهدات آخر 90 يوماً", "Views, last 90 days"), crN(vw) + " / " + crN(vwReq), vw / Math.max(1, vwReq), true,
+            L("لا يشمل الردود ولا مشاهداتك", "Excludes replies and your own views"), false, null);
+        View tWl = crTile(wOk, "👛", L("عنوان السحب", "Withdrawal address"), "", 0, false, null, !wOk,
+            wOk ? null : new View.OnClickListener() { @Override public void onClick(View v) { crOpenWallet(); } });
+        crBody.addView(crPair(tAge, tDays));
+        crBody.addView(crPair(tVf, tVw));
+        crBody.addView(crPair(tWl, null));
+        if (!elig && !wOk) {
+            LinearLayout tip = new LinearLayout(this);
+            tip.setGravity(Gravity.CENTER_VERTICAL);
+            tip.setBackground(rbg(0x24508CFF, 0x66789CFF, 16));
+            tip.setPadding(dp(14), dp(12), dp(14), dp(12));
+            tip.addView(txt(L("أسهل خطوة الآن: أضف عنوان السحب لتصبح ", "Easiest step now: add a withdrawal address to reach ") + (crDone + 1) + L(" من 5.", " of 5."), 0xDDFFFFFF, 13, false));
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tl.setMargins(dp(5), dp(8), dp(5), dp(12));
+            tip.setLayoutParams(tl);
+            tip.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { crOpenWallet(); } });
+            crBody.addView(tip);
+        }
         if (elig) {
             JSONObject p = d.optJSONObject("pts");
             LinearLayout pc = sxCard();
