@@ -605,6 +605,19 @@ abstract class Base extends Activity {
                 c.drawCircle(16.5f, 9, 2.4f, p);
                 Path a3 = new Path(); a3.moveTo(16, 14.3f); a3.cubicTo(18.8f, 14.4f, 20.5f, 15.8f, 21, 19);
                 c.drawPath(a3, p);
+            } else if (type == 51) {
+                // برق
+                a.moveTo(13.5f, 2.5f); a.lineTo(5.5f, 13.5f); a.lineTo(11.5f, 13.5f); a.lineTo(10.5f, 21.5f); a.lineTo(18.5f, 10.5f); a.lineTo(12.5f, 10.5f); a.close();
+                c.drawPath(a, p);
+            } else if (type == 52) {
+                // سهم للأسفل
+                c.drawLine(12, 4, 12, 19, p); c.drawLine(5.5f, 12.5f, 12, 19, p); c.drawLine(18.5f, 12.5f, 12, 19, p);
+            } else if (type == 53) {
+                // ساعة / سجل
+                c.drawCircle(12, 12, 9, p); c.drawLine(12, 7, 12, 12, p); c.drawLine(12, 12, 15.5f, 14, p);
+            } else if (type == 54) {
+                // علامة صح داخل دائرة
+                c.drawCircle(12, 12, 9, p); c.drawLine(8, 12.3f, 11, 15.3f, p); c.drawLine(11, 15.3f, 16.3f, 9, p);
             } else if (type == 47) {
                 // زائد
                 c.drawLine(12, 5, 12, 19, p); c.drawLine(5, 12, 19, 12, p);

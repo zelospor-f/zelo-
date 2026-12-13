@@ -248,15 +248,17 @@ abstract class WalletWithdraw extends Ads {
         LinearLayout acts = new LinearLayout(this);
         acts.setPadding(dp(8), 0, dp(8), 0);
         String[] al = { L("اشترِ", "Buy"), L("اجمع", "Collect"), L("اسحب", "Withdraw"), L("السجل", "History") };
-        String[] ai = { "＋", "⚡", "⬇", "🕒" };
+        int[] ai = { 47, 51, 52, 53 };
         for (int i = 0; i < 4; i++) {
             final int k = i;
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
             col.setGravity(Gravity.CENTER_HORIZONTAL);
-            TextView ic = txt(ai[i], i == 0 ? NAVY : 0xFFFFE7AD, 22, true);
-            ic.setGravity(Gravity.CENTER);
-            ic.setBackground(i == 0 ? new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFFFFE7AD, 0xFFF5C35A }) {{ setCornerRadius(dp(20)); }} : rbg(0x472C4BB5, 0x66F5C35A, 20));
+            FrameLayout ic = new FrameLayout(this);
+            ic.setBackground(i == 0 ? new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFFFFE7AD, 0xFFF5C35A }) {{ setCornerRadius(dp(20)); }} : rbg(0x4D283C96, 0x597896FF, 20));
+            ImageView icv = new ImageView(this);
+            icv.setImageDrawable(new Ic(ai[i], i == 0 ? 0xFF2A1D00 : GOLD, false, dp(28)));
+            ic.addView(icv, new FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER));
             col.addView(ic, new LinearLayout.LayoutParams(dp(56), dp(56)));
             TextView lb = txt(al[i], 0xFFF4F6FF, 12, true);
             lb.setPadding(0, dp(6), 0, 0);
@@ -294,7 +296,23 @@ abstract class WalletWithdraw extends Ads {
             head.setGravity(Gravity.CENTER_VERTICAL);
             TextView ht = wwH(allOk ? L("جاهز للسحب", "Ready to withdraw") : done >= tot - 2 ? L("أنت قريب من السحب", "You are close to withdrawing") : L("شروط السحب", "Withdrawal conditions"));
             head.addView(ht, lpw(1f));
-            TextView cnt = txt(done + " / " + tot, allOk ? 0xFF14F195 : GOLD, 14, true); cnt.setTextDirection(View.TEXT_DIRECTION_LTR); head.addView(cnt);
+            final int fdone = done, ftot = tot; final boolean fall = allOk;
+            final int ringCol = allOk ? 0xFF14F195 : GOLD;
+            View ring = new View(this) {
+                final Paint rp = new Paint(Paint.ANTI_ALIAS_FLAG);
+                @Override protected void onDraw(Canvas cv) {
+                    float s = Math.min(getWidth(), getHeight()), sw = dp(5);
+                    RectF r = new RectF(sw, sw, s - sw, s - sw);
+                    rp.setStyle(Paint.Style.STROKE); rp.setStrokeWidth(sw); rp.setStrokeCap(Paint.Cap.ROUND);
+                    rp.setColor(0x1FFFFFFF); cv.drawArc(r, 0, 360, false, rp);
+                    rp.setColor(ringCol); cv.drawArc(r, -90, 360f * fdone / Math.max(1, ftot), false, rp);
+                }
+            };
+            FrameLayout rf = new FrameLayout(this);
+            rf.addView(ring, new FrameLayout.LayoutParams(dp(52), dp(52)));
+            TextView cnt = txt(done + "/" + tot, ringCol, 12, true); cnt.setTextDirection(View.TEXT_DIRECTION_LTR);
+            rf.addView(cnt, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            head.addView(rf, new LinearLayout.LayoutParams(dp(52), dp(52)));
             cl.addView(head);
             LinearLayout dots = new LinearLayout(this);
             dots.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -305,6 +323,7 @@ abstract class WalletWithdraw extends Ads {
                 dl.setMargins(dp(2), 0, dp(2), 0);
                 dots.addView(dv, dl);
             }
+            dots.setVisibility(View.GONE);
             cl.addView(dots, lpm(0, 12, 0, 0));
             if (!miss.isEmpty()) {
                 int n = miss.size();
@@ -312,21 +331,34 @@ abstract class WalletWithdraw extends Ads {
                 cl.addView(txt(lt, MUTED, 12, false), lpm(0, 14, 0, 0));
                 for (JSONObject c : miss) {
                     LinearLayout p = new LinearLayout(this);
-                    p.setPadding(dp(12), dp(9), dp(12), dp(9));
-                    p.setBackground(rbg(0x1AFF4D5E, 0x59FF6B6B, 14));
-                    p.addView(txt("✕  ", 0xFFFF9AA5, 12, true));
+                    p.setGravity(Gravity.CENTER_VERTICAL);
+                    p.setPadding(dp(12), dp(10), dp(12), dp(10));
+                    p.setBackground(rbg(0x0AFFFFFF, 0x1AFFFFFF, 16));
+                    String ck = c.optString("key");
+                    int icn = ck.equals("invites") ? 46 : (ck.equals("min_balance") || ck.equals("amount")) ? 36 : ck.equals("address") ? 39 : (ck.equals("hold") || ck.equals("account_age") || ck.equals("no_open_request")) ? 53 : ck.equals("identity") || ck.equals("verified") ? 10 : ck.equals("subscription") ? 45 : 40;
+                    FrameLayout dotf = new FrameLayout(this);
+                    GradientDrawable dg = new GradientDrawable(); dg.setShape(GradientDrawable.OVAL); dg.setColor(0x00000000); dg.setStroke(dp(2), 0x80F5C35A);
+                    dotf.setBackground(dg);
+                    ImageView div = new ImageView(this);
+                    div.setImageDrawable(new Ic(icn, GOLD, false, dp(18)));
+                    dotf.addView(div, new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
+                    p.addView(dotf, new LinearLayout.LayoutParams(dp(36), dp(36)));
                     LinearLayout tx = new LinearLayout(this);
                     tx.setOrientation(LinearLayout.VERTICAL);
-                    tx.addView(txt(wwTitle(c.optString("key")), 0xFFFFC4CA, 13, true));
-                    tx.addView(txt(c.optString("msg"), 0xFFC9A3A8, 11, false));
+                    tx.setPaddingRelative(dp(12), 0, 0, 0);
+                    tx.addView(txt(wwTitle(c.optString("key")), Color.WHITE, 14, true));
+                    tx.addView(txt(c.optString("msg"), MUTED, 12, false));
                     p.addView(tx, lpw(1f));
                     cl.addView(p, lpm(0, 8, 0, 0));
                 }
             }
             if (!ok.isEmpty()) {
-                TextView mb = txt((wwShowAll ? L("إخفاء الشروط المكتملة", "Hide completed") : L("عرض الشروط المكتملة (", "Show completed (") + ok.size() + ")") + (wwShowAll ? " ⌃" : " ⌄"), GOLD, 13, true);
+                TextView mb = txt((wwShowAll ? L("إخفاء الشروط المكتملة", "Hide completed") : ok.size() + " " + L("شروط مكتملة", "completed")), 0xFF14F195, 14, true);
                 mb.setGravity(Gravity.CENTER);
-                mb.setPadding(0, dp(8), 0, dp(4));
+                mb.setPadding(dp(10), dp(12), dp(10), dp(12));
+                mb.setBackground(rbg(0x1414F195, 0x5914F195, 15));
+                mb.setCompoundDrawablesRelativeWithIntrinsicBounds(new Ic(54, 0xFF14F195, false, dp(20)), null, null, null);
+                mb.setCompoundDrawablePadding(dp(8));
                 mb.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { wwShowAll = !wwShowAll; wwRender(); } });
                 cl.addView(mb, lpm(0, 8, 0, 0));
                 if (wwShowAll) for (JSONObject c : ok) {
