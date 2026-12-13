@@ -605,6 +605,23 @@ abstract class Base extends Activity {
                 c.drawCircle(16.5f, 9, 2.4f, p);
                 Path a3 = new Path(); a3.moveTo(16, 14.3f); a3.cubicTo(18.8f, 14.4f, 20.5f, 15.8f, 21, 19);
                 c.drawPath(a3, p);
+            } else if (type == 47) {
+                // زائد
+                c.drawLine(12, 5, 12, 19, p); c.drawLine(5, 12, 19, 12, p);
+            } else if (type == 48) {
+                // تقويم
+                c.drawRoundRect(new RectF(3.5f, 5, 20.5f, 20.5f), 3, 3, p);
+                c.drawLine(3.5f, 10, 20.5f, 10, p); c.drawLine(8, 3, 8, 6.5f, p); c.drawLine(16, 3, 16, 6.5f, p);
+            } else if (type == 49) {
+                // استفهام
+                c.drawCircle(12, 12, 9, p);
+                a.moveTo(9.3f, 9.5f); a.cubicTo(9.3f, 6.8f, 14.7f, 6.8f, 14.7f, 9.6f); a.cubicTo(14.7f, 11.4f, 12, 11.7f, 12, 13.6f);
+                c.drawPath(a, p);
+                p.setStyle(Paint.Style.FILL); c.drawCircle(12, 17, 1.1f, p);
+            } else if (type == 50) {
+                // شبكة
+                c.drawRoundRect(new RectF(4, 4, 10.5f, 10.5f), 1.8f, 1.8f, p); c.drawRoundRect(new RectF(13.5f, 4, 20, 10.5f), 1.8f, 1.8f, p);
+                c.drawRoundRect(new RectF(4, 13.5f, 10.5f, 20), 1.8f, 1.8f, p); c.drawRoundRect(new RectF(13.5f, 13.5f, 20, 20), 1.8f, 1.8f, p);
             } else if (type == 12) {
                 p.setStyle(Paint.Style.FILL);
                 c.drawRoundRect(new RectF(6, 4, 10, 20), 1, 1, p);

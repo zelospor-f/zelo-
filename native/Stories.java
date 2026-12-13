@@ -297,21 +297,42 @@ abstract class Stories extends FollowList {
         TextView live = tv(0xFF14F195, 13, true);
         live.setText("LIVE");
         live.setGravity(Gravity.CENTER);
-        live.setPaddingRelative(dp(14), 0, dp(6), 0);
+        live.setPaddingRelative(dp(14), 0, dp(14), 0);
         live.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openTodayMatches("live"); }
         });
         cap.addView(live, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        final TextView arrow = tv(0xFF14F195, 16, true);
-        arrow.setText("▾");
-        arrow.setGravity(Gravity.CENTER);
-        arrow.setPaddingRelative(dp(6), 0, dp(12), 0);
-        arrow.setContentDescription(L("المزيد", "More"));
-        arrow.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { stMenu(v); }
-        });
-        cap.addView(arrow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
         return cap;
+    }
+
+    // زر الاختصارات (ظاهر بإطار ذهبي) + تلميح لمرة واحدة للمستخدم الجديد
+    protected View stShortcutsBtn() {
+        final TextView b = new TextView(this);
+        b.setGravity(Gravity.CENTER);
+        b.setCompoundDrawablesWithIntrinsicBounds(new Ic(50, GOLD, false, dp(22)), null, null, null);
+        b.setPadding(dp(12), dp(12), dp(12), dp(12));
+        b.setBackground(rbg(0x1FF5C35A, 0xB3F5C35A, 23));
+        b.setContentDescription(L("الاختصارات", "Shortcuts"));
+        b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { stMenu(v); } });
+        b.postDelayed(new Runnable() { @Override public void run() {
+            try {
+                android.content.SharedPreferences sp = getSharedPreferences("zn", MODE_PRIVATE);
+                if (sp.getBoolean("sc_hint", false) || !b.isAttachedToWindow()) return;
+                sp.edit().putBoolean("sc_hint", true).apply();
+                TextView tip = tv(0xFF16110A, 13, true);
+                tip.setText(L("الاختصارات: الليلة · الترتيب · الرادار · كيف تكسب", "Shortcuts: Tonight · Ranking · Radar · How to earn"));
+                tip.setPadding(dp(14), dp(10), dp(14), dp(10));
+                tip.setBackground(rbg(GOLD, 0x00000000, 14));
+                final PopupWindow hint = new PopupWindow(tip, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, false);
+                hint.setBackgroundDrawable(new ColorDrawable(0x00000000));
+                int[] loc = new int[2];
+                b.getLocationOnScreen(loc);
+                hint.showAtLocation(b.getRootView(), Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, loc[1] + b.getHeight() + dp(8));
+                tip.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { hint.dismiss(); } });
+                b.postDelayed(new Runnable() { @Override public void run() { try { hint.dismiss(); } catch (Exception ignore) {} } }, 7000);
+            } catch (Exception ignore) {}
+        } }, 1500);
+        return b;
     }
 
     private void stMenuItem(LinearLayout box, String glyph, String label, final Runnable act) {
@@ -335,24 +356,61 @@ abstract class Stories extends FollowList {
         box.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
+    private View stMenuCell(int icon, int col, String label, final Runnable act) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(dp(10), dp(10), dp(10), dp(10));
+        r.setBackground(rbg((col & 0x00FFFFFF) | 0x1A000000, (col & 0x00FFFFFF) | 0x59000000, 14));
+        FrameLayout ib = new FrameLayout(this);
+        ib.setBackground(rbg((col & 0x00FFFFFF) | 0x38000000, 0x00000000, 11));
+        ImageView iv = new ImageView(this);
+        iv.setImageDrawable(new Ic(icon, col, false, dp(20)));
+        ib.addView(iv, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        r.addView(ib, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        TextView t = tv(Color.WHITE, 13, true);
+        t.setText(label);
+        t.setPaddingRelative(dp(10), 0, 0, 0);
+        r.addView(t);
+        r.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (stPw != null) stPw.dismiss();
+                act.run();
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        r.setLayoutParams(lp);
+        return r;
+    }
+
     protected void stMenu(View anchor) {
         if (stPw != null && stPw.isShowing()) { stPw.dismiss(); return; }
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        box.setBackground(rbg(0xFF111A4A, 0x66F5C35A, 16));
-        box.setPadding(0, dp(4), 0, dp(4));
-        stMenuItem(box, "+", L("ستوري جديد", "New story"), new Runnable() { @Override public void run() { stNew(); } });
-        stMenuItem(box, "🕐", L("الليلة", "Tonight"), new Runnable() { @Override public void run() { openTodayMatches("tonight"); } });
-        stMenuItem(box, "⬆", L("كيف تكسب", "How to earn"), new Runnable() { @Override public void run() { openPointsPage(); } });
-        stMenuItem(box, "🏆", L("الترتيب", "Ranking"), new Runnable() { @Override public void run() { openLeagueTable(); } });
-        stMenuItem(box, "🎯", L("الرادار", "Radar"), new Runnable() { @Override public void run() { openFanRadar(); } });
-        stMenuItem(box, "⭐", L("الاشتراكات", "Plans"), new Runnable() { @Override public void run() { openSubscriptions(); } });
-        stPw = new PopupWindow(box, dp(210), ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        box.setBackground(rbg(0xFF141B55, 0x8CF5C35A, 22));
+        box.setPadding(dp(8), dp(8), dp(8), dp(8));
+        View[] cells = {
+            stMenuCell(47, 0xFFFF7A59, L("ستوري جديد", "New story"), new Runnable() { @Override public void run() { stNew(); } }),
+            stMenuCell(48, 0xFFF5C35A, L("الليلة", "Tonight"), new Runnable() { @Override public void run() { openTodayMatches("tonight"); } }),
+            stMenuCell(49, 0xFF14F195, L("كيف تكسب", "How to earn"), new Runnable() { @Override public void run() { openPointsPage(); } }),
+            stMenuCell(41, 0xFFF5C35A, L("الترتيب", "Ranking"), new Runnable() { @Override public void run() { openLeagueTable(); } }),
+            stMenuCell(40, 0xFF50AAFF, L("الرادار", "Radar"), new Runnable() { @Override public void run() { openFanRadar(); } }),
+            stMenuCell(45, 0xFFA678FF, L("الاشتراكات", "Plans"), new Runnable() { @Override public void run() { openSubscriptions(); } }) };
+        for (int q = 0; q < cells.length; q += 2) {
+            LinearLayout row = new LinearLayout(this);
+            row.addView(cells[q]);
+            row.addView(cells[q + 1]);
+            box.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        int sw = getResources().getDisplayMetrics().widthPixels;
+        stPw = new PopupWindow(box, Math.min(sw - dp(24), dp(360)), ViewGroup.LayoutParams.WRAP_CONTENT, true);
         stPw.setBackgroundDrawable(new ColorDrawable(0x00000000));
         stPw.setOutsideTouchable(true);
-        stPw.setElevation(dp(8));
-        stPw.showAsDropDown(anchor, 0, dp(10));
+        stPw.setElevation(dp(10));
+        int[] loc = new int[2];
+        anchor.getLocationOnScreen(loc);
+        stPw.showAtLocation(anchor.getRootView(), Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, loc[1] + anchor.getHeight() + dp(8));
     }
 
     // ================= العارض =================

@@ -2841,6 +2841,9 @@ public class Home extends Stories {
         LinearLayout.LayoutParams scl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
         scl.setMargins(0, 0, dp(8), 0);
         top.addView(stLiveCapsule(), scl);
+        LinearLayout.LayoutParams shl = new LinearLayout.LayoutParams(dp(46), dp(46));
+        shl.setMargins(0, 0, dp(8), 0);
+        top.addView(stShortcutsBtn(), shl);
         top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         top.addView(iconBtn("🔍", "search"));
         TextView bell = iconBtn("\uD83D\uDD14", "notifications");
