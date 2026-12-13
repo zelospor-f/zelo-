@@ -2650,7 +2650,7 @@ public class Home extends Stories {
         t.setBackground(g);
         t.setContentDescription(action);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp));
-        lp.setMargins(dp(3), 0, dp(3), 0);
+        lp.setMargins(0, 0, 0, 0);
         t.setLayoutParams(lp);
         t.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { if ("notifications".equals(action)) showPage(action); else if ("search".equals(action)) openSearchScreen(); else goWeb(action); }
@@ -2851,6 +2851,7 @@ public class Home extends Stories {
         if (!isImg(mePh) && isImg(uavatar)) mePh = uavatar;
         if (isImg(mePh)) { loadImage(mePh, meImg); } else { meImg.setVisibility(View.GONE); }
         top.addView(meBox, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         balance = tv(GOLD, 17, true);
         balance.setText("…");
         balance.setSingleLine(true);
@@ -2867,16 +2868,19 @@ public class Home extends Stories {
             @Override public void onClick(View v) { openPointsPage(); }
         });
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
-        blp.setMargins(0, 0, dp(6), 0);
+        blp.setMargins(0, 0, 0, 0);
         top.addView(balance, blp);
+        top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         LinearLayout.LayoutParams scl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
-        scl.setMargins(0, 0, dp(6), 0);
+        scl.setMargins(0, 0, 0, 0);
         top.addView(stLiveCapsule(), scl);
+        top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         LinearLayout.LayoutParams shl = new LinearLayout.LayoutParams(dp(40), dp(40));
-        shl.setMargins(0, 0, dp(2), 0);
+        shl.setMargins(0, 0, 0, 0);
         top.addView(stShortcutsBtn(), shl);
         top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         top.addView(iconBtnIc(56, "search", 40));
+        top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         TextView bell = iconBtnIc(57, "notifications", 40);
         FrameLayout bellBox = new FrameLayout(this);
         LinearLayout.LayoutParams bbl = (LinearLayout.LayoutParams) bell.getLayoutParams();
