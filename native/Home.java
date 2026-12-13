@@ -2322,7 +2322,7 @@ public class Home extends Stories {
                     if (a.length() > 0) {
                         final long p = a.getJSONObject(0).optLong("points", 0);
                         runOnUiThread(new Runnable() {
-                            @Override public void run() { if (balance != null) balance.setText(String.format(java.util.Locale.US, "%,d", p)); }
+                            @Override public void run() { setBalanceText(p); }
                         });
                     }
                 } catch (Exception ignore) {}
@@ -2629,6 +2629,35 @@ public class Home extends Stories {
         bellBadgeV.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
     }
 
+    // يمنع تمدّد شارة الرصيد: يصغّر الخط مع زيادة الأرقام ويختصر الملايين
+    protected void setBalanceText(long p) {
+        if (balance == null) return;
+        String s = p >= 10000000L ? String.format(java.util.Locale.US, "%.1fM", p / 1000000.0)
+                : String.format(java.util.Locale.US, "%,d", p);
+        balance.setText(s);
+        int n = s.length();
+        balance.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, n <= 5 ? 17 : n == 6 ? 15 : n == 7 ? 13.5f : 12);
+    }
+
+    protected TextView iconBtnIc(int icType, final String action, int sizeDp) {
+        TextView t = tv(Color.WHITE, 20, false);
+        t.setGravity(Gravity.CENTER);
+        t.setCompoundDrawablesWithIntrinsicBounds(new Ic(icType, GOLD, false, dp(22)), null, null, null);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0xFF101A55);
+        g.setCornerRadius(dp(14));
+        g.setStroke(dp(1), 0x55F5C35A);
+        t.setBackground(g);
+        t.setContentDescription(action);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp));
+        lp.setMargins(dp(3), 0, dp(3), 0);
+        t.setLayoutParams(lp);
+        t.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { if ("notifications".equals(action)) showPage(action); else if ("search".equals(action)) openSearchScreen(); else goWeb(action); }
+        });
+        return t;
+    }
+
     protected TextView iconBtn(String glyph, final String action) {
         TextView t = tv(Color.WHITE, 20, false);
         t.setText(glyph);
@@ -2800,7 +2829,7 @@ public class Home extends Stories {
         // الشريط العلوي: صورتي + الرصيد ... تحديث + بحث + إشعارات + إغلاق
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(12), dp(10), dp(12), dp(6));
+        top.setPadding(dp(8), dp(10), dp(8), dp(6));
         TextView me = tv(NAVY, 20, true);
         String nm = uname == null ? "" : uname;
         me.setText(nm.length() > 0 ? nm.substring(0, 1).toUpperCase() : "؟");
@@ -2810,46 +2839,48 @@ public class Home extends Stories {
             @Override public void onClick(View v) { openProfile(null); }
         });
         FrameLayout meBox = new FrameLayout(this);
-        meBox.addView(me, new FrameLayout.LayoutParams(dp(46), dp(46)));
-        final ImageView meImg = circImg(46);
+        meBox.addView(me, new FrameLayout.LayoutParams(dp(40), dp(40)));
+        final ImageView meImg = circImg(40);
         homeMeImg = meImg;
         meImg.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openProfile(null); }
         });
-        meBox.addView(meImg, new FrameLayout.LayoutParams(dp(46), dp(46)));
+        meBox.addView(meImg, new FrameLayout.LayoutParams(dp(40), dp(40)));
         String mePh = "";
         try { if (pjson.length() > 0) mePh = new JSONObject(pjson).optString("photoUrl", ""); } catch (Exception ignore) {}
         if (!isImg(mePh) && isImg(uavatar)) mePh = uavatar;
         if (isImg(mePh)) { loadImage(mePh, meImg); } else { meImg.setVisibility(View.GONE); }
-        top.addView(meBox, new LinearLayout.LayoutParams(dp(46), dp(46)));
-        balance = tv(GOLD, 20, true);
+        top.addView(meBox, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        balance = tv(GOLD, 17, true);
         balance.setText("…");
-        withCoin(balance, dp(26));
+        balance.setSingleLine(true);
+        balance.setMaxWidth(dp(118));
+        withCoin(balance, dp(22));
         balance.setGravity(Gravity.CENTER);
-        balance.setPadding(dp(16), 0, dp(16), 0);
+        balance.setPadding(dp(10), 0, dp(12), 0);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF0D1440);
-        bg.setCornerRadius(dp(23));
+        bg.setCornerRadius(dp(20));
         bg.setStroke(dp(1), 0x55F5C35A);
         balance.setBackground(bg);
         balance.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openPointsPage(); }
         });
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(46));
-        blp.setMargins(0, 0, dp(10), 0);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
+        blp.setMargins(0, 0, dp(6), 0);
         top.addView(balance, blp);
         LinearLayout.LayoutParams scl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
-        scl.setMargins(0, 0, dp(8), 0);
+        scl.setMargins(0, 0, dp(6), 0);
         top.addView(stLiveCapsule(), scl);
-        LinearLayout.LayoutParams shl = new LinearLayout.LayoutParams(dp(46), dp(46));
-        shl.setMargins(0, 0, dp(8), 0);
+        LinearLayout.LayoutParams shl = new LinearLayout.LayoutParams(dp(40), dp(40));
+        shl.setMargins(0, 0, dp(2), 0);
         top.addView(stShortcutsBtn(), shl);
         top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        top.addView(iconBtn("🔍", "search"));
-        TextView bell = iconBtn("\uD83D\uDD14", "notifications");
+        top.addView(iconBtnIc(56, "search", 40));
+        TextView bell = iconBtnIc(57, "notifications", 40);
         FrameLayout bellBox = new FrameLayout(this);
         LinearLayout.LayoutParams bbl = (LinearLayout.LayoutParams) bell.getLayoutParams();
-        bell.setLayoutParams(new FrameLayout.LayoutParams(dp(46), dp(46)));
+        bell.setLayoutParams(new FrameLayout.LayoutParams(dp(40), dp(40)));
         bellBox.addView(bell);
         bellBadgeV = tv(Color.WHITE, 10, true);
         bellBadgeV.setGravity(Gravity.CENTER);
@@ -2863,7 +2894,7 @@ public class Home extends Stories {
         FrameLayout.LayoutParams bdl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(18), Gravity.TOP | Gravity.END);
         bdl.setMargins(0, -dp(2), -dp(2), 0);
         bellBox.addView(bellBadgeV, bdl);
-        top.addView(bellBox, new LinearLayout.LayoutParams(dp(54), dp(46)));
+        top.addView(bellBox, new LinearLayout.LayoutParams(dp(46), dp(40)));
         updateBellBadge();
         root.addView(top);
 
