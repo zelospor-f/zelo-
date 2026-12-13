@@ -902,15 +902,15 @@ abstract class Matches extends Leaderboard {
         long when = isoMs(m.optString("match_date"));
         String hm = when > 0 ? fmtTime(when) : "";
         String mid; int midC = GOLD; int midSz = 26;
-        if (done) { mid = (m.isNull("home_score") ? 0 : m.optInt("home_score")) + " - " + (m.isNull("away_score") ? 0 : m.optInt("away_score")); midC = Color.WHITE; midSz = 28; }
-        else if (live) { mid = (m.isNull("live_home") ? 0 : m.optInt("live_home")) + " - " + (m.isNull("live_away") ? 0 : m.optInt("live_away")); midC = 0xFF14F195; midSz = 28; }
+        if (done) { mid = (m.isNull("away_score") ? 0 : m.optInt("away_score")) + " - " + (m.isNull("home_score") ? 0 : m.optInt("home_score")); midC = Color.WHITE; midSz = 28; }
+        else if (live) { mid = (m.isNull("live_away") ? 0 : m.optInt("live_away")) + " - " + (m.isNull("live_home") ? 0 : m.optInt("live_home")); midC = 0xFF14F195; midSz = 28; }
         else mid = hm;
         FrameLayout wrap = new FrameLayout(this);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(10), dp(26), dp(10), dp(16));
         card.setBackground(glassBg(22, live ? 0xB314F195 : 0x477896FF));
-        // الفريق الأول يمين والثاني يسار (مثل صورة المشاركة)
+        // الفريق الأول يمين والثاني يسار؛ النص LTR فنكتب نتيجة الثاني أولًا لتطابق موضع كل فريق
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);

@@ -2826,7 +2826,7 @@ public class Home extends Stories {
         // الشريط العلوي: صورتي + الرصيد ... تحديث + بحث + إشعارات + إغلاق
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(8), dp(10), dp(8), dp(6));
+        top.setPadding(dp(18), dp(10), dp(18), dp(6));
         TextView me = tv(NAVY, 20, true);
         String nm = uname == null ? "" : uname;
         me.setText(nm.length() > 0 ? nm.substring(0, 1).toUpperCase() : "؟");
@@ -2875,9 +2875,9 @@ public class Home extends Stories {
         LinearLayout.LayoutParams shl = new LinearLayout.LayoutParams(dp(40), dp(40));
         shl.setMargins(0, 0, 0, 0);
         top.addView(stShortcutsBtn(), shl);
-        top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        top.addView(new View(this), new LinearLayout.LayoutParams(dp(2), 1));
         top.addView(iconBtnIc(56, "search", 40));
-        top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        top.addView(new View(this), new LinearLayout.LayoutParams(dp(2), 1));
         TextView bell = iconBtnIc(57, "notifications", 40);
         FrameLayout bellBox = new FrameLayout(this);
         LinearLayout.LayoutParams bbl = (LinearLayout.LayoutParams) bell.getLayoutParams();
@@ -2886,7 +2886,7 @@ public class Home extends Stories {
         bellBadgeV = tv(Color.WHITE, 10, true);
         bellBadgeV.setGravity(Gravity.CENTER);
         GradientDrawable bg2 = new GradientDrawable();
-        bg2.setColor(0xFF2C4BB5);
+        bg2.setColor(0xFFE53935);
         bg2.setCornerRadius(dp(9));
         bg2.setStroke(dp(2), NAVY);
         bellBadgeV.setBackground(bg2);
