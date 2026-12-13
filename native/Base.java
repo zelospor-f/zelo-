@@ -539,10 +539,11 @@ abstract class Base extends Activity {
                 c.drawRoundRect(new RectF(3.5f, 3.5f, 20.5f, 20.5f), 3.5f, 3.5f, p);
                 c.drawLine(8, 17, 8, 12, p); c.drawLine(12, 17, 12, 7.5f, p); c.drawLine(16, 17, 16, 10.5f, p);
             } else if (type == 36) {
-                // مكافآت (عملة)
-                c.drawCircle(12, 12, 9, p);
-                c.drawCircle(12, 12, 5.2f, p);
-                c.drawLine(12, 9.6f, 12, 14.4f, p);
+                // مكافآت (ورقة نقدية)
+                c.drawRoundRect(new RectF(2.5f, 6, 21.5f, 18), 2.5f, 2.5f, p);
+                c.drawCircle(12, 12, 3, p);
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(6, 12, 1.1f, p); c.drawCircle(18, 12, 1.1f, p);
             } else if (type == 37) {
                 // إعدادات
                 c.drawCircle(12, 12, 3.2f, p);

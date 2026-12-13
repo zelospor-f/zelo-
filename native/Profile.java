@@ -308,9 +308,9 @@ abstract class Profile extends WeeklyMatchRankings {
         // الغلاف
         FrameLayout cov = new FrameLayout(this);
         View covBg = new View(this);
-        GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF24348F, 0xFF0F1850, NAVY });
+        GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF2A3FA0, 0xFF141C5C, NAVY });
         covBg.setBackground(cg);
-        cov.addView(covBg, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(150) + statusH()));
+        cov.addView(covBg, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(196) + statusH()));
         final ImageView wm = new ImageView(this);
         wm.setAlpha(0.16f);
         wm.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -370,8 +370,8 @@ abstract class Profile extends WeeklyMatchRankings {
         cov.addView(cRight, l2);
         View fade = new View(this);
         fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x000A1033 & 0x00FFFFFF, NAVY }));
-        cov.addView(fade, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(110), Gravity.TOP));
-        ((FrameLayout.LayoutParams) fade.getLayoutParams()).topMargin = dp(150) + statusH() - dp(110) + dp(46);
+        cov.addView(fade, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(140), Gravity.TOP));
+        ((FrameLayout.LayoutParams) fade.getLayoutParams()).topMargin = dp(196) + statusH() - dp(140);
         FrameLayout avBox = new FrameLayout(this);
         avBox.setBackground(oval(NAVY, GOLD));
         final TextView avLetter = tv(GOLD, 34, true);
@@ -874,7 +874,7 @@ abstract class Profile extends WeeklyMatchRankings {
 
     // صورة غلاف مخصّصة تملأ الحائط (قصّ مركزي) مع تعتيم خفيف
     private void fillCoverFull(ImageView wm) {
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(150) + statusH(), Gravity.TOP);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(196) + statusH(), Gravity.TOP);
         wm.setLayoutParams(lp);
         wm.setPadding(0, 0, 0, 0);
         wm.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -883,10 +883,10 @@ abstract class Profile extends WeeklyMatchRankings {
 
     // شعار النادي يملأ الحائط كاملًا
     private void fillCover(ImageView wm) {
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(150) + statusH(), Gravity.TOP);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(196) + statusH(), Gravity.TOP);
         lp.setMargins(0, 0, 0, 0);
         wm.setLayoutParams(lp);
-        wm.setPadding(dp(16), statusH() + dp(8), dp(16), dp(8));
+        wm.setPadding(dp(16), statusH() + dp(6), dp(16), dp(84));
         wm.setScaleType(ImageView.ScaleType.FIT_CENTER);
     }
 

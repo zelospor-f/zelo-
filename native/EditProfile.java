@@ -100,6 +100,9 @@ abstract class EditProfile extends Compose {
         root.setOrientation(LinearLayout.VERTICAL);
         FrameLayout wrap = new FrameLayout(this);
         wrap.setBackgroundColor(NAVY);
+        View topGlow = new View(this);
+        topGlow.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x993A5BFF, 0x00141C5C }));
+        wrap.addView(topGlow, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(300), Gravity.TOP));
         String crestUrl = "";
         try {
             String cid = epBadge.length() > 0 ? epBadge : (epClubs.length() > 0 ? epClubs.optString(0, "") : "");
@@ -109,13 +112,15 @@ abstract class EditProfile extends Compose {
             ImageView crest = new ImageView(this);
             crest.setScaleType(ImageView.ScaleType.FIT_CENTER);
             crest.setAlpha(0.30f);
-            crest.setPadding(dp(70), statusH() + dp(30), dp(70), dp(10));
-            wrap.addView(crest, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(340) + statusH(), Gravity.TOP));
+            crest.setPadding(dp(90), dp(4), dp(90), dp(4));
+            FrameLayout.LayoutParams crl2 = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(210), Gravity.TOP);
+            crl2.topMargin = statusH() + dp(62);
+            wrap.addView(crest, crl2);
             loadImage(crestUrl, crest);
             View fadeV = new View(this);
             fadeV.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x000A1033, NAVY }));
-            FrameLayout.LayoutParams fvl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(160), Gravity.TOP);
-            fvl.topMargin = dp(180) + statusH();
+            FrameLayout.LayoutParams fvl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(130), Gravity.TOP);
+            fvl.topMargin = dp(150) + statusH();
             wrap.addView(fadeV, fvl);
         }
 

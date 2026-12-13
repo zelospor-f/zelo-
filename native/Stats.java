@@ -540,39 +540,85 @@ abstract class Stats extends Settings {
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setShader(new android.graphics.LinearGradient(0, 0, W, H, new int[] { 0xFF24348F, 0xFF0A1033, 0xFF3A2408 }, null, android.graphics.Shader.TileMode.CLAMP));
+        c.drawColor(0xFF0A0F2E);
+        // توهجات الخلفية
+        p.setShader(new android.graphics.RadialGradient(930, 120, 900, 0x663C78FF, 0x003C78FF, android.graphics.Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, W, H, p);
+        p.setShader(new android.graphics.RadialGradient(0, 900, 800, 0x3A9650FF, 0x009650FF, android.graphics.Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, W, H, p);
+        p.setShader(new android.graphics.RadialGradient(W / 2f, H + 80, 1000, 0x55F5C35A, 0x00F5C35A, android.graphics.Shader.TileMode.CLAMP));
         c.drawRect(0, 0, W, H, p);
         p.setShader(null);
-        p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(Typeface.DEFAULT_BOLD);
-        p.setColor(GOLD); p.setTextSize(52);
-        c.drawText("ZELO SPORT", W / 2f, 150, p);
-        if (ball != null) c.drawBitmap(ball, null, new RectF(W / 2f - 110, 230, W / 2f + 110, 450), p);
-        long pt = d.optLong("pred_total"), pok = d.optLong("pred_ok");
+
+        // الشعار + الاسم
+        Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ring.setStyle(Paint.Style.STROKE); ring.setStrokeWidth(7); ring.setColor(GOLD);
+        c.drawCircle(W / 2f, 200, 112, ring);
+        if (ball != null) c.drawBitmap(ball, null, new RectF(W / 2f - 88, 112, W / 2f + 88, 288), p);
+        p.setTextAlign(Paint.Align.LEFT);
+        p.setTextSize(92);
+        String z1 = "ZELO ", z2 = "Sport";
+        float w1 = p.measureText(z1), w2 = p.measureText(z2);
+        float zx = (W - (w1 + w2)) / 2f;
+        p.setColor(Color.WHITE); c.drawText(z1, zx, 435, p);
+        p.setColor(GOLD); c.drawText(z2, zx + w1, 435, p);
+        p.setTextAlign(Paint.Align.CENTER);
         p.setColor(0xFF9AA6D8); p.setTextSize(44);
-        c.drawText(L("دقة توقعاتك", "Prediction accuracy"), W / 2f, 600, p);
-        p.setColor(GOLD); p.setTextSize(240);
-        c.drawText(pt > 0 ? (Math.round(100.0 * pok / pt) + "%") : "\u2014", W / 2f, 830, p);
+        String per = sxDays == 7 ? L("إحصائياتي هذا الأسبوع", "My stats this week") : sxDays == 30 ? L("إحصائياتي آخر 30 يوماً", "My stats, last 30 days") : L("إحصائياتي", "My stats");
+        c.drawText(per, W / 2f, 505, p);
+
+        // حلقة دقة التوقع
+        long pt = d.optLong("pred_total"), pok = d.optLong("pred_ok");
+        float cx = W / 2f, cy = 800, rr = 215;
+        Paint rp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        rp.setStyle(Paint.Style.STROKE); rp.setStrokeWidth(36); rp.setStrokeCap(Paint.Cap.ROUND);
+        rp.setColor(0x26FFFFFF);
+        RectF rc = new RectF(cx - rr, cy - rr, cx + rr, cy + rr);
+        c.drawArc(rc, 0, 360, false, rp);
+        double acc = pt > 0 ? (double) pok / pt : 0;
+        rp.setColor(GOLD);
+        c.drawArc(rc, -90, (float) Math.max(6, 360 * acc), false, rp);
+        p.setColor(GOLD); p.setTextSize(170);
+        c.drawText(pt > 0 ? (Math.round(100.0 * pok / pt) + "%") : "\u2014", cx, cy + 40, p);
+        p.setColor(0xFFC9D1F5); p.setTextSize(42);
+        c.drawText(L("دقة توقعاتك", "Prediction accuracy"), cx, cy + 115, p);
+        p.setColor(0xFF9AA6D8); p.setTextSize(40);
+        c.drawText(pok + " " + L("صحيح من", "correct of") + " " + pt, cx, cy + rr + 95, p);
+
+        // البطاقات
         String[][] t = {
-            { "#" + d.optLong("rank"), L("ترتيبك", "Rank") },
-            { String.valueOf(d.optLong("pred_streak")), L("أطول سلسلة 🔥", "Best streak") },
+            { "#" + d.optLong("rank"), L("ترتيبك بين المشجعين", "Fan rank") },
             { sxNum(d.optLong("followers")), L("متابِعون", "Followers") },
-            { sxNum(d.optDouble("sup_all")), L("دعم وصلك", "Support") } };
+            { sxNum(d.optDouble("sup_all")), L("دعم وصلك", "Support") },
+            { String.valueOf(d.optLong("pred_streak")), L("أطول سلسلة توقع", "Best streak") } };
+        int[] accent = { 0xFFF5C35A, 0xFF50AAFF, 0xFF14F195, 0xFFFF7A59 };
+        float tw = 458, th = 210, gap = 24, x0 = 71, y0 = 1175;
         for (int i = 0; i < 4; i++) {
-            float x = 70 + (i % 2) * 490, y = 960 + (i / 2) * 270;
+            float x = x0 + (i % 2) * (tw + gap), y = y0 + (i / 2) * (th + gap);
             Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG);
-            bp.setColor(0x22FFFFFF);
-            c.drawRoundRect(new RectF(x, y, x + 450, y + 230), 40, 40, bp);
-            p.setColor(Color.WHITE); p.setTextSize(88);
-            c.drawText(t[i][0], x + 225, y + 120, p);
+            bp.setShader(new android.graphics.LinearGradient(x, y, x + tw, y + th, 0x38FFFFFF, 0x0DFFFFFF, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRoundRect(new RectF(x, y, x + tw, y + th), 46, 46, bp);
+            Paint bs = new Paint(Paint.ANTI_ALIAS_FLAG);
+            bs.setStyle(Paint.Style.STROKE); bs.setStrokeWidth(3); bs.setColor(0x47FFFFFF);
+            c.drawRoundRect(new RectF(x, y, x + tw, y + th), 46, 46, bs);
+            Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+            dot.setColor(accent[i]);
+            c.drawRoundRect(new RectF(x + tw / 2f - 34, y + 26, x + tw / 2f + 34, y + 36), 5, 5, dot);
+            p.setColor(Color.WHITE); p.setTextSize(92);
+            c.drawText(t[i][0], x + tw / 2f, y + 128, p);
             p.setColor(0xFF9AA6D8); p.setTextSize(38);
-            c.drawText(t[i][1], x + 225, y + 190, p);
+            c.drawText(t[i][1], x + tw / 2f, y + 184, p);
         }
+
+        // زر الدعوة
         Paint bp2 = new Paint(Paint.ANTI_ALIAS_FLAG);
         bp2.setShader(new android.graphics.LinearGradient(70, 0, 1010, 0, GOLD, 0xFFFDE9A8, android.graphics.Shader.TileMode.CLAMP));
-        c.drawRoundRect(new RectF(70, 1640, 1010, 1780), 50, 50, bp2);
-        p.setColor(NAVY); p.setTextSize(52);
-        c.drawText(L("حمّل ZELO Sport وتحدّاني ⚽", "Download ZELO Sport & challenge me"), W / 2f, 1730, p);
+        c.drawRoundRect(new RectF(70, 1700, 1010, 1820), 60, 60, bp2);
+        p.setColor(NAVY); p.setTextSize(54);
+        c.drawText(L("حمّل ZELO Sport وتحدّاني", "Download ZELO Sport & challenge me"), W / 2f, 1778, p);
+        p.setColor(0xFF9AA6D8); p.setTextSize(36);
+        c.drawText("Google Play  \u00B7  zelosport.net", W / 2f, 1880, p);
         return bmp;
     }
 
