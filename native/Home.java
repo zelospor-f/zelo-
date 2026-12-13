@@ -2642,12 +2642,9 @@ public class Home extends Stories {
     protected TextView iconBtnIc(int icType, final String action, int sizeDp) {
         TextView t = tv(Color.WHITE, 20, false);
         t.setGravity(Gravity.CENTER);
-        t.setCompoundDrawablesWithIntrinsicBounds(new Ic(icType, GOLD, false, dp(22)), null, null, null);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(0xFF101A55);
-        g.setCornerRadius(dp(14));
-        g.setStroke(dp(1), 0x55F5C35A);
-        t.setBackground(g);
+        t.setCompoundDrawablesWithIntrinsicBounds(new Ic(icType, GOLD, false, dp(28)), null, null, null);
+        t.setPadding(0, 0, 0, 0);
+        t.setBackground(null);
         t.setContentDescription(action);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp));
         lp.setMargins(0, 0, 0, 0);
@@ -2896,9 +2893,9 @@ public class Home extends Stories {
         bellBadgeV.setPadding(dp(4), 0, dp(4), 0);
         bellBadgeV.setVisibility(View.GONE);
         FrameLayout.LayoutParams bdl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(18), Gravity.TOP | Gravity.END);
-        bdl.setMargins(0, -dp(2), -dp(2), 0);
+        bdl.setMargins(0, dp(1), dp(1), 0);
         bellBox.addView(bellBadgeV, bdl);
-        top.addView(bellBox, new LinearLayout.LayoutParams(dp(46), dp(40)));
+        top.addView(bellBox, new LinearLayout.LayoutParams(dp(40), dp(40)));
         updateBellBadge();
         root.addView(top);
 

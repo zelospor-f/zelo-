@@ -297,7 +297,7 @@ abstract class Stories extends FollowList {
         TextView live = tv(0xFF14F195, 13, true);
         live.setText("LIVE");
         live.setGravity(Gravity.CENTER);
-        live.setPaddingRelative(dp(14), 0, dp(14), 0);
+        live.setPaddingRelative(dp(10), 0, dp(10), 0);
         live.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openTodayMatches("live"); }
         });
@@ -309,9 +309,9 @@ abstract class Stories extends FollowList {
     protected View stShortcutsBtn() {
         final TextView b = new TextView(this);
         b.setGravity(Gravity.CENTER);
-        b.setCompoundDrawablesWithIntrinsicBounds(new Ic(50, GOLD, false, dp(22)), null, null, null);
-        b.setPadding(dp(12), dp(12), dp(12), dp(12));
-        b.setBackground(rbg(0x1FF5C35A, 0xB3F5C35A, 23));
+        b.setCompoundDrawablesWithIntrinsicBounds(new Ic(50, GOLD, false, dp(28)), null, null, null);
+        b.setPadding(0, 0, 0, 0);
+        b.setBackground(null);
         b.setContentDescription(L("الاختصارات", "Shortcuts"));
         b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { stMenu(v); } });
         b.postDelayed(new Runnable() { @Override public void run() {

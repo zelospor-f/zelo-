@@ -617,11 +617,14 @@ abstract class Base extends Activity {
                 c.drawCircle(12, 12, 9, p); c.drawLine(12, 7, 12, 12, p); c.drawLine(12, 12, 15.5f, 14, p);
             } else if (type == 56) {
                 // بحث
-                c.drawCircle(10.5f, 10.5f, 6.5f, p); c.drawLine(15.3f, 15.3f, 20.5f, 20.5f, p);
+                p.setStrokeWidth(2.8f);
+                c.drawCircle(10, 10, 6.2f, p); c.drawLine(14.8f, 14.8f, 20, 20, p);
             } else if (type == 57) {
                 // جرس
                 a.moveTo(5.5f, 17.5f); a.lineTo(18.5f, 17.5f); a.cubicTo(17f, 16f, 16.5f, 14.5f, 16.5f, 11.5f); a.cubicTo(16.5f, 8.5f, 14.5f, 6.5f, 12, 6.5f); a.cubicTo(9.5f, 6.5f, 7.5f, 8.5f, 7.5f, 11.5f); a.cubicTo(7.5f, 14.5f, 7f, 16f, 5.5f, 17.5f);
-                c.drawPath(a, p); c.drawLine(12, 3.8f, 12, 6.5f, p); c.drawLine(10, 20, 14, 20, p);
+                p.setStyle(Paint.Style.FILL_AND_STROKE); p.setStrokeWidth(1.6f);
+                c.drawPath(a, p); c.drawLine(12, 3.8f, 12, 6.5f, p);
+                p.setStyle(Paint.Style.FILL); c.drawCircle(12, 20, 2.1f, p);
             } else if (type == 55) {
                 // دائرة بعلامة ×
                 c.drawCircle(12, 12, 9, p); c.drawLine(8.8f, 8.8f, 15.2f, 15.2f, p); c.drawLine(15.2f, 8.8f, 8.8f, 15.2f, p);
@@ -643,8 +646,9 @@ abstract class Base extends Activity {
                 p.setStyle(Paint.Style.FILL); c.drawCircle(12, 17, 1.1f, p);
             } else if (type == 50) {
                 // شبكة
-                c.drawRoundRect(new RectF(4, 4, 10.5f, 10.5f), 1.8f, 1.8f, p); c.drawRoundRect(new RectF(13.5f, 4, 20, 10.5f), 1.8f, 1.8f, p);
-                c.drawRoundRect(new RectF(4, 13.5f, 10.5f, 20), 1.8f, 1.8f, p); c.drawRoundRect(new RectF(13.5f, 13.5f, 20, 20), 1.8f, 1.8f, p);
+                p.setStyle(Paint.Style.FILL);
+                c.drawRoundRect(new RectF(3.5f, 3.5f, 10.8f, 10.8f), 1.6f, 1.6f, p); c.drawRoundRect(new RectF(13.2f, 3.5f, 20.5f, 10.8f), 1.6f, 1.6f, p);
+                c.drawRoundRect(new RectF(3.5f, 13.2f, 10.8f, 20.5f), 1.6f, 1.6f, p); c.drawRoundRect(new RectF(13.2f, 13.2f, 20.5f, 20.5f), 1.6f, 1.6f, p);
             } else if (type == 12) {
                 p.setStyle(Paint.Style.FILL);
                 c.drawRoundRect(new RectF(6, 4, 10, 20), 1, 1, p);
