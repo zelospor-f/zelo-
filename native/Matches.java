@@ -901,7 +901,7 @@ abstract class Matches extends Leaderboard {
         FrameLayout wrap = new FrameLayout(this);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(10), dp(24), dp(10), dp(16));
+        card.setPadding(dp(10), dp(26), dp(10), dp(16));
         card.setBackground(glassBg(22, live ? 0xB314F195 : 0x59FFFFFF));
         // الفريق الأول يمين والثاني يسار (مثل صورة المشاركة)
         LinearLayout r = new LinearLayout(this);
@@ -921,16 +921,17 @@ abstract class Matches extends Leaderboard {
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cl.setMargins(0, dp(10), 0, 0);
         wrap.addView(card, cl);
-        // وسم الدوري الذهبي أعلى يمين البطاقة
+        // وسم الدوري الذهبي في منتصف الحافة العليا للبطاقة
         String code = m.isNull("competition_code") ? "" : m.optString("competition_code", "");
         String comp = lqName(code, m.isNull("competition_name") ? "" : m.optString("competition_name", ""));
         if (comp.length() > 0) {
-            TextView tg = txt(comp, NAVY, 12, true);
-            tg.setPadding(dp(10), dp(3), dp(10), dp(3));
+            TextView tg = txt(comp, NAVY, 13, true);
+            tg.setPadding(dp(16), dp(4), dp(16), dp(4));
             GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0xFFFFE7AD, 0xFFF5C35A });
-            g.setCornerRadius(dp(8));
+            g.setCornerRadius(dp(15));
             tg.setBackground(g);
-            FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+            tg.setElevation(dp(2));
+            FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             tl.setMargins(dp(14), 0, dp(14), 0);
             wrap.addView(tg, tl);
         }
