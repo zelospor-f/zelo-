@@ -528,6 +528,29 @@ abstract class Base extends Activity {
                 c.drawRoundRect(new RectF(2, 6.5f, 16, 17.5f), 3, 3, p);
                 a.moveTo(16, 10.5f); a.lineTo(22, 7.5f); a.lineTo(22, 16.5f); a.lineTo(16, 13.5f); a.close();
                 c.drawPath(a, p);
+            } else if (type == 34) {
+                // نسخ
+                c.drawRoundRect(new RectF(8.5f, 8.5f, 20.5f, 20.5f), 3, 3, p);
+                a.moveTo(15.5f, 8.5f); a.lineTo(15.5f, 6); a.quadTo(15.5f, 3.5f, 13, 3.5f); a.lineTo(6, 3.5f);
+                a.quadTo(3.5f, 3.5f, 3.5f, 6); a.lineTo(3.5f, 13); a.quadTo(3.5f, 15.5f, 6, 15.5f); a.lineTo(8.5f, 15.5f);
+                c.drawPath(a, p);
+            } else if (type == 35) {
+                // إحصائيات
+                c.drawRoundRect(new RectF(3.5f, 3.5f, 20.5f, 20.5f), 3.5f, 3.5f, p);
+                c.drawLine(8, 17, 8, 12, p); c.drawLine(12, 17, 12, 7.5f, p); c.drawLine(16, 17, 16, 10.5f, p);
+            } else if (type == 36) {
+                // مكافآت (عملة)
+                c.drawCircle(12, 12, 9, p);
+                c.drawCircle(12, 12, 5.2f, p);
+                c.drawLine(12, 9.6f, 12, 14.4f, p);
+            } else if (type == 37) {
+                // إعدادات
+                c.drawCircle(12, 12, 3.2f, p);
+                for (int k = 0; k < 8; k++) {
+                    double an = Math.PI / 4 * k;
+                    c.drawLine((float) (12 + 6.4 * Math.cos(an)), (float) (12 + 6.4 * Math.sin(an)), (float) (12 + 9.4 * Math.cos(an)), (float) (12 + 9.4 * Math.sin(an)), p);
+                }
+                c.drawCircle(12, 12, 6.4f, p);
             } else if (type == 12) {
                 p.setStyle(Paint.Style.FILL);
                 c.drawRoundRect(new RectF(6, 4, 10, 20), 1, 1, p);

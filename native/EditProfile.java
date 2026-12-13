@@ -98,13 +98,32 @@ abstract class EditProfile extends Compose {
         epDlg.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(NAVY);
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.setBackgroundColor(NAVY);
+        String crestUrl = "";
+        try {
+            String cid = epBadge.length() > 0 ? epBadge : (epClubs.length() > 0 ? epClubs.optString(0, "") : "");
+            if (cid.length() > 0) crestUrl = ClubsData.logo(cid);
+        } catch (Exception ignore) {}
+        if (crestUrl.startsWith("http")) {
+            ImageView crest = new ImageView(this);
+            crest.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            crest.setAlpha(0.30f);
+            crest.setPadding(dp(70), statusH() + dp(30), dp(70), dp(10));
+            wrap.addView(crest, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(340) + statusH(), Gravity.TOP));
+            loadImage(crestUrl, crest);
+            View fadeV = new View(this);
+            fadeV.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x000A1033, NAVY }));
+            FrameLayout.LayoutParams fvl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(160), Gravity.TOP);
+            fvl.topMargin = dp(180) + statusH();
+            wrap.addView(fadeV, fvl);
+        }
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(12), statusH() + dp(6), dp(12), dp(10));
         top.addView(backBtn(new Runnable() { @Override public void run() { epDlg.dismiss(); } }));
-        TextView title = tv(Color.WHITE, 17, true);
+        TextView title = tv(GOLD, 19, true);
         title.setText(L("تعديل الملف الشخصي", "Edit profile"));
         title.setPadding(dp(8), 0, 0, 0);
         top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -124,23 +143,27 @@ abstract class EditProfile extends Compose {
         epHero = new LinearLayout(this);
         epHero.setOrientation(LinearLayout.VERTICAL);
         epBox.addView(epHero);
+        epGrp = epCard();
+        epGrp.setPadding(0, 0, 0, 0);
+        epBox.addView(epGrp);
         epNick = epField(L("الاسم المستعار", "Nickname"), epOrigNick, 30, false);
         epBio = epField(L("النبذة التعريفية", "Bio"), epS(r, "bio"), 160, true);
         epBio.setHint(L("اكتب نبذة قصيرة عنك...", "Write something about yourself..."));
         epNick.setHint(L("اسمك الذي يظهر للآخرين", "Your display name"));
         epDraw();
-        epDlg.setContentView(root);
+        wrap.addView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        epDlg.setContentView(wrap);
         epDlg.show();
     }
 
     // يعيد رسم الأجزاء المتغيرة (الصورة / التاريخ / الشارة) دون فقدان النص المكتوب
-    private LinearLayout epDyn, epHero;
+    private LinearLayout epDyn, epHero, epGrp;
 
     private LinearLayout epCard() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(dp(16), dp(12), dp(16), dp(12));
-        c.setBackground(rbg(CARD, 0x33FFFFFF, 18));
+        c.setBackground(glassBg(22, 0x47FFFFFF));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, 0, 0, dp(12));
         c.setLayoutParams(lp);
@@ -161,7 +184,7 @@ abstract class EditProfile extends Compose {
         FrameLayout avf = new FrameLayout(this);
         ImageView av = new ImageView(this);
         av.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        av.setBackground(oval(CARD, GOLD));
+        av.setBackground(oval(0xFF151D5E, GOLD));
         av.setClipToOutline(true);
         av.setOutlineProvider(new ViewOutlineProvider() { @Override public void getOutline(View v, Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); } });
         avf.addView(av, new FrameLayout.LayoutParams(dp(104), dp(104)));
@@ -173,15 +196,15 @@ abstract class EditProfile extends Compose {
             letter.setGravity(Gravity.CENTER);
             avf.addView(letter, new FrameLayout.LayoutParams(dp(104), dp(104)));
         }
-        TextView cam = tv(Color.WHITE, 16, false);
-        cam.setText("📷");
-        cam.setGravity(Gravity.CENTER);
-        cam.setBackground(oval(0xFF2C4BB5, 0));
+        TextView cam = new TextView(this);
+        cam.setCompoundDrawablesWithIntrinsicBounds(new Ic(31, 0xFF16110A, false, dp(20)), null, null, null);
+        cam.setPadding(dp(8), dp(8), dp(8), dp(8));
+        cam.setBackground(oval(GOLD, NAVY));
         cam.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
             mediaPhotoShow(new MediaCb() { @Override public void picked(Uri u, boolean video) { if (!video) epUploadPhoto(u); } },
                 new Runnable() { @Override public void run() { epDlg.dismiss(); openNftMarket(); } });
         } });
-        avf.addView(cam, new FrameLayout.LayoutParams(dp(34), dp(34), Gravity.BOTTOM | Gravity.END));
+        avf.addView(cam, new FrameLayout.LayoutParams(dp(38), dp(38), Gravity.BOTTOM | Gravity.END));
         avRow.addView(avf, new LinearLayout.LayoutParams(dp(104), dp(104)));
         if (epPhoto.length() > 0) {
             TextView rm = tv(0xFFFF8A8A, 13, true);
@@ -192,7 +215,7 @@ abstract class EditProfile extends Compose {
         }
         TextView note = tv(MUTED, 12, false);
         note.setGravity(Gravity.CENTER);
-        note.setText(L("اضغط 📷 لاختيار صورة من الكاميرا أو المعرض أو من بطاقات NFT.", "Tap 📷 to pick a photo from the camera, gallery or NFT cards."));
+        note.setText(L("اضغط على الكاميرا لاختيار صورة من الكاميرا أو المعرض أو من بطاقات NFT.", "Tap the camera to pick a photo from the camera, gallery or NFT cards."));
         note.setPadding(0, dp(6), 0, 0);
         avRow.addView(note);
         epHero.addView(avRow);
@@ -217,14 +240,14 @@ abstract class EditProfile extends Compose {
         vt.setText(L("إظهار تاريخ الميلاد للآخرين", "Show my birth date to others"));
         vr.addView(vt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         FrameLayout sw = new FrameLayout(this);
-        sw.setBackground(rbg(epDobVis ? 0xFF2C4BB5 : 0xFF2A3470, 0, 13));
+        sw.setBackground(rbg(epDobVis ? GOLD : 0x33FFFFFF, 0, 15));
         View th = new View(this);
-        th.setBackground(oval(epDobVis ? GOLD : MUTED, 0));
-        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(dp(20), dp(20), (epDobVis ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL);
-        tlp.setMargins(dp(3), 0, dp(3), 0);
+        th.setBackground(oval(epDobVis ? 0xFF16110A : Color.WHITE, 0));
+        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(dp(24), dp(24), (epDobVis ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL);
+        tlp.setMargins(dp(4), 0, dp(4), 0);
         sw.addView(th, tlp);
         sw.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { epDobVis = !epDobVis; epDraw(); } });
-        vr.addView(sw, new LinearLayout.LayoutParams(dp(46), dp(26)));
+        vr.addView(sw, new LinearLayout.LayoutParams(dp(52), dp(30)));
         dc.addView(vr);
         epDyn.addView(dc);
 
@@ -260,7 +283,14 @@ abstract class EditProfile extends Compose {
     }
 
     private EditText epField(String label, String val, int max, final boolean multi) {
-        LinearLayout card = epCard();
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(14), dp(18), dp(12));
+        if (epGrp.getChildCount() > 0) {
+            View dv0 = new View(this);
+            dv0.setBackgroundColor(0x1FFFFFFF);
+            epGrp.addView(dv0, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        }
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView l = tv(MUTED, 12, true);
@@ -286,7 +316,7 @@ abstract class EditProfile extends Compose {
             @Override public void afterTextChanged(android.text.Editable ed) {}
         });
         card.addView(e, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        epBox.addView(card);
+        epGrp.addView(card, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return e;
     }
 

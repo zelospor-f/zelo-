@@ -244,15 +244,18 @@ abstract class Profile extends WeeklyMatchRankings {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER);
-        c.setPadding(dp(2), dp(12), dp(2), dp(10));
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(CARD);
+        c.setPadding(dp(2), dp(4), dp(2), dp(4));
+        int[] cols = { 0xFFF5C35A, 0xFF14C78A, 0xFFA678FF, 0xFF50AAFF };
+        int col = cols[Math.max(0, Math.min(3, icon - 23))];
+        FrameLayout box = new FrameLayout(this);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { col, (col & 0x00FFFFFF) | 0x88000000 });
         g.setCornerRadius(dp(16));
-        g.setStroke(dp(1), 0x33F5C35A);
-        c.setBackground(g);
+        g.setStroke(dp(1), (col & 0x00FFFFFF) | 0xCC000000);
+        box.setBackground(g);
         ImageView iv = new ImageView(this);
-        iv.setImageDrawable(new Ic(icon, GOLD, false, dp(26)));
-        c.addView(iv, new LinearLayout.LayoutParams(dp(26), dp(26)));
+        iv.setImageDrawable(new Ic(icon, Color.WHITE, false, dp(28)));
+        box.addView(iv, new FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER));
+        c.addView(box, new LinearLayout.LayoutParams(dp(54), dp(54)));
         TextView l = tv(0xFFE6E9FF, 12, true);
         l.setText(label);
         l.setGravity(Gravity.CENTER);
@@ -330,35 +333,15 @@ abstract class Profile extends WeeklyMatchRankings {
         if (mine) {
             // أيقونات عمودية على اليسار: مشاركة ثم إحصائيات ثم إعدادات (المشاركة تُضاف أدناه)
             cLeft.setVisibility(View.GONE);
-            TextView st = tv(0xFF14F195, 20, true);
-            st.setText("\uD83D\uDCCA");
-            st.setGravity(Gravity.CENTER);
-            st.setBackground(oval(0x99000000, 0xFF14F195));
-            st.setContentDescription(T("إحصائياتي"));
-            st.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openStats(); } });
-            FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP | Gravity.END);
-            sl.setMargins(0, statusH() + dp(8) + dp(46), 0, 0);
-            sl.setMarginEnd(dp(12));
-            cov.addView(st, sl);
-            TextView cr = tv(GOLD, 20, true);
-            cr.setText("\uD83D\uDCB0");
-            cr.setGravity(Gravity.CENTER);
-            cr.setBackground(oval(0x99000000, GOLD));
-            cr.setContentDescription(T("مكافآت المحتوى الأصلي"));
-            cr.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openCreator(); } });
-            FrameLayout.LayoutParams crl = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP | Gravity.END);
-            crl.setMargins(0, statusH() + dp(8) + dp(92), 0, 0);
-            crl.setMarginEnd(dp(12));
-            cov.addView(cr, crl);
-            TextView gear = tv(Color.WHITE, 22, true);
-            gear.setText("\u2699");
-            gear.setGravity(Gravity.CENTER);
-            gear.setBackground(oval(0x66000000, 0));
+            TextView gear = new TextView(this);
+            gear.setCompoundDrawablesWithIntrinsicBounds(new Ic(37, Color.WHITE, false, dp(20)), null, null, null);
+            gear.setPadding(dp(11), dp(11), dp(11), dp(11));
+            gear.setBackground(oval(0x66000000, 0x33FFFFFF));
             gear.setContentDescription(T("الإعدادات"));
             gear.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openSettings(); } });
-            FrameLayout.LayoutParams gl = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP | Gravity.END);
-            gl.setMargins(0, statusH() + dp(8) + dp(138), 0, 0);
-            gl.setMarginEnd(dp(12));
+            FrameLayout.LayoutParams gl = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP | Gravity.START);
+            gl.setMargins(0, statusH() + dp(8), 0, 0);
+            gl.setMarginStart(dp(12));
             cov.addView(gear, gl);
             if (everBoosted) {
                 TextView bx = tv(GOLD, 20, true);
@@ -368,7 +351,7 @@ abstract class Profile extends WeeklyMatchRankings {
                 bx.setContentDescription(T("إحصائيات التعزيز"));
                 bx.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openBoostStats(); } });
                 FrameLayout.LayoutParams bxl = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP | Gravity.START);
-                bxl.setMargins(0, statusH() + dp(8), 0, 0);
+                bxl.setMargins(0, statusH() + dp(8) + dp(48), 0, 0);
                 bxl.setMarginStart(dp(12));
                 cov.addView(bx, bxl);
             }
@@ -385,6 +368,10 @@ abstract class Profile extends WeeklyMatchRankings {
         FrameLayout.LayoutParams l2 = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP | Gravity.END);
         l2.setMargins(dp(12), statusH() + dp(8), dp(12), 0);
         cov.addView(cRight, l2);
+        View fade = new View(this);
+        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x000A1033 & 0x00FFFFFF, NAVY }));
+        cov.addView(fade, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(110), Gravity.TOP));
+        ((FrameLayout.LayoutParams) fade.getLayoutParams()).topMargin = dp(150) + statusH() - dp(110) + dp(46);
         FrameLayout avBox = new FrameLayout(this);
         avBox.setBackground(oval(NAVY, GOLD));
         final TextView avLetter = tv(GOLD, 34, true);
@@ -394,8 +381,8 @@ abstract class Profile extends WeeklyMatchRankings {
         FrameLayout.LayoutParams ail = new FrameLayout.LayoutParams(dp(88), dp(88));
         ail.setMargins(dp(2), dp(2), dp(2), dp(2));
         avBox.addView(avImg, ail);
-        FrameLayout.LayoutParams alp = new FrameLayout.LayoutParams(dp(92), dp(92), Gravity.BOTTOM | Gravity.START);
-        alp.setMargins(dp(18), 0, dp(18), 0);
+        FrameLayout.LayoutParams alp = new FrameLayout.LayoutParams(dp(92), dp(92), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        alp.setMargins(0, 0, 0, 0);
         cov.addView(avBox, alp);
         hdr.addView(cov, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(196) + statusH()));
 
@@ -404,7 +391,7 @@ abstract class Profile extends WeeklyMatchRankings {
         idb.setOrientation(LinearLayout.VERTICAL);
         idb.setPadding(dp(18), dp(4), dp(18), dp(6));
         LinearLayout nameRow = new LinearLayout(this);
-        nameRow.setGravity(Gravity.CENTER_VERTICAL);
+        nameRow.setGravity(Gravity.CENTER);
         final TextView nameV = tv(Color.WHITE, 22, true);
         nameRow.addView(nameV);
         final ImageView badgeV = new ImageView(this);
@@ -427,10 +414,27 @@ abstract class Profile extends WeeklyMatchRankings {
         if (!mine) fetchTierOf(target, new TierCb() { @Override public void on(int tier) { tierV[0] = tier; refreshVer.run(); } });
         idb.addView(nameRow);
         final TextView userV = tv(MUTED, 14, false);
-        userV.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        userV.setGravity(Gravity.START);
-        idb.addView(userV, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        userV.setGravity(Gravity.CENTER);
+        LinearLayout userRow = new LinearLayout(this);
+        userRow.setGravity(Gravity.CENTER);
+        userRow.addView(userV, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView copyId = new TextView(this);
+        copyId.setCompoundDrawablesWithIntrinsicBounds(new Ic(34, GOLD, false, dp(16)), null, null, null);
+        copyId.setPadding(dp(8), dp(4), dp(8), dp(4));
+        copyId.setBackground(rbg(0x1AF5C35A, 0x66F5C35A, 12));
+        copyId.setContentDescription(T("نسخ المعرّف"));
+        copyId.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+            String idt = userV.getText().toString().trim();
+            if (idt.length() == 0) return;
+            try { ((android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("zelo-id", idt)); } catch (Exception ignore) {}
+            toast(L("تم نسخ المعرّف ", "ID copied ") + idt);
+        } });
+        LinearLayout.LayoutParams cil2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cil2.setMarginStart(dp(8));
+        userRow.addView(copyId, cil2);
+        idb.addView(userRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         final LinearLayout chipsBox = new LinearLayout(this);
+        chipsBox.setGravity(Gravity.CENTER);
         chipsBox.setPadding(0, dp(8), 0, 0);
         idb.addView(chipsBox);
         hdr.addView(idb);
@@ -438,9 +442,9 @@ abstract class Profile extends WeeklyMatchRankings {
         // الإحصائيات
         LinearLayout stats4 = new LinearLayout(this);
         GradientDrawable sg = new GradientDrawable();
-        sg.setColor(CARD);
-        sg.setCornerRadius(dp(18));
-        sg.setStroke(dp(1), 0x33F5C35A);
+        sg.setColor(0x14FFFFFF);
+        sg.setCornerRadius(dp(20));
+        sg.setStroke(dp(1), 0x33FFFFFF);
         stats4.setBackground(sg);
         stats4.addView(profStat(nums, 0, L("يتابِع", "Following"), mine ? "follow:following" : null), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         stats4.addView(profStat(nums, 1, L("متابِعون", "Followers"), mine ? "follow:followers" : null), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -487,17 +491,6 @@ abstract class Profile extends WeeklyMatchRankings {
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(dp(54), dp(46));
             mlp.setMargins(dp(8), 0, 0, 0);
             btns.addView(mb, mlp);
-            TextView sb = new TextView(this);
-            sb.setCompoundDrawablesWithIntrinsicBounds(new Ic(5, GOLD, false, dp(22)), null, null, null);
-            sb.setGravity(Gravity.CENTER);
-            sb.setPadding(dp(12), 0, dp(12), 0);
-            sb.setBackground(mg.getConstantState().newDrawable());
-            sb.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { shareProfile(shareName[0]); }
-            });
-            LinearLayout.LayoutParams sbl = new LinearLayout.LayoutParams(dp(54), dp(46));
-            sbl.setMargins(dp(8), 0, 0, 0);
-            btns.addView(sb, sbl);
         } else {
             final TextView fb = tv(NAVY, 15, true);
             fb.setGravity(Gravity.CENTER);
@@ -534,21 +527,41 @@ abstract class Profile extends WeeklyMatchRankings {
         hdr.addView(btns);
 
         if (mine) {
+            LinearLayout pills = new LinearLayout(this);
+            pills.setPadding(dp(14), dp(10), dp(14), 0);
+            for (int q = 0; q < 2; q++) {
+                final boolean isSt = q == 0;
+                int pc = isSt ? SX_GREEN : GOLD;
+                TextView pt = tv(Color.WHITE, 14, true);
+                pt.setText(isSt ? L("إحصائياتي", "My stats") : L("مكافآت المحتوى", "Creator rewards"));
+                pt.setGravity(Gravity.CENTER);
+                pt.setCompoundDrawablePadding(dp(8));
+                pt.setCompoundDrawablesWithIntrinsicBounds(new Ic(isSt ? 35 : 36, pc, false, dp(20)), null, null, null);
+                pt.setPadding(dp(12), 0, dp(12), 0);
+                pt.setBackground(rbg((pc & 0x00FFFFFF) | 0x24000000, (pc & 0x00FFFFFF) | 0x99000000, 14));
+                pt.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (isSt) openStats(); else openCreator(); } });
+                LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+                if (q > 0) plp.setMarginStart(dp(8));
+                pills.addView(pt, plp);
+            }
+            hdr.addView(pills);
             LinearLayout tiles = new LinearLayout(this);
-            tiles.setPadding(dp(14), dp(8), dp(14), dp(4));
+            tiles.setPadding(dp(8), dp(12), dp(8), dp(10));
+            tiles.setBackground(glassBg(22, 0x47FFFFFF));
             String[] tl = { T("المتجر"), T("محفظتي"), T("الاشتراك"), L("بطاقات NFT", "NFT cards") };
             int[] ti = { 23, 24, 25, 26 };
             String[] ta = { "store", "wallet", "subs", "nft" };
             for (int q = 0; q < 4; q++) {
                 LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                if (q > 0) tlp.setMargins(dp(8), 0, 0, 0);
                 tiles.addView(profTile(ti[q], tl[q], ta[q]), tlp);
             }
-            hdr.addView(tiles);
+            LinearLayout.LayoutParams tcl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tcl.setMargins(dp(14), dp(12), dp(14), dp(2));
+            hdr.addView(tiles, tcl);
             final LinearLayout vfCard = new LinearLayout(this);
             vfCard.setGravity(Gravity.CENTER_VERTICAL);
             vfCard.setBackground(box(0x2614B8FF, 0x8014B8FF, 14));
-            vfCard.setPadding(dp(14), dp(12), dp(14), dp(12));
+            vfCard.setPadding(dp(14), dp(8), dp(14), dp(8));
             TextView vfIc = tv(0xFF14B8FF, 22, true);
             vfIc.setText("\u2714");
             vfCard.addView(vfIc);
@@ -556,10 +569,10 @@ abstract class Profile extends WeeklyMatchRankings {
             vfTx.setOrientation(LinearLayout.VERTICAL);
             vfTx.setPadding(dp(12), 0, dp(8), 0);
             TextView vfT = tv(Color.WHITE, 14, true);
-            vfT.setText(L("وثّق حسابك", "Verify your account"));
+            vfT.setText(L("وثّق حسابك  ·  احصل على علامة التوثيق", "Verify your account  ·  get the badge"));
             TextView vfS = tv(MUTED, 12, false);
             vfS.setText(L("اشترك لتحصل على علامة التوثيق بجانب اسمك", "Subscribe to get the verified badge next to your name"));
-            vfTx.addView(vfT); vfTx.addView(vfS);
+            vfTx.addView(vfT);
             vfCard.addView(vfTx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             vfCard.setVisibility(View.GONE);
             vfCard.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openSubscriptions(); } });
