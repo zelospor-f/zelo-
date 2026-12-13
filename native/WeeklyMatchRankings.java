@@ -152,31 +152,67 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
         left.setGravity(Gravity.CENTER_HORIZONTAL);
+        left.addView(txt(L("نقاطك الحالية", "Your current points"), 0xFFB9C4F0, 14, true));
+        ImageView smallBall = lbCoin(40);
+        LinearLayout.LayoutParams sbp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        sbp.topMargin = dp(6);
+        left.addView(smallBall, sbp);
         left.addView(txt(L("كورة", "Kora"), GOLD, 17, true));
-        LinearLayout nr = new LinearLayout(this);
-        nr.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        nr.setGravity(Gravity.CENTER);
-        nr.addView(txt(wmNum(balance), GOLD, wmNum(balance).length() > 6 ? 34 : 44, true));
-        TextView ball = txt("⚽", GOLD, 28, false);
-        ball.setPadding(dp(8), 0, 0, 0);
-        nr.addView(ball);
-        left.addView(nr);
-        left.addView(txt(L("نقاطك الحالية", "Your current points"), 0x9EFFFFFF, 14, true));
+        TextView numTv = txt(wmNum(balance), GOLD, wmNum(balance).length() > 6 ? 34 : 48, true);
+        numTv.setGravity(Gravity.CENTER);
+        numTv.setTextDirection(View.TEXT_DIRECTION_LTR);
+        left.addView(numTv);
         top.addView(left, lpw(1f));
         LinearLayout lv = new LinearLayout(this);
         lv.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView coin = lbCoin(70);
-        lv.addView(coin, new LinearLayout.LayoutParams(dp(70), dp(70)));
+        final int[][] tc = { { 0xFFF0B27A, 0xFFCD7F32, 0xFF8A4F1A }, { 0xFFE8ECF4, 0xFFB4BCCB, 0xFF6E7787 }, { 0xFFFFE7AD, 0xFFF5C35A, 0xFFB9842A }, { 0xFFE0F4FF, 0xFF8FD3F0, 0xFF3C8DB0 }, { 0xFFC9F7FF, 0xFF3CE0FF, 0xFF1479B8 } };
+        final int[] tcol = level >= 10 ? tc[4] : level >= 7 ? tc[3] : level >= 5 ? tc[2] : level >= 3 ? tc[1] : tc[0];
+        final String lvTxt = String.valueOf(level);
+        final Drawable starIc = new Ic(25, 0xFFFFF4E0, false, dp(30));
+        View badge = new View(this) {
+            final Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas cv) {
+                float w = getWidth(), h = getHeight();
+                Path sh = new Path();
+                sh.moveTo(w * .5f, 0); sh.lineTo(w * .95f, h * .16f); sh.lineTo(w * .95f, h * .48f);
+                sh.cubicTo(w * .95f, h * .76f, w * .75f, h * .92f, w * .5f, h);
+                sh.cubicTo(w * .25f, h * .92f, w * .05f, h * .76f, w * .05f, h * .48f);
+                sh.lineTo(w * .05f, h * .16f); sh.close();
+                bp.setStyle(Paint.Style.FILL);
+                bp.setShader(new android.graphics.LinearGradient(0, 0, w, h, new int[] { tcol[0], tcol[1], tcol[2] }, null, android.graphics.Shader.TileMode.CLAMP));
+                cv.drawPath(sh, bp);
+                bp.setShader(null);
+                bp.setStyle(Paint.Style.STROKE); bp.setStrokeWidth(dp(2)); bp.setColor(tcol[0]);
+                cv.drawPath(sh, bp);
+                cv.save(); cv.scale(.78f, .78f, w * .5f, h * .45f);
+                bp.setStyle(Paint.Style.FILL); bp.setColor(0x59000000);
+                cv.drawPath(sh, bp);
+                cv.restore();
+                int s = dp(30);
+                starIc.setBounds((int) (w / 2 - s / 2), (int) (h * .18f), (int) (w / 2 + s / 2), (int) (h * .18f) + s);
+                starIc.draw(cv);
+                bp.setStyle(Paint.Style.FILL); bp.setColor(0xFFFFF4E0); bp.setTextAlign(Paint.Align.CENTER);
+                bp.setTextSize(dp(24)); bp.setFakeBoldText(true);
+                cv.drawText(lvTxt, w / 2, h * .74f, bp);
+            }
+        };
+        lv.addView(badge, new LinearLayout.LayoutParams(dp(70), dp(78)));
         LinearLayout lc = new LinearLayout(this);
         lc.setOrientation(LinearLayout.VERTICAL);
         lc.setGravity(Gravity.CENTER_HORIZONTAL);
-        lc.setPadding(dp(4), 0, 0, 0);
-        TextView ld = txt(L("المتصدرون", "Leaders") + " " + (isRtlLang() ? "‹" : "›"), 0xFFFFD98A, 11, true);
-        ld.setPadding(dp(9), dp(1), dp(9), dp(1));
-        ld.setBackground(rbg(0x24F5C35A, GOLD, 20));
-        lc.addView(ld);
-        lc.addView(txt(String.valueOf(level), GOLD, 32, true));
-        lc.addView(txt(tier, GOLD, 14, true));
+        lc.setPadding(dp(8), 0, 0, 0);
+        lc.addView(txt(tier, tcol[1], 16, true));
+        TextView ld = txt(L("المتصدّرون", "Leaders") + " " + (isRtlLang() ? "‹" : "›"), 0xFF2A1D00, 13, true);
+        ld.setGravity(Gravity.CENTER);
+        ld.setPadding(dp(14), dp(7), dp(14), dp(7));
+        GradientDrawable ldg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0xFFE8A93A, 0xFFF5C35A });
+        ldg.setCornerRadius(dp(20));
+        ld.setBackground(ldg);
+        ld.setCompoundDrawablesRelativeWithIntrinsicBounds(new Ic(41, 0xFF2A1D00, false, dp(16)), null, null, null);
+        ld.setCompoundDrawablePadding(dp(6));
+        LinearLayout.LayoutParams ldp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ldp.topMargin = dp(8);
+        lc.addView(ld, ldp);
         lv.addView(lc);
         lv.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openLeaders("clubs"); } });
         top.addView(lv);
@@ -200,8 +236,8 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
         LinearLayout st = new LinearLayout(this);
         String[] sl = { L("صحيح", "Correct"), L("أخطاء", "Wrong"), L("انتظار", "Pending") };
         int[] sn = { correct, wrong, pending };
-        String[] si = { "✓", "✕", "🕒" };
-        int[] sc = { 0xFF22B455, 0xFFE03535, 0x9EFFFFFF };
+        int[] si = { 54, 55, 53 };
+        int[] sc = { 0xFF14F195, 0xFFFF8A8A, GOLD };
         for (int i = 0; i < 3; i++) {
             LinearLayout b = new LinearLayout(this);
             b.setOrientation(LinearLayout.VERTICAL);
@@ -209,11 +245,10 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
             b.setBackground(wmCard(14));
             LinearLayout h = new LinearLayout(this);
             h.setGravity(Gravity.CENTER_VERTICAL);
-            TextView ic = txt(si[i], Color.WHITE, 12, true);
-            ic.setGravity(Gravity.CENTER);
-            ic.setBackground(oval(i == 2 ? 0x00000000 : sc[i], 0));
-            h.addView(ic, new LinearLayout.LayoutParams(dp(24), dp(24)));
-            TextView lb = txt(sl[i], 0x9EFFFFFF, 13, true);
+            ImageView ic = new ImageView(this);
+            ic.setImageDrawable(new Ic(si[i], sc[i], false, dp(22)));
+            h.addView(ic, new LinearLayout.LayoutParams(dp(22), dp(22)));
+            TextView lb = txt(sl[i], sc[i], 14, true);
             lb.setPadding(dp(6), 0, 0, 0);
             h.addView(lb);
             b.addView(h);
@@ -226,15 +261,19 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
         }
         body.addView(st, lpm(0, 12, 0, 4));
         // كيف تكسب
-        body.addView(txt(L("كيف تكسب المزيد؟", "How to earn more?"), Color.WHITE, 20, true), lpm(4, 16, 4, 8));
+        TextView hmore = txt(L("كيف تكسب المزيد؟", "How to earn more?"), Color.WHITE, 20, true);
+        GradientDrawable hbar = rbg(GOLD, 0, 2); hbar.setSize(dp(4), dp(22));
+        hmore.setCompoundDrawablesRelativeWithIntrinsicBounds(hbar, null, null, null);
+        hmore.setCompoundDrawablePadding(dp(10));
+        body.addView(hmore, lpm(4, 16, 4, 8));
         LinearLayout rows = new LinearLayout(this);
         rows.setOrientation(LinearLayout.VERTICAL);
         rows.setBackground(wmCard(18));
-        rows.addView(wmRow("⚽", L("تنبّأ بنتائج المباريات", "Predict match results"), L("احصل على نقاط لكل توقع صحيح", "Earn points for each correct pick"), L("حتى 3 كورة", "Up to 3 Kora"), false, new Runnable() { @Override public void run() { openPredictList(); } }));
-        rows.addView(wmRow("🎯", L("شاهد إعلانًا", "Watch an ad"), L("نقاط مكافأة بعد كل إعلان", "Bonus points after each ad"), L("مكافأة", "Bonus"), false, new Runnable() { @Override public void run() { openAdsPage(); } }));
-        rows.addView(wmRow("❓", L("خمّن اللاعب", "Guess the player"), L("لغز جديد كل يوم واكسب نقاطاً", "A new puzzle every day"), L("كل يوم", "Daily"), false, new Runnable() { @Override public void run() { openGuessPlayer(); } }));
-        rows.addView(wmRow("👥", L("ادعُ أصدقاءك", "Invite friends"), L("لكل صديق ينضم ويتنبأ، احصل على نقاط", "Earn points for each friend who joins"), L("لكل صديق", "Per friend"), false, new Runnable() { @Override public void run() { drInvite(); } }));
-        rows.addView(wmRow("⭐", L("انشر واستقبل الدعم", "Post and receive support"), L("فيديوهاتك ومنشوراتك يدعمها المتابعون بالنقاط", "Followers support your posts with points"), L("من المتابعين", "From followers"), true, new Runnable() { @Override public void run() { pgClose(); } }));
+        rows.addView(wmRow(7, 0xFFF5C35A, L("تنبّأ بنتائج المباريات", "Predict match results"), L("احصل على نقاط لكل توقع صحيح", "Earn points for each correct pick"), L("حتى 3 كورة", "Up to 3 Kora"), false, new Runnable() { @Override public void run() { openPredictList(); } }));
+        rows.addView(wmRow(13, 0xFF14F195, L("شاهد إعلانًا", "Watch an ad"), L("نقاط مكافأة بعد كل إعلان", "Bonus points after each ad"), L("مكافأة", "Bonus"), false, new Runnable() { @Override public void run() { openAdsPage(); } }));
+        rows.addView(wmRow(49, 0xFFA678FF, L("خمّن اللاعب", "Guess the player"), L("لغز جديد كل يوم واكسب نقاطاً", "A new puzzle every day"), L("كل يوم", "Daily"), false, new Runnable() { @Override public void run() { openGuessPlayer(); } }));
+        rows.addView(wmRow(46, 0xFFFF7A59, L("ادعُ أصدقاءك", "Invite friends"), L("لكل صديق ينضم ويتنبأ، احصل على نقاط", "Earn points for each friend who joins"), L("لكل صديق", "Per friend"), false, new Runnable() { @Override public void run() { drInvite(); } }));
+        rows.addView(wmRow(25, 0xFF50AAFF, L("انشر واستقبل الدعم", "Post and receive support"), L("فيديوهاتك ومنشوراتك يدعمها المتابعون بالنقاط", "Followers support your posts with points"), L("من المتابعين", "From followers"), true, new Runnable() { @Override public void run() { pgClose(); } }));
         body.addView(rows);
         // استخدم نقاطك
         LinearLayout uh = new LinearLayout(this);
@@ -243,9 +282,9 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
         uh.addView(txt(L("استبدل نقاطك بمكافآت رائعة", "Spend your points on great rewards"), 0x9EFFFFFF, 13, false));
         body.addView(uh, lpm(4, 16, 4, 8));
         LinearLayout uc = new LinearLayout(this);
-        uc.addView(wmUse("🃏", L("سوق NFT", "NFT market"), L("بطاقات اللاعبين", "Player cards"), new Runnable() { @Override public void run() { openNftMarket(); } }), wmUseLp(0));
-        uc.addView(wmUse("🎁", L("المتجر", "Store"), L("عناصر ومزايا", "Items & perks"), new Runnable() { @Override public void run() { openStorePage(); } }), wmUseLp(1));
-        uc.addView(wmUse("🏆", L("المحفظة", "Wallet"), L("الرصيد والسحب", "Balance & cashout"), new Runnable() { @Override public void run() { openWithdrawWallet(); } }), wmUseLp(2));
+        uc.addView(wmUse(26, L("سوق NFT", "NFT market"), L("بطاقات اللاعبين", "Player cards"), new Runnable() { @Override public void run() { openNftMarket(); } }), wmUseLp(0));
+        uc.addView(wmUse(23, L("المتجر", "Store"), L("عناصر ومزايا", "Items & perks"), new Runnable() { @Override public void run() { openStorePage(); } }), wmUseLp(1));
+        uc.addView(wmUse(24, L("المحفظة", "Wallet"), L("الرصيد والسحب", "Balance & cashout"), new Runnable() { @Override public void run() { openWithdrawWallet(); } }), wmUseLp(2));
         body.addView(uc, lpm(0, 0, 0, navH() > 0 ? 10 : 10));
     }
 
@@ -255,14 +294,16 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
         return p;
     }
 
-    protected View wmRow(String icon, String title, String sub, String chip, boolean last, final Runnable go) {
+    protected View wmRow(int icon, int icol, String title, String sub, String chip, boolean last, final Runnable go) {
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(dp(14), dp(13), dp(14), dp(13));
-        TextView ic = txt(icon, GOLD, 22, false);
-        ic.setGravity(Gravity.CENTER);
-        ic.setBackground(rbg(0x1AF5C35A, 0x59F5C35A, 23));
-        r.addView(ic, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        FrameLayout ic = new FrameLayout(this);
+        ic.setBackground(rbg((icol & 0x00FFFFFF) | 0x29000000, (icol & 0x00FFFFFF) | 0x80000000, 16));
+        ImageView icv = new ImageView(this);
+        icv.setImageDrawable(new Ic(icon, icol, false, dp(26)));
+        ic.addView(icv, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+        r.addView(ic, new LinearLayout.LayoutParams(dp(50), dp(50)));
         LinearLayout tx = new LinearLayout(this);
         tx.setOrientation(LinearLayout.VERTICAL);
         tx.setPadding(dp(12), 0, dp(12), 0);
@@ -284,15 +325,15 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
         return w;
     }
 
-    protected View wmUse(String emoji, String title, String sub, final Runnable go) {
+    protected View wmUse(int icon, String title, String sub, final Runnable go) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         c.setPadding(dp(6), dp(12), dp(6), dp(12));
         c.setBackground(wmCard(18));
-        TextView e = txt(emoji, Color.WHITE, 36, false);
-        e.setGravity(Gravity.CENTER);
-        c.addView(e);
+        ImageView e = new ImageView(this);
+        e.setImageDrawable(new Ic(icon, GOLD, false, dp(38)));
+        c.addView(e, new LinearLayout.LayoutParams(dp(38), dp(38)));
         TextView t = txt(title, Color.WHITE, 14, true);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(4), 0, 0);

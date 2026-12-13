@@ -615,6 +615,9 @@ abstract class Base extends Activity {
             } else if (type == 53) {
                 // ساعة / سجل
                 c.drawCircle(12, 12, 9, p); c.drawLine(12, 7, 12, 12, p); c.drawLine(12, 12, 15.5f, 14, p);
+            } else if (type == 55) {
+                // دائرة بعلامة ×
+                c.drawCircle(12, 12, 9, p); c.drawLine(8.8f, 8.8f, 15.2f, 15.2f, p); c.drawLine(15.2f, 8.8f, 8.8f, 15.2f, p);
             } else if (type == 54) {
                 // علامة صح داخل دائرة
                 c.drawCircle(12, 12, 9, p); c.drawLine(8, 12.3f, 11, 15.3f, p); c.drawLine(11, 15.3f, 16.3f, 9, p);
