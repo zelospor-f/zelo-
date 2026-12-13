@@ -87,7 +87,7 @@ abstract class Matches extends Leaderboard {
     }
     // ===== أسلوب زجاجي: خلفية شفافة متدرجة + حافة لامعة، ووهج ملوّن خلف الصفحة ليظهر الزجاج =====
     protected GradientDrawable glassBg(int rDp, int stroke) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0x3DFFFFFF, 0x0FFFFFFF });
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0x4D283C96, 0x47141E5A });
         g.setCornerRadius(dp(rDp));
         g.setStroke(Math.max(1, dp(1)), stroke);
         return g;
@@ -102,10 +102,9 @@ abstract class Matches extends Leaderboard {
     }
     protected Drawable glowBg() {
         return new android.graphics.drawable.LayerDrawable(new Drawable[] {
-            new ColorDrawable(NAVY),
-            glowLayer(0x66F5C35A, 0.02f, 0.14f, 280),
-            glowLayer(0x7A3C78FF, 0.98f, 0.46f, 340),
-            glowLayer(0x4D9650FF, 0.30f, 0.90f, 300)
+            new ColorDrawable(0xFF070A26),
+            glowLayer(0x2E3C64FF, 0.98f, 0.02f, 360),
+            glowLayer(0x1A3C64FF, 0.10f, 0.75f, 320)
         });
     }
 
@@ -458,13 +457,21 @@ abstract class Matches extends Leaderboard {
         LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER_VERTICAL);
         b.setPadding(dp(14), dp(12), dp(14), dp(12));
-        b.setBackground(rbg(0x1AF5C35A, 0x66F5C35A, 16));
-        b.addView(txt("👥  " + L("تحدّياتي مع الأصدقاء", "My challenges with friends"), GOLD, 15, true), lpw(1f));
-        fcBadgeTv = txt("", NAVY, 13, true);
+        GradientDrawable fg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0xFFE8A93A, 0xFFF5C35A });
+        fg.setCornerRadius(dp(16));
+        b.setBackground(fg);
+        b.setElevation(dp(3));
+        ImageView fi = new ImageView(this);
+        fi.setImageDrawable(new Ic(46, 0xFF2A1D00, false, dp(24)));
+        b.addView(fi, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        TextView ft = txt(L("تحدّياتي مع الأصدقاء", "My challenges with friends"), 0xFF2A1D00, 16, true);
+        ft.setPaddingRelative(dp(10), 0, 0, 0);
+        b.addView(ft, lpw(1f));
+        fcBadgeTv = txt("", Color.WHITE, 13, true);
         fcBadgeTv.setGravity(Gravity.CENTER);
         fcBadgeTv.setMinWidth(dp(22));
         fcBadgeTv.setPadding(dp(6), 0, dp(6), 0);
-        fcBadgeTv.setBackground(rbg(GOLD, 0, 11));
+        fcBadgeTv.setBackground(rbg(NAVY, 0, 11));
         fcBadgeTv.setVisibility(View.GONE);
         b.addView(fcBadgeTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(22)));
         b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openFriendChallenges(null); } });
@@ -902,7 +909,7 @@ abstract class Matches extends Leaderboard {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(10), dp(26), dp(10), dp(16));
-        card.setBackground(glassBg(22, live ? 0xB314F195 : 0x59FFFFFF));
+        card.setBackground(glassBg(22, live ? 0xB314F195 : 0x477896FF));
         // الفريق الأول يمين والثاني يسار (مثل صورة المشاركة)
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);

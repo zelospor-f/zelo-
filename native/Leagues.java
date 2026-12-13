@@ -109,7 +109,7 @@ abstract class Leagues extends Matches {
 
     protected View lqIconBox(String code, String emblem, int boxDp) {
         FrameLayout f = new FrameLayout(this);
-        f.setBackground(rbg(0xFF14206B, 0x59F5C35A, 12));
+        f.setBackground(rbg(0xFF141C5C, 0xFFF5C35A, 12));
         View l = lqLogo(code, emblem, 28);
         f.addView(l, new FrameLayout.LayoutParams(l instanceof ImageView ? dp(28) : ViewGroup.LayoutParams.WRAP_CONTENT, l instanceof ImageView ? dp(28) : ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         f.setLayoutParams(new LinearLayout.LayoutParams(dp(boxDp), dp(boxDp)));
@@ -169,7 +169,12 @@ abstract class Leagues extends Matches {
                         lqBox.removeAllViews();
                         LinearLayout top = new LinearLayout(this_());
                         top.setGravity(Gravity.CENTER_VERTICAL);
-                        top.addView(txt("⚽ " + L("المباريات", "Matches"), Color.WHITE, 19, true), lpw(1f));
+                        ImageView hb = new ImageView(this_());
+                        hb.setImageDrawable(new Ic(7, GOLD, false, dp(30)));
+                        top.addView(hb, new LinearLayout.LayoutParams(dp(30), dp(30)));
+                        TextView ht = txt(L("المباريات", "Matches"), GOLD, 21, true);
+                        ht.setPaddingRelative(dp(10), 0, 0, 0);
+                        top.addView(ht, lpw(1f));
                         lqBox.addView(top, lpm(0, 0, 0, 14));
                         lqBox.addView(fcEntryView());
                         fcRefreshBadge();
@@ -183,22 +188,23 @@ abstract class Leagues extends Matches {
                             LinearLayout row = new LinearLayout(this_());
                             row.setGravity(Gravity.CENTER_VERTICAL);
                             row.setPadding(dp(12), dp(12), dp(12), dp(12));
-                            row.setBackground(glassBg(18, 0x59FFFFFF));
+                            row.setBackground(glassBg(18, 0x80F5C35A));
                             row.addView(lqIconBox(code, o[1], 42));
                             LinearLayout nm = new LinearLayout(this_());
                             nm.setOrientation(LinearLayout.VERTICAL);
                             nm.setPadding(dp(12), 0, dp(12), 0);
                             nm.addView(txt(lqName(code, o[0]), Color.WHITE, 15, true));
-                            nm.addView(txt(o[0], 0xFF8D99CF, 12, false));
+                            nm.addView(txt(o[0], 0xFFC9B27A, 12, false));
                             row.addView(nm, lpw(1f));
                             int up = Integer.parseInt(o[2]);
                             if (up > 0) {
                                 TextView n = txt(String.valueOf(up), GOLD, 12, true);
                                 n.setGravity(Gravity.CENTER); n.setPadding(dp(8), dp(3), dp(8), dp(3)); n.setMinWidth(dp(26));
-                                n.setBackground(rbg(0x26F5C35A, 0, 20));
+                                n.setBackground(rbg(GOLD, 0, 20));
+                                n.setTextColor(0xFF2A1D00);
                                 row.addView(n);
                             }
-                            row.addView(txt(isAr() ? "‹" : "›", 0xFF8D99CF, 18, false));
+                            row.addView(txt(isAr() ? "‹" : "›", GOLD, 22, true));
                             row.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { lqOpen(code, "up"); } });
                             lqBox.addView(row, lpm(0, 0, 0, 8));
                         }
@@ -227,8 +233,12 @@ abstract class Leagues extends Matches {
     }
 
     protected View lqSection(String s) {
-        TextView t = txt(s, GOLD, 13, true);
-        t.setPadding(dp(2), dp(14), dp(2), dp(6));
+        TextView t = txt(s, GOLD, 15, true);
+        t.setPaddingRelative(dp(10), dp(14), dp(2), dp(6));
+        GradientDrawable bar = rbg(GOLD, 0, 2);
+        bar.setSize(dp(4), dp(20));
+        t.setCompoundDrawablesRelativeWithIntrinsicBounds(bar, null, null, null);
+        t.setCompoundDrawablePadding(dp(8));
         return t;
     }
 
