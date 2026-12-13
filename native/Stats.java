@@ -522,7 +522,22 @@ abstract class Stats extends Settings {
         pool.execute(new Runnable() { @Override public void run() {
             try {
                 Bitmap ball = fetchBitmap("https://raw.githubusercontent.com/zelospor-f/zelo-/main/zelo-coin.png");
-                Bitmap bmp = sxDrawCard(d, ball);
+                Bitmap crest = null, avatar = null;
+                String nick = uname == null ? "" : uname, handle = "";
+                try {
+                    JSONObject pj = pjson != null && pjson.length() > 0 ? new JSONObject(pjson) : new JSONObject();
+                    String n1 = pj.optString("nickname", "");
+                    if (n1.length() > 0) nick = n1;
+                    handle = pj.optString("username", "");
+                    String cid = pj.optString("badgeClub", "");
+                    if (cid.length() == 0) { JSONArray sc = pj.optJSONArray("selected_clubs"); if (sc != null && sc.length() > 0) cid = sc.optString(0, ""); }
+                    String cu = cid.length() > 0 ? ClubsData.logo(cid) : "";
+                    if (cu.startsWith("http")) crest = fetchBitmap(cu);
+                    String au = pj.optString("photoUrl", "");
+                    if (!isImg(au) && isImg(uavatar)) au = uavatar;
+                    if (isImg(au)) avatar = fetchBitmap(au);
+                } catch (Exception ignore) {}
+                Bitmap bmp = sxDrawCard(d, ball, crest, avatar, nick, handle);
                 java.io.File f = new java.io.File(getCacheDir(), "zelo_season.png");
                 java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
                 bmp.compress(Bitmap.CompressFormat.PNG, 100, fo);
@@ -535,90 +550,160 @@ abstract class Stats extends Settings {
         } });
     }
 
-    protected Bitmap sxDrawCard(JSONObject d, Bitmap ball) {
+    protected Bitmap sxDrawCard(JSONObject d, Bitmap ball, Bitmap crest, Bitmap avatar, String nick, String handle) {
         int W = 1080, H = 1920;
+        final int BG = 0xFF0A0F2E;
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        c.drawColor(0xFF0A0F2E);
-        // توهجات الخلفية
+        c.drawColor(BG);
+        // شعار النادي كبيراً في الأعلى ويتلاشى
+        Bitmap big = crest != null ? crest : ball;
+        if (big != null) {
+            Paint cp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            cp.setAlpha(crest != null ? 70 : 40);
+            float bw = big.getWidth(), bh = big.getHeight();
+            float sc = Math.min(900f / bw, 900f / bh);
+            float dw = bw * sc, dh = bh * sc;
+            c.drawBitmap(big, null, new RectF(W / 2f - dw / 2f, 40, W / 2f + dw / 2f, 40 + dh), cp);
+        }
+        p.setShader(new android.graphics.LinearGradient(0, 380, 0, 960, 0x000A0F2E, BG, android.graphics.Shader.TileMode.CLAMP));
+        c.drawRect(0, 380, W, 960, p);
+        p.setShader(null);
+        // توهجات
         p.setShader(new android.graphics.RadialGradient(930, 120, 900, 0x663C78FF, 0x003C78FF, android.graphics.Shader.TileMode.CLAMP));
         c.drawRect(0, 0, W, H, p);
-        p.setShader(new android.graphics.RadialGradient(0, 900, 800, 0x3A9650FF, 0x009650FF, android.graphics.Shader.TileMode.CLAMP));
+        p.setShader(new android.graphics.RadialGradient(0, 960, 800, 0x3A9650FF, 0x009650FF, android.graphics.Shader.TileMode.CLAMP));
         c.drawRect(0, 0, W, H, p);
         p.setShader(new android.graphics.RadialGradient(W / 2f, H + 80, 1000, 0x55F5C35A, 0x00F5C35A, android.graphics.Shader.TileMode.CLAMP));
         c.drawRect(0, 0, W, H, p);
         p.setShader(null);
         p.setTypeface(Typeface.DEFAULT_BOLD);
 
-        // الشعار + الاسم
-        Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
-        ring.setStyle(Paint.Style.STROKE); ring.setStrokeWidth(7); ring.setColor(GOLD);
-        c.drawCircle(W / 2f, 200, 112, ring);
-        if (ball != null) c.drawBitmap(ball, null, new RectF(W / 2f - 88, 112, W / 2f + 88, 288), p);
+        // الشعار
         p.setTextAlign(Paint.Align.LEFT);
-        p.setTextSize(92);
+        p.setTextSize(64);
         String z1 = "ZELO ", z2 = "Sport";
         float w1 = p.measureText(z1), w2 = p.measureText(z2);
         float zx = (W - (w1 + w2)) / 2f;
-        p.setColor(Color.WHITE); c.drawText(z1, zx, 435, p);
-        p.setColor(GOLD); c.drawText(z2, zx + w1, 435, p);
+        p.setColor(Color.WHITE); c.drawText(z1, zx, 150, p);
+        p.setColor(GOLD); c.drawText(z2, zx + w1, 150, p);
         p.setTextAlign(Paint.Align.CENTER);
+
+        // الصورة الشخصية
+        float ax = W / 2f, ay = 340, ar = 78;
+        Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
+        halo.setColor(0x24F5C35A);
+        c.drawCircle(ax, ay, ar + 22, halo);
+        Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
+        disc.setColor(0xFF141C5C);
+        c.drawCircle(ax, ay, ar, disc);
+        if (avatar != null) {
+            Bitmap sq = Bitmap.createScaledBitmap(avatar, (int) (ar * 2), (int) (ar * 2), true);
+            Bitmap rd = Bitmap.createBitmap(sq.getWidth(), sq.getHeight(), Bitmap.Config.ARGB_8888);
+            Canvas rc2 = new Canvas(rd);
+            Paint rp2 = new Paint(Paint.ANTI_ALIAS_FLAG);
+            rc2.drawCircle(ar, ar, ar, rp2);
+            rp2.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN));
+            rc2.drawBitmap(sq, 0, 0, rp2);
+            c.drawBitmap(rd, ax - ar, ay - ar, p);
+        } else {
+            p.setColor(GOLD); p.setTextSize(86);
+            String lt = nick != null && nick.length() > 0 ? nick.substring(0, 1).toUpperCase() : "?";
+            c.drawText(lt, ax, ay + 30, p);
+        }
+        Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ring.setStyle(Paint.Style.STROKE); ring.setStrokeWidth(6); ring.setColor(GOLD);
+        c.drawCircle(ax, ay, ar, ring);
+        p.setColor(Color.WHITE); p.setTextSize(62);
+        c.drawText(nick == null ? "" : nick, W / 2f, 500, p);
+        String per = sxDays == 7 ? L("هذا الأسبوع", "this week") : sxDays == 30 ? L("آخر 30 يوماً", "last 30 days") : L("كل الوقت", "all time");
+        p.setColor(0xFF9AA6D8); p.setTextSize(36);
+        c.drawText((handle != null && handle.length() > 0 ? "@" + handle + "  ·  " : "") + L("إحصائيات ", "Stats ") + per, W / 2f, 560, p);
+
+        // الترتيب
         p.setColor(0xFF9AA6D8); p.setTextSize(44);
-        String per = sxDays == 7 ? L("إحصائياتي هذا الأسبوع", "My stats this week") : sxDays == 30 ? L("إحصائياتي آخر 30 يوماً", "My stats, last 30 days") : L("إحصائياتي", "My stats");
-        c.drawText(per, W / 2f, 505, p);
+        c.drawText(L("ترتيبك بين المشجعين", "Your fan rank"), W / 2f, 700, p);
+        p.setColor(GOLD); p.setTextSize(290);
+        c.drawText("#" + d.optLong("rank"), W / 2f, 960, p);
 
-        // حلقة دقة التوقع
+        // شريط الإحصائيات
         long pt = d.optLong("pred_total"), pok = d.optLong("pred_ok");
-        float cx = W / 2f, cy = 800, rr = 215;
-        Paint rp = new Paint(Paint.ANTI_ALIAS_FLAG);
-        rp.setStyle(Paint.Style.STROKE); rp.setStrokeWidth(36); rp.setStrokeCap(Paint.Cap.ROUND);
-        rp.setColor(0x26FFFFFF);
-        RectF rc = new RectF(cx - rr, cy - rr, cx + rr, cy + rr);
-        c.drawArc(rc, 0, 360, false, rp);
-        double acc = pt > 0 ? (double) pok / pt : 0;
-        rp.setColor(GOLD);
-        c.drawArc(rc, -90, (float) Math.max(6, 360 * acc), false, rp);
-        p.setColor(GOLD); p.setTextSize(170);
-        c.drawText(pt > 0 ? (Math.round(100.0 * pok / pt) + "%") : "\u2014", cx, cy + 40, p);
-        p.setColor(0xFFC9D1F5); p.setTextSize(42);
-        c.drawText(L("دقة توقعاتك", "Prediction accuracy"), cx, cy + 115, p);
-        p.setColor(0xFF9AA6D8); p.setTextSize(40);
-        c.drawText(pok + " " + L("صحيح من", "correct of") + " " + pt, cx, cy + rr + 95, p);
-
-        // البطاقات
-        String[][] t = {
-            { "#" + d.optLong("rank"), L("ترتيبك بين المشجعين", "Fan rank") },
-            { sxNum(d.optLong("followers")), L("متابِعون", "Followers") },
-            { sxNum(d.optDouble("sup_all")), L("دعم وصلك", "Support") },
-            { String.valueOf(d.optLong("pred_streak")), L("أطول سلسلة توقع", "Best streak") } };
-        int[] accent = { 0xFFF5C35A, 0xFF50AAFF, 0xFF14F195, 0xFFFF7A59 };
-        float tw = 458, th = 210, gap = 24, x0 = 71, y0 = 1175;
+        RectF sb = new RectF(70, 1060, 1010, 1290);
+        Paint gp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        gp.setShader(new android.graphics.LinearGradient(sb.left, sb.top, sb.right, sb.bottom, 0x38FFFFFF, 0x0DFFFFFF, android.graphics.Shader.TileMode.CLAMP));
+        c.drawRoundRect(sb, 44, 44, gp);
+        Paint gs = new Paint(Paint.ANTI_ALIAS_FLAG);
+        gs.setStyle(Paint.Style.STROKE); gs.setStrokeWidth(3); gs.setColor(0x47FFFFFF);
+        c.drawRoundRect(sb, 44, 44, gs);
+        String[] sv = { pt > 0 ? (Math.round(100.0 * pok / pt) + "%") : "—", sxNum(d.optLong("views")), sxNum(d.optDouble("sup_total")), sxNum(d.optLong("followers")) };
+        String[] sl = { L("دقة التوقع", "Accuracy"), L("مشاهدات", "Views"), L("دعم وصلك", "Support"), L("متابِعون", "Followers") };
+        int[] st = { 7, 3, 36, 10 };
         for (int i = 0; i < 4; i++) {
-            float x = x0 + (i % 2) * (tw + gap), y = y0 + (i / 2) * (th + gap);
-            Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG);
-            bp.setShader(new android.graphics.LinearGradient(x, y, x + tw, y + th, 0x38FFFFFF, 0x0DFFFFFF, android.graphics.Shader.TileMode.CLAMP));
-            c.drawRoundRect(new RectF(x, y, x + tw, y + th), 46, 46, bp);
-            Paint bs = new Paint(Paint.ANTI_ALIAS_FLAG);
-            bs.setStyle(Paint.Style.STROKE); bs.setStrokeWidth(3); bs.setColor(0x47FFFFFF);
-            c.drawRoundRect(new RectF(x, y, x + tw, y + th), 46, 46, bs);
-            Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
-            dot.setColor(accent[i]);
-            c.drawRoundRect(new RectF(x + tw / 2f - 34, y + 26, x + tw / 2f + 34, y + 36), 5, 5, dot);
-            p.setColor(Color.WHITE); p.setTextSize(92);
-            c.drawText(t[i][0], x + tw / 2f, y + 128, p);
-            p.setColor(0xFF9AA6D8); p.setTextSize(38);
-            c.drawText(t[i][1], x + tw / 2f, y + 184, p);
+            float cx2 = 70 + 940f / 8f + i * 940f / 4f;
+            Ic ic = new Ic(st[i], GOLD, false, 48);
+            ic.setBounds((int) cx2 - 24, 1086, (int) cx2 + 24, 1134);
+            ic.draw(c);
+            p.setColor(Color.WHITE); p.setTextSize(64);
+            c.drawText(sv[i], cx2, 1210, p);
+            p.setColor(0xFF9AA6D8); p.setTextSize(30);
+            c.drawText(sl[i], cx2, 1260, p);
+            if (i < 3) {
+                Paint dv = new Paint(Paint.ANTI_ALIAS_FLAG);
+                dv.setColor(0x26FFFFFF); dv.setStrokeWidth(2);
+                float lx = 70 + (i + 1) * 940f / 4f;
+                c.drawLine(lx, 1100, lx, 1250, dv);
+            }
         }
 
-        // زر الدعوة
+        // رسم المشاهدات اليومية
+        RectF cb = new RectF(70, 1330, 1010, 1660);
+        c.drawRoundRect(cb, 44, 44, gp);
+        c.drawRoundRect(cb, 44, 44, gs);
+        p.setTextAlign(Paint.Align.RIGHT);
+        p.setColor(Color.WHITE); p.setTextSize(38);
+        c.drawText(L("المشاهدات يومياً", "Daily views"), 1010 - 34, 1394, p);
+        p.setTextAlign(Paint.Align.LEFT);
+        p.setColor(0xFF9AA6D8); p.setTextSize(30);
+        c.drawText(L("آخر 7 أيام", "Last 7 days"), 70 + 34, 1394, p);
+        p.setTextAlign(Paint.Align.CENTER);
+        JSONArray da = d.optJSONArray("daily");
+        if (da != null && da.length() > 1) {
+            int n = da.length();
+            double mx = 1;
+            for (int i = 0; i < n; i++) mx = Math.max(mx, da.optDouble(i, 0));
+            float l0 = 70 + 50, r0 = 1010 - 50, t0 = 1430, b0 = 1630;
+            Path line = new Path(), fill = new Path();
+            float lx2 = 0, ly2 = 0;
+            for (int i = 0; i < n; i++) {
+                float x = l0 + (r0 - l0) * i / (n - 1f);
+                float y = (float) (b0 - (b0 - t0) * (da.optDouble(i, 0) / mx));
+                if (i == 0) { line.moveTo(x, y); fill.moveTo(x, b0); fill.lineTo(x, y); } else { line.lineTo(x, y); fill.lineTo(x, y); }
+                if (i == n - 1) { fill.lineTo(x, b0); lx2 = x; ly2 = y; }
+            }
+            fill.close();
+            Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            fp.setShader(new android.graphics.LinearGradient(0, t0, 0, b0, 0x66F5C35A, 0x00F5C35A, android.graphics.Shader.TileMode.CLAMP));
+            c.drawPath(fill, fp);
+            Paint lp2 = new Paint(Paint.ANTI_ALIAS_FLAG);
+            lp2.setStyle(Paint.Style.STROKE); lp2.setStrokeWidth(14); lp2.setColor(0x44F5C35A);
+            lp2.setStrokeCap(Paint.Cap.ROUND); lp2.setStrokeJoin(Paint.Join.ROUND);
+            c.drawPath(line, lp2);
+            lp2.setStrokeWidth(7); lp2.setColor(GOLD);
+            c.drawPath(line, lp2);
+            Paint dp2 = new Paint(Paint.ANTI_ALIAS_FLAG);
+            dp2.setColor(GOLD);
+            c.drawCircle(lx2, ly2, 12, dp2);
+        }
+
+        // زر التحميل
         Paint bp2 = new Paint(Paint.ANTI_ALIAS_FLAG);
         bp2.setShader(new android.graphics.LinearGradient(70, 0, 1010, 0, GOLD, 0xFFFDE9A8, android.graphics.Shader.TileMode.CLAMP));
-        c.drawRoundRect(new RectF(70, 1700, 1010, 1820), 60, 60, bp2);
-        p.setColor(NAVY); p.setTextSize(54);
+        c.drawRoundRect(new RectF(70, 1700, 1010, 1824), 62, 62, bp2);
+        p.setColor(NAVY); p.setTextSize(52);
         c.drawText(L("حمّل ZELO Sport وتحدّاني", "Download ZELO Sport & challenge me"), W / 2f, 1778, p);
-        p.setColor(0xFF9AA6D8); p.setTextSize(36);
-        c.drawText("Google Play  \u00B7  zelosport.net", W / 2f, 1880, p);
+        p.setColor(0xFF9AA6D8); p.setTextSize(34);
+        c.drawText("zelosport.net", W / 2f, 1876, p);
         return bmp;
     }
 
