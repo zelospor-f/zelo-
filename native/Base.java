@@ -615,6 +615,13 @@ abstract class Base extends Activity {
             } else if (type == 53) {
                 // ساعة / سجل
                 c.drawCircle(12, 12, 9, p); c.drawLine(12, 7, 12, 12, p); c.drawLine(12, 12, 15.5f, 14, p);
+            } else if (type == 56) {
+                // بحث
+                c.drawCircle(10.5f, 10.5f, 6.5f, p); c.drawLine(15.3f, 15.3f, 20.5f, 20.5f, p);
+            } else if (type == 57) {
+                // جرس
+                a.moveTo(5.5f, 17.5f); a.lineTo(18.5f, 17.5f); a.cubicTo(17f, 16f, 16.5f, 14.5f, 16.5f, 11.5f); a.cubicTo(16.5f, 8.5f, 14.5f, 6.5f, 12, 6.5f); a.cubicTo(9.5f, 6.5f, 7.5f, 8.5f, 7.5f, 11.5f); a.cubicTo(7.5f, 14.5f, 7f, 16f, 5.5f, 17.5f);
+                c.drawPath(a, p); c.drawLine(12, 3.8f, 12, 6.5f, p); c.drawLine(10, 20, 14, 20, p);
             } else if (type == 55) {
                 // دائرة بعلامة ×
                 c.drawCircle(12, 12, 9, p); c.drawLine(8.8f, 8.8f, 15.2f, 15.2f, p); c.drawLine(15.2f, 8.8f, 8.8f, 15.2f, p);
