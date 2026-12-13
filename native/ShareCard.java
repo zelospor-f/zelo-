@@ -261,20 +261,20 @@ abstract class ShareCard extends Search {
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(0x61FFFFFF);
             c.drawRoundRect(r, 34, 34, p);
             p.setStyle(Paint.Style.FILL);
-            float cy = (y0 + y1) / 2f + 2;
+            float cy = (y0 + y1) / 2f + 14;
             tcText(c, p, teamName(m.optString("team_a", "")), isAr() ? 829 : 251, cy, 310, 52, Color.WHITE, 1.2f);
             tcText(c, p, teamName(m.optString("team_b", "")), isAr() ? 251 : 829, cy, 310, 52, Color.WHITE, 1.2f);
             long when = isoMs(m.optString("match_date"));
             p.setShadowLayer(26, 0, 0, 0x8CF5C35A);
             tcText(c, p, when > 0 ? new SimpleDateFormat("HH:mm", java.util.Locale.US).format(new Date(when)) : "--:--", W / 2f, cy - 2, 240, 72, GD, 1.5f);
             p.clearShadowLayer();
-            // وسم الدوري (ذهبي) يتدلّى من أعلى يمين الصف
+            // وسم الدوري (ذهبي) في منتصف الحافة العليا للصف
             String comp = "";
             try { comp = lqName(m.optString("competition_code"), m.isNull("competition_name") ? "" : m.optString("competition_name")); } catch (Throwable ignore) {}
             if (comp.length() > 0) {
                 p.setTypeface(tcLoadFont()); p.setTextSize(25);
                 float tw = Math.min(p.measureText(comp) + 36, 360);
-                RectF tg = new RectF(W - 64 - 30 - tw, y0 - 20, W - 64 - 30, y0 - 20 + 40);
+                RectF tg = new RectF(W / 2f - tw / 2, y0 - 26, W / 2f + tw / 2, y0 - 26 + 40);
                 p.setShader(new android.graphics.LinearGradient(tg.left, tg.top, tg.right, tg.bottom, 0xFFFFE7AD, 0xFFF5C35A, android.graphics.Shader.TileMode.CLAMP));
                 p.setShadowLayer(14, 0, 4, 0x73F5C35A);
                 c.drawRoundRect(tg, 14, 14, p);
