@@ -132,7 +132,32 @@ abstract class Stats extends Settings {
         return c;
     }
 
+    protected int sxIconType(String e) {
+        if (e == null) return -1;
+        if (e.startsWith("\uD83D\uDC65")) return 46;
+        if (e.startsWith("\uD83C\uDF81")) return 38;
+        if (e.startsWith("\uD83D\uDD17")) return 39;
+        if (e.startsWith("\uD83C\uDFAF")) return 40;
+        if (e.startsWith("\uD83C\uDFC6")) return 41;
+        if (e.startsWith("\uD83D\uDCC8")) return 42;
+        if (e.startsWith("\uD83D\uDC41")) return 43;
+        if (e.startsWith("\uD83D\uDE80")) return 44;
+        if (e.startsWith("\uD83D\uDC51")) return 45;
+        if (e.startsWith("\uD83D\uDCB0")) return 36;
+        return -1;
+    }
+
     protected View sxIcon(String emoji) {
+        int ty = sxIconType(emoji);
+        if (ty >= 0) {
+            FrameLayout f = new FrameLayout(this);
+            f.setBackground(rbg(0x29F5C35A, 0x66F5C35A, 14));
+            ImageView iv = new ImageView(this);
+            iv.setImageDrawable(new Ic(ty, GOLD, false, dp(22)));
+            f.addView(iv, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+            f.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(40)));
+            return f;
+        }
         TextView ic = txt(emoji, Color.WHITE, 18, false);
         ic.setGravity(Gravity.CENTER);
         ic.setBackground(rbg(0x29F5C35A, 0x66F5C35A, 14));
@@ -178,7 +203,12 @@ abstract class Stats extends Settings {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         lp.setMargins(dp(4), 0, dp(4), dp(12));
         c.setLayoutParams(lp);
-        c.addView(txt(icon, Color.WHITE, 22, false));
+        int mt = sxIconType(icon);
+        if (mt >= 0) {
+            ImageView mi = new ImageView(this);
+            mi.setImageDrawable(new Ic(mt, GOLD, false, dp(26)));
+            c.addView(mi, new LinearLayout.LayoutParams(dp(26), dp(26)));
+        } else c.addView(txt(icon, Color.WHITE, 22, false));
         TextView v = txt(value, vcolor, 22, true);
         v.setGravity(Gravity.CENTER);
         c.addView(v);
@@ -281,7 +311,7 @@ abstract class Stats extends Settings {
                 }
                 fill.close();
                 Paint pf = new Paint(Paint.ANTI_ALIAS_FLAG);
-                pf.setColor(0x40F5C35A);
+                pf.setShader(new android.graphics.LinearGradient(0, 0, 0, h, 0x70F5C35A, 0x00F5C35A, android.graphics.Shader.TileMode.CLAMP));
                 cv.drawPath(fill, pf);
                 Paint pl = new Paint(Paint.ANTI_ALIAS_FLAG);
                 pl.setColor(GOLD); pl.setStyle(Paint.Style.STROKE); pl.setStrokeWidth(dp(3));
@@ -388,7 +418,7 @@ abstract class Stats extends Settings {
         long pt = d.optLong("pred_total"), pok = d.optLong("pred_ok");
         LinearLayout half = new LinearLayout(this);
         half.addView(sxHalf("\uD83C\uDFAF", L("التوقع", "Predictions"), pt > 0 ? (Math.round(100.0 * pok / pt) + "%") : "\u2014", GOLD,
-                pok + " " + L("صحيح من", "correct of") + " " + pt + "\n\uD83D\uDD25 " + L("أطول سلسلة", "best streak") + " " + d.optLong("pred_streak")));
+                pok + " " + L("صحيح من", "correct of") + " " + pt + "\n" + L("أطول سلسلة ", "Best streak ") + " " + d.optLong("pred_streak")));
         half.addView(sxHalf("\uD83D\uDE80", L("التعزيز", "Boost"), "\u200E" + sxNum(d.optLong("boost_n")) + "\u200E", SX_GREEN,
                 L("منشور معزَّز", "Boosted posts") + "\n" + L("مشاهدة إضافية ", "Extra views ") + "\u200E+" + sxNum(d.optLong("boost_views")) + "\u200E\n" + L("نقطة صُرفت ", "Points spent ") + sxNum(d.optDouble("boost_spent"))));
         b.addView(half, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -414,7 +444,8 @@ abstract class Stats extends Settings {
         rc.addView(txt(L("باقي ", "") + (goalN - rt) + L(" دعوة للمرحلة التالية", " more for the next milestone"), MUTED, 13, false));
         long[] ms = { 3, 10, 50, 100 };
         String[] mn = { L("المشجع", "Fan"), L("المؤثر", "Influencer"), L("السفير", "Ambassador"), L("الأسطورة", "Legend") };
-        String[] medals = { "\uD83E\uDD49", "\uD83E\uDD48", "\uD83E\uDD47", "\uD83D\uDC51" };
+        int[] medalCol = { 0xFFCD7F32, 0xFFC0C8D8, GOLD, 0xFFA678FF };
+        int[] medalIc = { 25, 25, 25, 45 };
         LinearLayout tr = new LinearLayout(this);
         tr.setPadding(0, dp(14), 0, 0);
         for (int i = 0; i < ms.length; i++) {
@@ -422,16 +453,17 @@ abstract class Stats extends Settings {
             LinearLayout cell = new LinearLayout(this);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
-            TextView medal = txt(medals[i], Color.WHITE, 22, false);
-            medal.setGravity(Gravity.CENTER);
-            medal.setBackground(rbg(done ? 0x2914F195 : 0x14FFFFFF, done ? 0x8014F195 : 0x40FFFFFF, 28));
-            medal.setAlpha(done ? 1f : 0.55f);
+            FrameLayout medal = new FrameLayout(this);
+            medal.setBackground(rbg(done ? (medalCol[i] & 0x00FFFFFF) | 0x33000000 : 0x14FFFFFF, done ? (medalCol[i] & 0x00FFFFFF) | 0xCC000000 : 0x40FFFFFF, 28));
+            ImageView mi = new ImageView(this);
+            mi.setImageDrawable(new Ic(medalIc[i], done ? medalCol[i] : 0x88FFFFFF, false, dp(26)));
+            medal.addView(mi, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
             cell.addView(medal, new LinearLayout.LayoutParams(dp(52), dp(52)));
             TextView nmv = txt(mn[i], done ? SX_GREEN : Color.WHITE, 12, true);
             nmv.setGravity(Gravity.CENTER);
             nmv.setPadding(0, dp(4), 0, 0);
             cell.addView(nmv);
-            TextView cv2 = txt(ms[i] + (done ? " \u2705" : " \uD83D\uDD12"), MUTED, 11, false);
+            TextView cv2 = txt(done ? ms[i] + " \u2713" : String.valueOf(ms[i]), done ? SX_GREEN : MUTED, 11, false);
             cv2.setGravity(Gravity.CENTER);
             cell.addView(cv2);
             tr.addView(cell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -462,14 +494,19 @@ abstract class Stats extends Settings {
         LinearLayout sc2 = sxCard();
         sc2.addView(sxHead("🎁", L("الداعمون", "Supporters"), sxNum(d.optDouble("sup_all")), GOLD));
         if (ts != null && ts.length() > 0) {
-            String[] medal = { "🥇", "🥈", "🥉" };
+            int[] medalC = { GOLD, 0xFFC0C8D8, 0xFFCD7F32 };
             for (int i = 0; i < ts.length(); i++) {
                 JSONObject o = ts.optJSONObject(i);
                 if (o == null) continue;
                 LinearLayout r = new LinearLayout(this);
                 r.setGravity(Gravity.CENTER_VERTICAL);
                 r.setPadding(0, dp(10), 0, 0);
-                r.addView(txt(medal[i] + "  ", Color.WHITE, 18, false));
+                TextView mnum = txt(String.valueOf(i + 1), medalC[Math.min(i, 2)], 16, true);
+                mnum.setGravity(Gravity.CENTER);
+                mnum.setBackground(rbg((medalC[Math.min(i, 2)] & 0x00FFFFFF) | 0x26000000, (medalC[Math.min(i, 2)] & 0x00FFFFFF) | 0x99000000, 14));
+                LinearLayout.LayoutParams mnl = new LinearLayout.LayoutParams(dp(28), dp(28));
+                mnl.setMarginEnd(dp(10));
+                r.addView(mnum, mnl);
                 TextView nmT = txt(o.optString("name", ""), Color.WHITE, 15, true);
                 nmT.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
                 nmT.setGravity(Gravity.START);
@@ -481,7 +518,7 @@ abstract class Stats extends Settings {
                 r.addView(amT);
                 sc2.addView(r);
             }
-            sc2.addView(txt("👑 " + L("داعمك الأول: ", "Top supporter: ") + ts.optJSONObject(0).optString("name", "") + "  ·  " + d.optLong("sup_people") + " " + L("داعم", "supporters"), MUTED, 13, false));
+            sc2.addView(txt(L("داعمك الأول: ", "Top supporter: ") + ts.optJSONObject(0).optString("name", "") + "  ·  " + d.optLong("sup_people") + " " + L("داعم", "supporters"), MUTED, 13, false));
         } else {
             sc2.addView(txt(L("لم يصلك دعم بعد", "No support yet"), MUTED, 13, false));
         }
@@ -491,16 +528,18 @@ abstract class Stats extends Settings {
         JSONObject best = d.optJSONObject("best");
         if (best != null) {
             LinearLayout bp = sxCard();
-            bp.addView(sxHead("🏆", L("أفضل منشور", "Best post"), sxNum(best.optLong("views")) + " 👁", Color.WHITE));
+            bp.addView(sxHead("🏆", L("أفضل منشور", "Best post"), sxNum(best.optLong("views")) + " " + L("مشاهدة", "views"), Color.WHITE));
             TextView bc2 = txt(best.optString("content", ""), MUTED, 14, false);
             bc2.setPadding(0, dp(8), 0, dp(8));
             bp.addView(bc2);
-            bp.addView(txt("♥ " + best.optLong("likes") + "   ↻ " + best.optLong("reposts") + "   🎁 " + sxNum(best.optDouble("support")), Color.WHITE, 14, true));
+            bp.addView(txt("♥ " + best.optLong("likes") + "   ↻ " + best.optLong("reposts") + "   " + L("دعم ", "Support ") + sxNum(best.optDouble("support")), Color.WHITE, 14, true));
             b.addView(bp);
         }
 
         // مشاركة
-        TextView sh = txt("📤  " + L("شارك إحصائياتي", "Share my stats"), NAVY, 16, true);
+        TextView sh = txt(L("شارك إحصائياتي", "Share my stats"), NAVY, 16, true);
+        sh.setCompoundDrawablePadding(dp(10));
+        sh.setCompoundDrawablesRelativeWithIntrinsicBounds(new Ic(5, NAVY, false, dp(22)), null, null, null);
         sh.setGravity(Gravity.CENTER);
         GradientDrawable sg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { GOLD, 0xFFFDE9A8 });
         sg.setCornerRadius(dp(24));

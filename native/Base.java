@@ -552,6 +552,59 @@ abstract class Base extends Activity {
                     c.drawLine((float) (12 + 6.4 * Math.cos(an)), (float) (12 + 6.4 * Math.sin(an)), (float) (12 + 9.4 * Math.cos(an)), (float) (12 + 9.4 * Math.sin(an)), p);
                 }
                 c.drawCircle(12, 12, 6.4f, p);
+            } else if (type == 38) {
+                // هدية
+                c.drawRoundRect(new RectF(4, 11, 20, 21), 2.5f, 2.5f, p);
+                c.drawRoundRect(new RectF(2.5f, 7, 21.5f, 11), 2, 2, p);
+                c.drawLine(12, 7, 12, 21, p);
+                c.drawCircle(8.8f, 4.8f, 2.2f, p); c.drawCircle(15.2f, 4.8f, 2.2f, p);
+            } else if (type == 39) {
+                // رابط
+                c.save(); c.rotate(-45, 12, 12);
+                c.drawRoundRect(new RectF(1.5f, 8.5f, 13, 15.5f), 3.5f, 3.5f, p);
+                c.drawRoundRect(new RectF(11, 8.5f, 22.5f, 15.5f), 3.5f, 3.5f, p);
+                c.restore();
+            } else if (type == 40) {
+                // هدف
+                c.drawCircle(12, 12, 9, p); c.drawCircle(12, 12, 5.2f, p);
+                p.setStyle(Paint.Style.FILL); c.drawCircle(12, 12, 1.8f, p);
+            } else if (type == 41) {
+                // كأس
+                a.moveTo(7, 4); a.lineTo(17, 4); a.lineTo(17, 9); a.cubicTo(17, 12, 14.5f, 14, 12, 14); a.cubicTo(9.5f, 14, 7, 12, 7, 9); a.close();
+                c.drawPath(a, p);
+                c.drawArc(new RectF(3, 5, 9, 11), 90, 180, false, p);
+                c.drawArc(new RectF(15, 5, 21, 11), -90, 180, false, p);
+                c.drawLine(12, 14, 12, 18, p); c.drawLine(8, 20.5f, 16, 20.5f, p);
+            } else if (type == 42) {
+                // منحنى
+                a.moveTo(3, 17); a.lineTo(9, 11); a.lineTo(13, 15); a.lineTo(21, 6);
+                c.drawPath(a, p);
+                Path hd2 = new Path(); hd2.moveTo(16, 6); hd2.lineTo(21, 6); hd2.lineTo(21, 11);
+                c.drawPath(hd2, p);
+            } else if (type == 43) {
+                // عين
+                a.moveTo(2, 12); a.quadTo(12, 3, 22, 12); a.quadTo(12, 21, 2, 12); a.close();
+                c.drawPath(a, p);
+                c.drawCircle(12, 12, 3, p);
+            } else if (type == 44) {
+                // صاروخ
+                a.moveTo(12, 2.5f); a.cubicTo(16.5f, 5.5f, 17.5f, 11, 15.5f, 16); a.lineTo(8.5f, 16); a.cubicTo(6.5f, 11, 7.5f, 5.5f, 12, 2.5f); a.close();
+                c.drawPath(a, p);
+                c.drawCircle(12, 9.5f, 1.8f, p);
+                c.drawLine(8.5f, 13.5f, 5.5f, 17, p); c.drawLine(15.5f, 13.5f, 18.5f, 17, p);
+                c.drawLine(12, 18, 12, 21.5f, p);
+            } else if (type == 45) {
+                // تاج
+                a.moveTo(3.5f, 18.5f); a.lineTo(3.5f, 8); a.lineTo(8.5f, 12.5f); a.lineTo(12, 6); a.lineTo(15.5f, 12.5f); a.lineTo(20.5f, 8); a.lineTo(20.5f, 18.5f); a.close();
+                c.drawPath(a, p);
+            } else if (type == 46) {
+                // مجموعة أشخاص
+                c.drawCircle(9, 8, 3.2f, p);
+                a.moveTo(3, 19); a.cubicTo(3.5f, 15.5f, 6, 14, 9, 14); a.cubicTo(12, 14, 14.5f, 15.5f, 15, 19);
+                c.drawPath(a, p);
+                c.drawCircle(16.5f, 9, 2.4f, p);
+                Path a3 = new Path(); a3.moveTo(16, 14.3f); a3.cubicTo(18.8f, 14.4f, 20.5f, 15.8f, 21, 19);
+                c.drawPath(a3, p);
             } else if (type == 12) {
                 p.setStyle(Paint.Style.FILL);
                 c.drawRoundRect(new RectF(6, 4, 10, 20), 1, 1, p);
