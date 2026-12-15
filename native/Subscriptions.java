@@ -148,7 +148,9 @@ abstract class Subscriptions extends Support {
             if (tier == 3) {
                 TextView bv = tv(GOLD, 11, true);
                 bv.setText(L("الأفضل قيمة", "Best value"));
-                bv.setBackground(rbg(0x26F5C35A, 0, 10));
+                GradientDrawable bvg = new GradientDrawable();
+                bvg.setColor(0x26F5C35A); bvg.setCornerRadius(dp(10));
+                bv.setBackground(bvg);
                 bv.setPadding(dp(10), dp(3), dp(10), dp(3));
                 LinearLayout.LayoutParams bvl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 bvl.setMargins(0, dp(6), 0, dp(4));
