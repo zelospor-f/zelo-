@@ -527,7 +527,7 @@ abstract class Settings extends ShareCard {
                 final int dl = new JSONObject(rpc("my_name_cooldowns", "{}")).optInt("username_days");
                 if (dl > 0) runOnUiThread(new Runnable() { @Override public void run() {
                     lock[0] = true; in.setEnabled(false); stEnable(done, false);
-                    stSetNote("bad", L("لقد غيّرت اسم المستخدم مؤخرًا. يمكنك تغييره مرة أخرى بعد " + dl + " يوم.", "You changed your username recently. You can change it again in " + dl + " days."));
+                    stSetNote("bad", L("لقد غيّرت اسم المستخدم مؤخرًا. يمكنك تغييره مرة أخرى بعد %d يوم.", "You changed your username recently. You can change it again in %d days.").replace("%d", String.valueOf(dl)));
                 } });
             } catch (Exception ignore) {}
         } });
@@ -584,8 +584,8 @@ abstract class Settings extends ShareCard {
             if (m.find()) {
                 String d = m.group(1);
                 return k.startsWith("user")
-                    ? L("يمكنك تغيير اسم المستخدم بعد " + d + " يوم", "You can change your username in " + d + " days")
-                    : L("يمكنك تغيير الاسم المستعار بعد " + d + " يوم", "You can change your nickname in " + d + " days");
+                    ? L("يمكنك تغيير اسم المستخدم بعد %d يوم", "You can change your username in %d days").replace("%d", String.valueOf(d))
+                    : L("يمكنك تغيير الاسم المستعار بعد %d يوم", "You can change your nickname in %d days").replace("%d", String.valueOf(d));
             }
         }
         return null;
@@ -639,7 +639,7 @@ abstract class Settings extends ShareCard {
                 final int dl = new JSONObject(rpc("my_name_cooldowns", "{}")).optInt("nickname_days");
                 if (dl > 0) runOnUiThread(new Runnable() { @Override public void run() {
                     lock[0] = true; in.setEnabled(false); stEnable(done, false);
-                    stSetNote("bad", L("يمكنك تغيير الاسم المستعار مرة كل 7 أيام. المتبقي: " + dl + " يوم.", "You can change your nickname once every 7 days. Remaining: " + dl + " days."));
+                    stSetNote("bad", L("يمكنك تغيير الاسم المستعار مرة كل 7 أيام. المتبقي: %d يوم.", "You can change your nickname once every 7 days. Remaining: %d days.").replace("%d", String.valueOf(dl)));
                 } });
             } catch (Exception ignore) {}
         } });
