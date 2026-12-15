@@ -152,7 +152,9 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
         left.setGravity(Gravity.CENTER_HORIZONTAL);
-        left.addView(txt(L("نقاطك الحالية", "Your current points"), 0xFFB9C4F0, 14, true));
+        TextView curTv = txt(L("نقاطك الحالية", "Your current points"), 0xFFB9C4F0, 14, true);
+        curTv.setGravity(Gravity.CENTER);
+        left.addView(curTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         ImageView smallBall = lbCoin(40);
         LinearLayout.LayoutParams sbp = new LinearLayout.LayoutParams(dp(40), dp(40));
         sbp.topMargin = dp(6);
@@ -160,8 +162,10 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
         TextView numTv = txt(wmNum(balance), GOLD, wmNum(balance).length() > 6 ? 34 : 48, true);
         numTv.setGravity(Gravity.CENTER);
         numTv.setTextDirection(View.TEXT_DIRECTION_LTR);
-        left.addView(numTv);
-        left.addView(txt(L("كورة", "Kora"), GOLD, 17, true));
+        left.addView(numTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView koraTv = txt(L("كورة", "Kora"), GOLD, 17, true);
+        koraTv.setGravity(Gravity.CENTER);
+        left.addView(koraTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         top.addView(left, lpw(1f));
         LinearLayout lv = new LinearLayout(this);
         lv.setOrientation(LinearLayout.VERTICAL);
@@ -197,7 +201,10 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
                 cv.drawText(lvTxt, w / 2, h * .74f, bp);
             }
         };
-        lv.addView(txt(tier, tcol[1], 16, true));
+        lv.setMinimumWidth(dp(128));
+        TextView tierTv = txt(tier, tcol[1], 16, true);
+        tierTv.setGravity(Gravity.CENTER);
+        lv.addView(tierTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams bgp = new LinearLayout.LayoutParams(dp(70), dp(78));
         bgp.topMargin = dp(4);
         lv.addView(badge, bgp);
@@ -215,9 +222,9 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
         LinearLayout.LayoutParams ldp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ldp.topMargin = dp(8);
         lc.addView(ld, ldp);
-        lv.addView(lc);
+        lv.addView(lc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         lv.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openLeaders("clubs"); } });
-        top.addView(lv);
+        top.addView(lv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         body.addView(top);
         // شريط المستوى
         LinearLayout pr = new LinearLayout(this);
