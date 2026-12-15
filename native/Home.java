@@ -75,6 +75,9 @@ public class Home extends Stories {
     protected VideoView vSb;          // مشغّل احتياطي يحمّل الفيديو التالي مسبقًا (تمرير فوري)
     protected int vSbPos = -1;
     protected boolean vSbReady = false;
+    protected VideoView vPv;          // مشغّل احتياطي للفيديو السابق
+    protected int vPvPos = -1;
+    protected boolean vPvReady = false;
     protected boolean vMuted = false, vPaused = false;
     protected final android.os.Handler vH = new android.os.Handler();
     protected Runnable vTick;
@@ -322,6 +325,10 @@ public class Home extends Stories {
                     if (!vPaused) vVv.start();
                     vPrefetch();
                     vPreloadStandby();
+                } else if (v == vPv) {
+                    mp.setVolume(0f, 0f);
+                    vPvReady = true;
+                    try { v.seekTo(1); } catch (Exception ignore) {}
                 } else {
                     mp.setVolume(0f, 0f);
                     vSbReady = true;
@@ -332,6 +339,7 @@ public class Home extends Stories {
         v.setOnErrorListener(new android.media.MediaPlayer.OnErrorListener() {
             @Override public boolean onError(android.media.MediaPlayer mp, int w, int e) {
                 if (v == vVv) toast(L("تعذّر تشغيل الفيديو", "Could not play the video"));
+                else if (v == vPv) { vPvReady = false; vPvPos = -1; }
                 else { vSbReady = false; vSbPos = -1; }
                 return true;
             }
@@ -353,29 +361,91 @@ public class Home extends Stories {
         else vSb.setVideoURI(android.net.Uri.parse(u));
     }
 
+    protected void vPreloadPrev() {
+        int t = vPos - 1;
+        if (vDlg == null || vPv == null || t < 0 || vPvPos == t) return;
+        String u = vList.get(t).isNull("video_url") ? "" : vList.get(t).optString("video_url", "");
+        if (u.length() < 5) return;
+        java.io.File f = vCacheFile(u);
+        if (!(f.exists() && f.length() > 0)) return; // السابق عادةً محفوظ بعد مشاهدته
+        vPvPos = t;
+        vPvReady = false;
+        try { vPv.stopPlayback(); } catch (Exception ignore) {}
+        vPv.setTag(null);
+        vPv.setVideoURI(android.net.Uri.fromFile(f));
+    }
+
+    protected void vSetSmall(VideoView v) {
+        v.setLayoutParams(new FrameLayout.LayoutParams(1, 1, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+    }
+
+    protected void vResetView(VideoView v) {
+        try { v.stopPlayback(); } catch (Exception ignore) {}
+        v.setTag(null);
+        vSetSmall(v);
+    }
+
+    protected void vHold(VideoView v) {
+        try { v.pause(); } catch (Exception ignore) {}
+        Object t = v.getTag();
+        if (t instanceof android.media.MediaPlayer) { try { ((android.media.MediaPlayer) t).setVolume(0f, 0f); } catch (Exception ignore) {} }
+    }
+
+    protected void vShowCurrent() {
+        vVv.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+        Object t = vVv.getTag();
+        vMp = t instanceof android.media.MediaPlayer ? (android.media.MediaPlayer) t : null;
+        if (vMp != null) { try { vMp.setVolume(vMuted ? 0f : 1f, vMuted ? 0f : 1f); } catch (Exception ignore) {} }
+        try { vVv.seekTo(0); } catch (Exception ignore) {}
+        try { vVv.start(); } catch (Exception ignore) {}
+    }
+
     protected void vGo(int n) {
-        if (n == vPos + 1 && n == vSbPos && vSbReady && vSb != null) {
+        if (vSb != null && vPv != null && n == vPos + 1 && n == vSbPos && vSbReady) {
+            int oldPos = vPos;
+            boolean oldOk = vMp != null;
             vPos = n;
             vLoadMeta();
-            VideoView old = vVv;
+            VideoView old = vVv, oldPrev = vPv;
             vVv = vSb;
-            vSb = old;
+            vPv = old;
+            vSb = oldPrev;
+            vPvPos = oldOk ? oldPos : -1;
+            vPvReady = oldOk;
+            vHold(old);
+            vSetSmall(old);
+            vResetView(oldPrev);
             vSbPos = -1;
             vSbReady = false;
-            try { old.stopPlayback(); } catch (Exception ignore) {}
-            old.setTag(null);
-            vVv.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
-            old.setLayoutParams(new FrameLayout.LayoutParams(1, 1, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
-            Object t = vVv.getTag();
-            vMp = t instanceof android.media.MediaPlayer ? (android.media.MediaPlayer) t : null;
-            if (vMp != null) { try { vMp.setVolume(vMuted ? 0f : 1f, vMuted ? 0f : 1f); } catch (Exception ignore) {} }
-            try { vVv.start(); } catch (Exception ignore) {}
+            vShowCurrent();
             vPrefetch();
             vPreloadStandby();
             return;
         }
+        if (vSb != null && vPv != null && n == vPos - 1 && n == vPvPos && vPvReady) {
+            int oldPos = vPos;
+            boolean oldOk = vMp != null;
+            vPos = n;
+            vLoadMeta();
+            VideoView old = vVv, oldNext = vSb;
+            vVv = vPv;
+            vSb = old;
+            vPv = oldNext;
+            vSbPos = oldOk ? oldPos : -1;
+            vSbReady = oldOk;
+            vHold(old);
+            vSetSmall(old);
+            vResetView(oldNext);
+            vPvPos = -1;
+            vPvReady = false;
+            vShowCurrent();
+            vPrefetch();
+            vPreloadPrev();
+            return;
+        }
         vPos = n;
         vLoad();
+        vPreloadPrev();
     }
 
     protected void vLoadMeta() {
@@ -424,6 +494,10 @@ public class Home extends Stories {
         FrameLayout fl = new FrameLayout(this);
         fl.setBackgroundColor(Color.BLACK);
         fl.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        vPv = vNewVv();
+        vPvPos = -1;
+        vPvReady = false;
+        fl.addView(vPv, new FrameLayout.LayoutParams(1, 1, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         vSb = vNewVv();
         vSbPos = -1;
         vSbReady = false;
@@ -572,7 +646,7 @@ public class Home extends Stories {
                         vTime.setText("-" + (rem / 60) + ":" + (rem % 60 < 10 ? "0" : "") + (rem % 60));
                     }
                 } catch (Exception ignore) {}
-                try { vPreloadStandby(); } catch (Exception ignore) {}
+                try { vPreloadStandby(); vPreloadPrev(); } catch (Exception ignore) {}
                 if (vDlg != null && vDlg.isShowing()) vH.postDelayed(this, 400);
             }
         };
@@ -582,6 +656,9 @@ public class Home extends Stories {
             @Override public void onDismiss(DialogInterface di) {
                 try { vVv.stopPlayback(); } catch (Exception ignore) {}
                 try { if (vSb != null) vSb.stopPlayback(); } catch (Exception ignore) {}
+                try { if (vPv != null) vPv.stopPlayback(); } catch (Exception ignore) {}
+                vPvPos = -1;
+                vPvReady = false;
                 vSbPos = -1;
                 vSbReady = false;
                 vH.removeCallbacks(vTick);
