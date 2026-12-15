@@ -1368,7 +1368,6 @@ public class Home extends Stories {
         viewedSession.add(pk);
         if (viewedMine.contains(pk)) return;
         viewedMine.add(pk);
-        s[3]++;
         pool.execute(new Runnable() {
             @Override public void run() {
                 try {
