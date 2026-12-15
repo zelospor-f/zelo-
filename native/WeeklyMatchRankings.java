@@ -152,6 +152,7 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
         left.setGravity(Gravity.CENTER_HORIZONTAL);
+        left.setPadding(dp(34), 0, 0, 0);
         TextView curTv = txt(L("نقاطك الحالية", "Your current points"), 0xFFB9C4F0, 14, true);
         curTv.setGravity(Gravity.CENTER);
         left.addView(curTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
