@@ -73,8 +73,10 @@ abstract class Subscriptions extends Support {
         { "3", "الكاملة", "4.99", "41.99", "zelo_t3_m", "zelo_t3_y" }
     };
     protected static final String[][] MATRIX = {
-        { "1", "توثيق الحساب واسم ناديك" }, { "1", "منشور أطول (حتى 1000 حرف)" }, { "1", "المشاركة في صندوق المبدعين" },
+        { "1", "توثيق الحساب واسم ناديك" }, { "1", "منشور أطول (حتى 1000 حرف)" }, { "1", "تعزيز المنشورات" }, { "1", "المشاركة في صندوق المبدعين" },
+        { "1", "حدود يومية أعلى للصور والفيديو" },
         { "2", "نشر الصور والفيديو والرسائل بلا حدود يومية" },
+        { "3", "علامة التوثيق الذهبية" },
         { "3", "أنواع منشورات خاصة (لاعب، مدرب، حكم…)" }
     };
 
@@ -136,6 +138,8 @@ abstract class Subscriptions extends Support {
             head.setGravity(Gravity.CENTER_VERTICAL);
             TextView nm = tv(Color.WHITE, 18, true);
             nm.setText(T(p[1]) + (tier == 3 ? L("  ★ الأفضل قيمة", "  ★ Best value") : ""));
+            nm.setCompoundDrawables(null, null, sealFor(tier, dp(20)), null);
+            nm.setCompoundDrawablePadding(dp(6));
             head.addView(nm, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView pr = tv(GOLD, 20, true);
             pr.setText((bpPrice(p[4]) != null ? bpPrice(p[4]) : "$" + p[2]) + L(" / شهريًا", " / monthly"));

@@ -666,8 +666,8 @@ abstract class Compose extends Profile {
                     cmPost.setAlpha(1f);
                     cmPost.setText(L("نشر", "Post"));
                     if (fe.indexOf("premium_required") >= 0) { openSubscriptions(); return; }
-                    if (fe.indexOf("video_daily_limit") >= 0) toast(L("وصلت إلى حد 5 فيديوهات اليوم.", "You reached the limit of 5 videos today."));
-                    else if (fe.indexOf("image_daily_limit") >= 0) toast(L("وصلت إلى حد 20 صورة اليوم.", "You reached the limit of 20 images today."));
+                    if (fe.indexOf("video_daily_limit") >= 0) toast(L("وصلت إلى الحد اليومي للفيديو. رقِّ باقتك لزيادة الحد.", "You reached today's video limit. Upgrade your plan to raise it."));
+                    else if (fe.indexOf("image_daily_limit") >= 0) toast(L("وصلت إلى الحد اليومي للصور. رقِّ باقتك لزيادة الحد.", "You reached today's photo limit. Upgrade your plan to raise it."));
                     else if (fe.indexOf("tier3_required") >= 0) { toast(L("أنواع المنشور في الباقة الكاملة (4.99$).", "Post types need the Pro plan.")); openSubscriptions(); }
                     else if (fe.indexOf("post_too_long") >= 0) toast(L("المنشور أطول من 1000 حرف.", "Post is over 1000 characters."));
                     else toast(L("فشل النشر: ", "Post failed: ") + fe);

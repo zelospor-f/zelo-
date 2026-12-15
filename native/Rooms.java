@@ -235,7 +235,7 @@ abstract class Rooms extends Stats {
             { "slow_down", L("مهلاً، أرسل ببطء قليلاً", "Slow down a little") },
             { "room_closed", L("هذه الغرفة مغلقة حالياً", "This room is closed right now") },
             { "premium_required", L("الرسائل الصوتية والصور والفيديوهات للمشتركين فقط", "Voice, photos and videos are for subscribers only") },
-            { "room_media_daily_limit", L("وصلت إلى حد 60 رسالة صوت أو صورة أو فيديو اليوم", "You reached today's limit of 60 voice, photo or video messages") },
+            { "room_media_daily_limit", L("وصلت إلى الحد اليومي للرسائل الصوتية والصور والفيديو. رقِّ باقتك لزيادة الحد.", "You reached today's limit of voice, photo and video messages. Upgrade your plan to raise it.") },
             { "bad_voice", L("تعذر إرسال الرسالة الصوتية", "Could not send the voice message") },
             { "bad_media", L("تعذر إرسال الصورة أو الفيديو", "Could not send the photo or video") },
             { "media_big", L("الفيديو كبير جداً (الحد 40 ميغابايت)", "The video is too large (limit 40 MB)") }

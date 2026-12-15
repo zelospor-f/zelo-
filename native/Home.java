@@ -2448,7 +2448,7 @@ public class Home extends Stories {
                                 btn.setText(L("رد", "Reply"));
                                 if (fe != null) {
                                     if (fe.contains("premium_required")) { toast(L("هذه الميزة للمشتركين فقط", "Subscribers only")); openSubscriptions(); }
-                                    else if (fe.contains("video_daily_limit")) toast(L("وصلت إلى حد 10 فيديوهات ردود اليوم.", "You reached today's limit of 10 video replies."));
+                                    else if (fe.contains("video_daily_limit")) toast(L("وصلت إلى الحد اليومي للفيديو. رقِّ باقتك لزيادة الحد.", "You reached today's video limit. Upgrade your plan to raise it."));
                                     else toast(L("تعذّر الإرسال", "Could not send"));
                                     return;
                                 }
