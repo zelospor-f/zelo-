@@ -290,6 +290,8 @@ abstract class Base extends Activity {
         @Override public int getIntrinsicHeight() { return h; }
     }
     protected ClubPill pillFor(String uid2) {
+        if ("eb880283-f32e-4fb5-a84a-e6007b633352".equals(uid2))
+            return new ClubPill(isAr() ? "المطوّر" : "Developer", getResources().getDisplayMetrics().density);
         String id = uid2 == null ? null : badgeMap.get(uid2);
         if (id == null || id.length() == 0) return null;
         String nm = ClubsData.name(id, isAr());
