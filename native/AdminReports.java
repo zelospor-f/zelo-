@@ -124,7 +124,7 @@ abstract class AdminReports extends Boost {
         root.setOrientation(LinearLayout.VERTICAL);
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(14), dp(12), dp(14), dp(12));
+        bar.setPadding(dp(14), statusH() + dp(8), dp(14), dp(12));
         bar.addView(backBtn(new Runnable() { @Override public void run() { d.dismiss(); } }));
         View bsp = new View(this);
         bar.addView(bsp, new LinearLayout.LayoutParams(dp(12), 1));
@@ -516,7 +516,8 @@ abstract class AdminReports extends Boost {
                     final JSONObject j = new JSONObject(rpc("admin_usdt_withdrawal_details", new JSONObject().put("p_id", id).toString()));
                     final StringBuilder sb = new StringBuilder();
                     sb.append("الحساب\n");
-                    sb.append("• التوثيق: ").append(j.optBoolean("verified") ? "موثّق" : "غير موثّق").append("\n");
+                    int tr = j.optInt("tier");
+                    sb.append("• التوثيق (علامة الاشتراك): ").append(tr >= 3 ? "موثّق - علامة ذهبية" : tr >= 1 ? "موثّق - علامة زرقاء" : "غير موثّق").append(tr >= 1 ? " حتى " + admDate(j, "tier_until") : "").append("\n");
                     sb.append("• تاريخ الميلاد: ").append(admDate(j, "dob")).append("\n");
                     sb.append("• تاريخ الدخول: ").append(admDate(j, "joined")).append(" (منذ ").append(j.optInt("age_days")).append(" يوم)\n");
                     sb.append("• آخر مكافأة يومية: ").append(admDate(j, "last_daily_claim")).append("\n");
@@ -594,7 +595,7 @@ abstract class AdminReports extends Boost {
         root.setOrientation(LinearLayout.VERTICAL);
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(14), dp(12), dp(14), dp(8));
+        bar.setPadding(dp(14), statusH() + dp(8), dp(14), dp(8));
         bar.addView(backBtn(new Runnable() { @Override public void run() { d.dismiss(); } }));
         View bsp = new View(this);
         bar.addView(bsp, new LinearLayout.LayoutParams(dp(12), 1));
