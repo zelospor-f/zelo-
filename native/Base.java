@@ -312,6 +312,7 @@ abstract class Base extends Activity {
             sb.append(" \uFFFC");
             sb.setSpan(new android.text.style.ImageSpan(pill, android.text.style.ImageSpan.ALIGN_BOTTOM), b + 1, b + 2, 0);
         }
+        v.setTextDirection(View.TEXT_DIRECTION_RTL);
         v.setText(sb);
     }
     protected CharSequence nameChk(String name, String uid2) {
@@ -332,8 +333,13 @@ abstract class Base extends Activity {
                 StringBuilder ib = new StringBuilder();
                 for (int i = 0; i < a.length(); i++) { if (ib.length() > 0) ib.append(","); ib.append(a.getJSONObject(i).optString("user_id")); }
                 if (ib.length() > 0) {
-                    JSONArray bj = new JSONArray(get("users?select=user_id,badge_club&badge_club=not.is.null&user_id=in.(" + ib + ")"));
-                    for (int i = 0; i < bj.length(); i++) badgeMap.put(bj.getJSONObject(i).optString("user_id"), bj.getJSONObject(i).optString("badge_club", ""));
+                    JSONArray bj = new JSONArray(get("users?select=user_id,badge_club,selected_clubs&user_id=in.(" + ib + ")"));
+                    for (int i = 0; i < bj.length(); i++) {
+                        JSONObject bo = bj.getJSONObject(i);
+                        String cid = bo.isNull("badge_club") ? "" : bo.optString("badge_club", "");
+                        if (cid.length() == 0) { JSONArray sc = bo.optJSONArray("selected_clubs"); if (sc != null && sc.length() > 0) cid = sc.optString(0, ""); }
+                        if (cid.length() > 0) badgeMap.put(bo.optString("user_id"), cid);
+                    }
                 }
             } catch (Exception ignore) {}
             runOnUiThread(new Runnable() { @Override public void run() { refreshUi(); } });
