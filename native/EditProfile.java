@@ -69,7 +69,7 @@ import org.json.JSONObject;
 abstract class EditProfile extends Compose {
     private Dialog epDlg;
     private EditText epNick, epBio;
-    private String epDob = "", epPhoto = "", epBadge = "", epOrigNick = "";
+    private String epDob = "", epPhoto = "", epBadge = "", epOrigNick = ""; private String epOrigDob = "";
     private boolean epDobVis = false;
     private JSONArray epClubs = new JSONArray();
     private LinearLayout epBox;
@@ -88,7 +88,7 @@ abstract class EditProfile extends Compose {
     private void epShow(JSONObject r) {
         String na = epS(r, "nickname_ar"), ne = epS(r, "nickname_en");
         epOrigNick = na.length() > 0 ? na : ne;
-        epDob = epS(r, "dob");
+        epDob = epS(r, "dob"); epOrigDob = epDob;
         epDobVis = r.optBoolean("dob_visible", false);
         epPhoto = epS(r, "photo_url");
         epBadge = epS(r, "badge_club");
@@ -233,8 +233,12 @@ abstract class EditProfile extends Compose {
         TextView dv = tv(Color.WHITE, 17, true);
         dv.setText(epDob.length() > 0 ? epDob : L("اختر التاريخ", "Pick a date"));
         dv.setPadding(0, dp(6), 0, dp(10));
-        dv.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { epPickDate(); } });
+        if (epOrigDob.length() > 0) {
+            dv.setTextColor(0xFFC9D2F5);
+            dv.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { toast(L("لا يمكن تغيير تاريخ الميلاد بعد حفظه", "Birth date cannot be changed once saved")); } });
+        } else dv.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { epPickDate(); } });
         dc.addView(dv);
+        if (epOrigDob.length() > 0) { TextView lk = tv(MUTED, 11, false); lk.setText(L("لا يمكن تغيير تاريخ الميلاد بعد حفظه", "Birth date cannot be changed once saved")); lk.setPadding(0, 0, 0, dp(8)); dc.addView(lk); }
         View line = new View(this);
         line.setBackgroundColor(0x33FFFFFF);
         dc.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
@@ -451,7 +455,7 @@ abstract class EditProfile extends Compose {
     private void epSave(final TextView btn) {
         final String nick = epNick.getText().toString().trim();
         final String bio = epBio.getText().toString().trim();
-        final String dob = epDob, photo = epPhoto;
+        final String dob = epOrigDob.length() > 0 ? epOrigDob : epDob, photo = epPhoto;
         final boolean vis = epDobVis;
         if (nick.length() > 0 && nick.length() < 2) { toast(L("الاسم قصير جدًا", "Name is too short")); return; }
         btn.setEnabled(false);
@@ -483,6 +487,7 @@ abstract class EditProfile extends Compose {
                 } catch (Exception e) {
                     err = String.valueOf(e.getMessage());
                     if (err.contains("23505")) err = L("الاسم مأخوذ", "Name is taken");
+                    else if (err.contains("dob_locked")) err = L("لا يمكن تغيير تاريخ الميلاد بعد حفظه", "Birth date cannot be changed once saved");
                 }
                 final String fe = err;
                 final boolean far = ar;
@@ -491,6 +496,7 @@ abstract class EditProfile extends Compose {
                     btn.setAlpha(1f);
                     if (fe != null) { toast(L("تعذّر الحفظ: ", "Could not save: ") + fe); return; }
                     stPut("nickname_ar", nick.length() > 0 && far ? nick : ""); stPut("nickname_en", nick.length() > 0 && !far ? nick : "");
+                    if (nick.length() > 0) { uname = nick; nicks.put(uid, nick); }
                     stPut("nickname", nick); stPut("bio", bio); stPut("dob", dob); stPut("dobVisible", vis); stPut("dob_visible", vis);
                     stPut("photoUrl", photo); stPut("photo_url", photo);
                     onProfilePhotoChanged(photo);

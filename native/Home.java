@@ -237,11 +237,11 @@ public class Home extends Stories {
                             StringBuilder u2 = new StringBuilder();
                             for (String u : us) { if (u.length() > 0 && !photos.containsKey(u)) { if (u2.length() > 0) u2.append(","); u2.append(u); } }
                             if (u2.length() > 0) {
-                                JSONArray pa = new JSONArray(get("public_profiles?select=user_id,photo_url,username&user_id=in.(" + u2 + ")"));
+                                JSONArray pa = new JSONArray(get("public_profiles?select=user_id,photo_url,username,nickname&user_id=in.(" + u2 + ")"));
                                 for (int q = 0; q < pa.length(); q++) {
                                     JSONObject po = pa.getJSONObject(q);
                                     String ph = po.isNull("photo_url") ? "" : po.optString("photo_url", "");
-                                    { String un9 = po.isNull("username") ? "" : po.optString("username", ""); if (un9.length() > 0) unames.put(po.optString("user_id"), un9); }
+                                    { String un9 = po.isNull("username") ? "" : po.optString("username", ""); if (un9.length() > 0) unames.put(po.optString("user_id"), un9); } { String nk9 = po.isNull("nickname") ? "" : po.optString("nickname", ""); if (nk9.length() > 0) nicks.put(po.optString("user_id"), nk9); }
                     if (isImg(ph)) photos.put(po.optString("user_id"), ph);
                                 }
                             }
@@ -1410,7 +1410,8 @@ public class Home extends Stories {
     // مصدر واحد لسطر الكاتب في كل مكان (الرئيسية، صفحة المنشور، الردود): الاسم + علامة التوثيق + @المستخدم + الوقت
     protected void bindAuthor(TextView nameV, TextView metaV, JSONObject o, boolean withTime) {
         String au = o.optString("user_id", "");
-        setNameSeal(nameV, o.optString("author_name", ""), au);
+        String liveNick = nicks.get(au);
+        setNameSeal(nameV, liveNick != null && liveNick.length() > 0 ? liveNick : o.optString("author_name", ""), au);
         String un = unames.get(au);
         if (withTime) metaV.setText((un != null ? "@" + un + " · " : "") + ago(o.optString("created_at", "")));
         else metaV.setText(un != null ? "@" + un : "");
@@ -1873,12 +1874,13 @@ public class Home extends Stories {
                             rpFetchData(got, nd);
                             if (need.length() > 0) {
                                 try {
-                                    JSONArray pa = new JSONArray(get("public_profiles?select=user_id,photo_url,username&user_id=in.(" + need + ")"));
+                                    JSONArray pa = new JSONArray(get("public_profiles?select=user_id,photo_url,username,nickname&user_id=in.(" + need + ")"));
                                     for (int q = 0; q < pa.length(); q++) {
                                         JSONObject po = pa.getJSONObject(q);
                                         String ph = po.isNull("photo_url") ? "" : po.optString("photo_url", "");
                                         String un9 = po.isNull("username") ? "" : po.optString("username", "");
                                         if (un9.length() > 0) unames.put(po.optString("user_id"), un9);
+                                        { String nk9 = po.isNull("nickname") ? "" : po.optString("nickname", ""); if (nk9.length() > 0) nicks.put(po.optString("user_id"), nk9); }
                                         if (isImg(ph)) photos.put(po.optString("user_id"), ph);
                                     }
                                 } catch (Exception ignore) {}
@@ -2494,11 +2496,11 @@ public class Home extends Stories {
                             StringBuilder us = new StringBuilder();
                             for (String u : users) { if (u.length() > 0) { if (us.length() > 0) us.append(","); us.append(u); } }
                             if (us.length() > 0) {
-                                JSONArray pa = new JSONArray(get("public_profiles?select=user_id,photo_url,username&user_id=in.(" + us + ")"));
+                                JSONArray pa = new JSONArray(get("public_profiles?select=user_id,photo_url,username,nickname&user_id=in.(" + us + ")"));
                                 for (int q = 0; q < pa.length(); q++) {
                                     JSONObject po = pa.getJSONObject(q);
                                     String ph = po.isNull("photo_url") ? "" : po.optString("photo_url", "");
-                                    { String un9 = po.isNull("username") ? "" : po.optString("username", ""); if (un9.length() > 0) unames.put(po.optString("user_id"), un9); }
+                                    { String un9 = po.isNull("username") ? "" : po.optString("username", ""); if (un9.length() > 0) unames.put(po.optString("user_id"), un9); } { String nk9 = po.isNull("nickname") ? "" : po.optString("nickname", ""); if (nk9.length() > 0) nicks.put(po.optString("user_id"), nk9); }
                     if (isImg(ph)) photos.put(po.optString("user_id"), ph);
                                 }
                                 runOnUiThread(new Runnable() {

@@ -204,7 +204,9 @@ abstract class Base extends Activity {
                     o.put("user_id", target); o.put("type", "social"); o.put("actor_id", uid);
                     o.put("title_ar", ta); o.put("title_en", te); o.put("body_ar", ba); o.put("body_en", be);
                     o.put("action", act); o.put("is_read", false);
-                    if (uavatar != null && uavatar.length() > 0) o.put("actor_avatar", uavatar);
+                    // قاعدة البيانات ترفض الإشعار كله إن كانت الصورة من مصدر غير مسموح أو أكبر من 30000، فنرسلها فقط حين تكون مقبولة
+                    if (uavatar != null && uavatar.length() > 0 && uavatar.length() <= 30000
+                            && (uavatar.startsWith("data:image/") || uavatar.startsWith("https://mvbolnxjiqhlphxkuogn.supabase.co/storage/") || uavatar.startsWith("https://media.zelosport.net/i/"))) o.put("actor_avatar", uavatar);
                     send("POST", "notifications", o.toString());
                 } catch (Exception ignore) {}
             }
@@ -284,6 +286,7 @@ abstract class Base extends Activity {
     }
     protected final Map<String, int[]> stats = new HashMap<String, int[]>();
     protected final Map<String, String> unames = new HashMap<String, String>();
+    protected final Map<String, String> nicks = new HashMap<String, String>();
     protected final Map<String, String> photos = new HashMap<String, String>();
     protected final Set<String> liked = new HashSet<String>();
     protected final ExecutorService pool = new java.util.concurrent.ThreadPoolExecutor(4, 4, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, new java.util.concurrent.LinkedBlockingQueue<Runnable>(), new java.util.concurrent.ThreadPoolExecutor.DiscardPolicy());
