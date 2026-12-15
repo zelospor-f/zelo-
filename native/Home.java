@@ -82,7 +82,7 @@ public class Home extends Stories {
     protected ImageView[] vIc = new ImageView[6];
     protected TextView[] vCt = new TextView[6];
     protected int vTrackW = 0;
-    protected final ExecutorService vPf = Executors.newSingleThreadExecutor();
+    protected final ExecutorService vPf = Executors.newFixedThreadPool(2);
     protected volatile int vGen = 0;
 
     // ملف الفيديو المخبّأ مؤقتًا (للتشغيل الفوري عند السحب)
@@ -93,7 +93,7 @@ public class Home extends Stories {
     // يحمّل الفيديوهات القادمة (التالي، ثم الذي بعده، ثم السابق) في الخلفية
     protected void vPrefetch() {
         final List<String> urls = new ArrayList<String>();
-        int[] offs = { 1, 2, -1 };
+        int[] offs = { 1, 2, 3, -1 };
         for (int k = 0; k < offs.length; k++) {
             int q = vPos + offs[k];
             if (q >= 0 && q < vList.size()) {
@@ -149,7 +149,7 @@ public class Home extends Stories {
             if (fs == null) return;
             List<java.io.File> l = new ArrayList<java.io.File>();
             for (java.io.File x : fs) if (x.getName().startsWith("vv_") && x.getName().endsWith(".mp4")) l.add(x);
-            if (l.size() <= 8) return;
+            if (l.size() <= 12) return;
             java.util.Collections.sort(l, new java.util.Comparator<java.io.File>() {
                 @Override public int compare(java.io.File x, java.io.File y) { return Long.compare(x.lastModified(), y.lastModified()); }
             });
@@ -329,6 +329,7 @@ public class Home extends Stories {
         java.io.File vcf = vCacheFile(vuLoad);
         if (vcf.exists() && vcf.length() > 0) { vcf.setLastModified(System.currentTimeMillis()); vVv.setVideoURI(android.net.Uri.fromFile(vcf)); }
         else vVv.setVideoURI(android.net.Uri.parse(vuLoad));
+        if (vcf.exists() && vcf.length() > 0) vPrefetch();
         vH.removeCallbacks(vTick);
         vH.postDelayed(vTick, 400);
         recordView(o, stats.get(String.valueOf(o.optLong("id"))) == null ? new int[] { 0, 0, 0, 0 } : stats.get(String.valueOf(o.optLong("id"))));
@@ -366,8 +367,8 @@ public class Home extends Stories {
                 if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) { y0[0] = e.getY(); return true; }
                 if (e.getAction() == android.view.MotionEvent.ACTION_UP) {
                     float dy = e.getY() - y0[0];
-                    if (dy < -dp(80) && vPos < vList.size() - 1) { vPos++; vLoad(); }
-                    else if (dy > dp(80) && vPos > 0) { vPos--; vLoad(); }
+                    if (dy < -dp(45) && vPos < vList.size() - 1) { vPos++; vLoad(); }
+                    else if (dy > dp(45) && vPos > 0) { vPos--; vLoad(); }
                     else if (Math.abs(dy) < dp(12)) vTogglePause();
                     return true;
                 }
