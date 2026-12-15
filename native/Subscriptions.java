@@ -137,7 +137,7 @@ abstract class Subscriptions extends Support {
             LinearLayout head = new LinearLayout(this);
             head.setGravity(Gravity.CENTER_VERTICAL);
             TextView nm = tv(Color.WHITE, 18, true);
-            nm.setText(T(p[1]) + (tier == 3 ? L("  ★ الأفضل قيمة", "  ★ Best value") : ""));
+            nm.setText(T(p[1]));
             nm.setCompoundDrawables(null, null, sealFor(tier, dp(20)), null);
             nm.setCompoundDrawablePadding(dp(6));
             head.addView(nm, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -145,6 +145,15 @@ abstract class Subscriptions extends Support {
             pr.setText((bpPrice(p[4]) != null ? bpPrice(p[4]) : "$" + p[2]) + L(" / شهريًا", " / monthly"));
             head.addView(pr);
             card.addView(head);
+            if (tier == 3) {
+                TextView bv = tv(GOLD, 11, true);
+                bv.setText(L("الأفضل قيمة", "Best value"));
+                bv.setBackground(rbg(0x26F5C35A, 0, 10));
+                bv.setPadding(dp(10), dp(3), dp(10), dp(3));
+                LinearLayout.LayoutParams bvl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                bvl.setMargins(0, dp(6), 0, dp(4));
+                card.addView(bv, bvl);
+            }
             for (int m = 0; m < MATRIX.length; m++) {
                 boolean on = tier >= Integer.parseInt(MATRIX[m][0]);
                 LinearLayout rw = new LinearLayout(this);
@@ -194,7 +203,9 @@ abstract class Subscriptions extends Support {
             @Override public void on(int t) {
                 box.setTag(Integer.valueOf(t));
                 if (t > 0) {
-                    active.setText(L("✅ اشتراكك فعّال: ", "✅ Your subscription is active: ") + T(PLANS[Math.min(t, 3) - 1][1]));
+                    active.setText(L("اشتراكك فعّال: ", "Your subscription is active: ") + T(PLANS[Math.min(t, 3) - 1][1]));
+                    active.setCompoundDrawables(null, null, sealFor(Math.min(t, 3), dp(18)), null);
+                    active.setCompoundDrawablePadding(dp(8));
                     active.setVisibility(View.VISIBLE);
                 }
                 for (TextView b : btns) {
