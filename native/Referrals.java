@@ -199,19 +199,47 @@ abstract class Referrals extends Notifications {
         d.show();
     }
 
-    // تسجيل الإحالة عند إنشاء حساب المدعو
-    protected void registerReferral() {
-        final String code = refPrefs().getString("code", "");
-        if (code.length() == 0 || token == null) return;
+    // بصمة الجهاز: SHA-256 لمعرّف الجهاز الخاص بالتطبيق (مجهولة ولا تُعكس). لا تعتمد على IP.
+    protected String deviceHash() {
+        try {
+            String id = android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID);
+            if (id == null || id.length() == 0) return "";
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] h = md.digest((id + "|zelo-dev-v1").getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            for (byte x : h) sb.append(String.format("%02x", x));
+            return sb.toString();
+        } catch (Exception e) { return ""; }
+    }
+
+    protected long refTickAt = 0;
+    // يُستدعى بعد تسجيل الدخول وعند العودة للتطبيق: الجهاز ثم تسجيل الإحالة ثم صرف المكافأة
+    protected void referralTick(boolean force) {
+        if (token == null || uid == null) return;
+        long now = System.currentTimeMillis();
+        if (!force && now - refTickAt < 30L * 60 * 1000) return;
+        refTickAt = now;
         pool.execute(new Runnable() { @Override public void run() {
-            try { rpc("register_referral", new JSONObject().put("p_code", code).toString()); refPrefs().edit().remove("code").apply(); } catch (Exception ignore) {}
+            try {
+                String dh = deviceHash();
+                if (dh.length() == 64) rpc("register_device", new JSONObject().put("p_hash", dh).toString());
+            } catch (Exception ignore) {}
+            try {
+                String code = refPrefs().getString("code", "");
+                if (code.length() > 0) {
+                    String r = rpc("register_referral", new JSONObject().put("p_code", code).toString());
+                    if (!r.contains("not_authenticated")) refPrefs().edit().remove("code").apply();
+                }
+            } catch (Exception ignore) {}
+            try { rpc("process_referral_reward", "{}"); } catch (Exception ignore) {}
         } });
     }
-    // صرف المكافأة بعد أول كسب للمدعو
-    protected void claimReferralReward() {
-        if (token == null) return;
-        pool.execute(new Runnable() { @Override public void run() { try { rpc("process_referral_reward", "{}"); } catch (Exception ignore) {} } });
+    @Override protected void onResume() {
+        super.onResume();
+        referralTick(false);
     }
+    protected void registerReferral() { referralTick(true); }
+    protected void claimReferralReward() { referralTick(true); }
     // مزامنة الرصيد من القاعدة وتحديث الشريط العلوي
     protected void syncPointsPool() { updateTopBar(); }
 

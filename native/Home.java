@@ -2968,6 +2968,7 @@ public class Home extends Stories {
         timerH.postDelayed(sessionTick, 40L * 60 * 1000);
         captureReferral(getIntent());
         captureInstallReferrer();
+        timerH.postDelayed(new Runnable() { @Override public void run() { referralTick(true); } }, 5000);
         startNotifBadge();
         timerH.postDelayed(new Runnable() { @Override public void run() { startPush(); } }, 3000);
         timerH.postDelayed(startBanner, 4000);

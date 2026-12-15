@@ -571,6 +571,8 @@ abstract class AdminReports extends Boost {
                     sb.append("• سحوبات سابقة ناجحة: ").append(j.optInt("wd_sent_count")).append(" (").append(j.optString("wd_sent_usdt", "0")).append(" USDT)\n");
                     sb.append("• طلبات مرفوضة: ").append(j.optInt("wd_rejected_count")).append("\n");
                     int same = j.optInt("same_address_users");
+                    int dsh = j.optInt("device_shared");
+                    sb.append("• حسابات أخرى على نفس الجهاز: ").append(dsh).append(dsh > 0 ? "  (تنبيه)" : "").append("\n");
                     sb.append("• حسابات أخرى استخدمت نفس المحفظة: ").append(same).append(same > 0 ? "  (تنبيه)" : "").append("\n");
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
@@ -853,12 +855,14 @@ abstract class AdminReports extends Boost {
     protected View wlInviteRow(JSONObject j) {
         LinearLayout c = wlRowBox();
         boolean ok = "rewarded".equals(j.optString("status"));
+        boolean blk = "blocked_device".equals(j.optString("status"));
         int age = j.optInt("age_days"), last = j.optInt("last_days"), minAge = j.optInt("min_age"), act = j.optInt("active_days");
         long posts = j.optLong("posts"), preds = j.optLong("preds");
         String un = j.isNull("username") ? "" : j.optString("username", "");
         TextView badge = tv(ok ? 0xFF6FE3A6 : 0xFF9AA5CF, 11, true);
-        badge.setText(ok ? "ناجحة" : "لم تكتمل");
-        badge.setBackground(box(ok ? 0x266FE3A6 : 0x14FFFFFF, 0, 10));
+        badge.setText(ok ? "ناجحة" : blk ? "نفس الجهاز" : "لم تكتمل");
+        if (blk) badge.setTextColor(0xFFFF9B9B);
+        badge.setBackground(box(ok ? 0x266FE3A6 : blk ? 0x26FF6B6B : 0x14FFFFFF, 0, 10));
         badge.setPadding(dp(9), dp(2), dp(9), dp(2));
         c.addView(wlHead(j.optString("name", "؟") + (un.length() > 0 ? "  @" + un : ""), "انضم " + admDate(j, "joined") + " · منذ " + age + " يوم", badge));
         TextView a = tv(0xFF9FB0E0, 12, false);
@@ -867,7 +871,8 @@ abstract class AdminReports extends Boost {
         c.addView(a);
         String why = "";
         int wc = 0xFFFFC857;
-        if (posts == 0 && preds == 0) { why = "لا نشاط إطلاقًا، احتمال حساب وهمي"; wc = 0xFFFF9B9B; }
+        if (blk) { why = "مرفوضة: نفس جهاز الداعي أو جهاز عليه حسابات كثيرة"; wc = 0xFFFF9B9B; }
+        else if (posts == 0 && preds == 0) { why = "لا نشاط إطلاقًا، احتمال حساب وهمي"; wc = 0xFFFF9B9B; }
         else if (!ok && age < minAge) why = "عمر الحساب " + age + " أيام من " + minAge;
         else if (!ok && last > act) why = "غير نشط منذ " + last + " يومًا (المطلوب خلال " + act + ")";
         if (why.length() > 0) {
