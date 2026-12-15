@@ -486,7 +486,7 @@ abstract class AdminReports extends Boost {
 
     // ---------------- طلبات سحب USDT ----------------
     protected void admWdAct(final String fn, final JSONObject args, String confirmMsg) {
-        new AlertDialog.Builder(AdminReports.this).setMessage(confirmMsg)
+        AlertDialog cd = new AlertDialog.Builder(AdminReports.this).setMessage(confirmMsg)
             .setPositiveButton("نعم", new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface di, int w) {
                     pool.execute(new Runnable() {
@@ -500,12 +500,32 @@ abstract class AdminReports extends Boost {
                         }
                     });
                 }
-            }).setNegativeButton("إلغاء", null).show();
+            }).setNegativeButton("إلغاء", null).create();
+        cd.show();
+        admStyle(cd);
     }
 
     protected String admDate(JSONObject j, String k) {
         if (j.isNull(k)) return "—";
-        return j.optString(k, "").replace("T", " ").replaceAll("\\..*$", "").replaceAll("\\+.*$", "");
+        String d = j.optString(k, "");
+        if (d.length() >= 10) d = d.substring(0, 10);
+        return "\u200E" + d + "\u200E";
+    }
+
+    // تنسيق نوافذ التنبيه بألوان التطبيق
+    protected void admStyle(AlertDialog d) {
+        try {
+            d.getWindow().setBackgroundDrawable(box(0xFF101748, 0x55F5C35A, 22));
+            int[] bs = { AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL };
+            for (int q = 0; q < 3; q++) { TextView t = d.getButton(bs[q]); if (t != null) t.setTextColor(GOLD); }
+        } catch (Exception ignore) {}
+    }
+
+    protected TextView admDlgTitle(String text) {
+        TextView t = tv(GOLD, 17, true);
+        t.setText(text);
+        t.setPadding(dp(22), dp(18), dp(22), dp(6));
+        return t;
     }
 
     protected void admWdDetails(final long id, final String wuid, final String wtitle) {
@@ -555,16 +575,27 @@ abstract class AdminReports extends Boost {
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
                             TextView tvd = tv(Color.WHITE, 14, false);
-                            tvd.setText(sb.toString());
+                            android.text.SpannableString sp = new android.text.SpannableString(sb.toString());
+                            int pos = 0;
+                            for (String ln : sb.toString().split("\n", -1)) {
+                                if (ln.length() > 0 && !ln.startsWith("•") && !ln.startsWith(" ")) {
+                                    sp.setSpan(new android.text.style.ForegroundColorSpan(GOLD), pos, pos + ln.length(), 0);
+                                    sp.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), pos, pos + ln.length(), 0);
+                                }
+                                pos += ln.length() + 1;
+                            }
+                            tvd.setText(sp);
                             tvd.setPadding(dp(20), dp(14), dp(20), dp(8));
                             tvd.setTextIsSelectable(true);
                             ScrollView sv = new ScrollView(AdminReports.this);
                             sv.addView(tvd);
-                            new AlertDialog.Builder(AdminReports.this).setTitle("تفاصيل صاحب الطلب").setView(sv)
+                            AlertDialog dd = new AlertDialog.Builder(AdminReports.this).setCustomTitle(admDlgTitle("تفاصيل صاحب الطلب")).setView(sv)
                                 .setPositiveButton("إغلاق", null)
                                 .setNeutralButton("كل الداعمين", new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface di, int w) { openWdLists(wuid, wtitle, 0); } })
                                 .setNegativeButton("كل الدعوات", new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface di, int w) { openWdLists(wuid, wtitle, 1); } })
-                                .show();
+                                .create();
+                            dd.show();
+                            admStyle(dd);
                         }
                     });
                 } catch (final Exception e) {
@@ -857,9 +888,11 @@ abstract class AdminReports extends Boost {
     protected void admWdReject(final long id) {
         final EditText et = new EditText(this);
         et.setHint("سبب الرفض (يصل للمستخدم كإشعار)");
+        et.setHintTextColor(MUTED);
+        et.setTextColor(Color.WHITE);
         et.setMinLines(2);
         et.setPadding(dp(20), dp(14), dp(20), dp(14));
-        new AlertDialog.Builder(AdminReports.this).setTitle("رفض الطلب وإرجاع الكورة").setView(et)
+        AlertDialog rd = new AlertDialog.Builder(AdminReports.this).setCustomTitle(admDlgTitle("رفض الطلب وإرجاع الكورة")).setView(et)
             .setPositiveButton("رفض وإرسال السبب", new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface di, int w) {
                     final String why = et.getText().toString().trim();
@@ -875,7 +908,9 @@ abstract class AdminReports extends Boost {
                         }
                     });
                 }
-            }).setNegativeButton("إلغاء", null).show();
+            }).setNegativeButton("إلغاء", null).create();
+        rd.show();
+        admStyle(rd);
     }
 
     protected void admWithdrawCard(LinearLayout card, JSONObject w) {
