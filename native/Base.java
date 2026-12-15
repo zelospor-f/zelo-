@@ -260,12 +260,59 @@ abstract class Base extends Activity {
     // علامة التوثيق: الباقة العليا (3) ذهبية، وبقية الباقات زرقاء
     protected final Map<String, Integer> tierMap = new HashMap<String, Integer>();
     protected int verColor(int tier) { return tier >= 3 ? 0xFFF5C35A : 0xFF1D9BF0; }
+    // شارة النادي النصية (للمشتركين فقط): اسم النادي المفضل كنص ذهبي بحواف، بدون أي شعار
+    protected final Map<String, String> badgeMap = new HashMap<String, String>();
+    protected static class ClubPill extends Drawable {
+        private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG), st = new Paint(Paint.ANTI_ALIAS_FLAG), tx = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final String label; private final int w, h; private final float stroke;
+        ClubPill(String label, float density) {
+            this.label = label;
+            float ts = 11f * density;
+            tx.setTextSize(ts); tx.setColor(0xFFF5C35A); tx.setFakeBoldText(true); tx.setTextAlign(Paint.Align.CENTER);
+            bg.setColor(0x1AF5C35A); bg.setStyle(Paint.Style.FILL);
+            stroke = Math.max(1f, density);
+            st.setColor(0xB3F5C35A); st.setStyle(Paint.Style.STROKE); st.setStrokeWidth(stroke);
+            w = (int) (tx.measureText(label) + 14f * density);
+            h = (int) (ts + 7f * density);
+            setBounds(0, 0, w, h);
+        }
+        @Override public void draw(Canvas cv) {
+            RectF r = new RectF(stroke, stroke, w - stroke, h - stroke);
+            float rad = h / 2f;
+            cv.drawRoundRect(r, rad, rad, bg); cv.drawRoundRect(r, rad, rad, st);
+            Paint.FontMetrics fm = tx.getFontMetrics();
+            cv.drawText(label, w / 2f, h / 2f - (fm.ascent + fm.descent) / 2f, tx);
+        }
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(ColorFilter f) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        @Override public int getIntrinsicWidth() { return w; }
+        @Override public int getIntrinsicHeight() { return h; }
+    }
+    protected ClubPill pillFor(String uid2) {
+        String id = uid2 == null ? null : badgeMap.get(uid2);
+        if (id == null || id.length() == 0) return null;
+        String nm = ClubsData.name(id, isAr());
+        if (nm == null || nm.length() == 0) return null;
+        if (nm.length() > 16) nm = nm.substring(0, 15) + "…";
+        return new ClubPill(nm, getResources().getDisplayMetrics().density);
+    }
     protected void setNameSeal(TextView v, String name, String uid2) {
-        v.setText(name);
         Integer t = uid2 == null ? null : tierMap.get(uid2);
-        if (t == null || t < 1) { v.setCompoundDrawables(null, null, null, null); return; }
-        v.setCompoundDrawables(sealFor(t, dp(18)), null, null, null);
-        v.setCompoundDrawablePadding(dp(5));
+        if (t == null || t < 1) { v.setText(name); v.setCompoundDrawables(null, null, null, null); return; }
+        v.setCompoundDrawables(null, null, null, null);
+        ClubPill pill = pillFor(uid2);
+        String base = name == null ? "" : name;
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(base);
+        int a = sb.length();
+        sb.append(" \uFFFC");
+        sb.setSpan(new android.text.style.ImageSpan(sealFor(t, dp(18)), android.text.style.ImageSpan.ALIGN_BOTTOM), a + 1, a + 2, 0);
+        if (pill != null) {
+            int b = sb.length();
+            sb.append(" \uFFFC");
+            sb.setSpan(new android.text.style.ImageSpan(pill, android.text.style.ImageSpan.ALIGN_BOTTOM), b + 1, b + 2, 0);
+        }
+        v.setText(sb);
     }
     protected CharSequence nameChk(String name, String uid2) {
         Integer t = uid2 == null ? null : tierMap.get(uid2);
@@ -281,6 +328,14 @@ abstract class Base extends Activity {
             if (b.length() == 0) return;
             JSONArray a = new JSONArray(rpc("tier_among", "{\"p_ids\":[" + b + "]}"));
             for (int i = 0; i < a.length(); i++) tierMap.put(a.getJSONObject(i).optString("user_id"), a.getJSONObject(i).optInt("tier", 0));
+            try {
+                StringBuilder ib = new StringBuilder();
+                for (int i = 0; i < a.length(); i++) { if (ib.length() > 0) ib.append(","); ib.append(a.getJSONObject(i).optString("user_id")); }
+                if (ib.length() > 0) {
+                    JSONArray bj = new JSONArray(get("users?select=user_id,badge_club&badge_club=not.is.null&user_id=in.(" + ib + ")"));
+                    for (int i = 0; i < bj.length(); i++) badgeMap.put(bj.getJSONObject(i).optString("user_id"), bj.getJSONObject(i).optString("badge_club", ""));
+                }
+            } catch (Exception ignore) {}
             runOnUiThread(new Runnable() { @Override public void run() { refreshUi(); } });
         } catch (Exception ignore) {}
     }
@@ -327,6 +382,7 @@ abstract class Base extends Activity {
     protected long t0;
 
     protected abstract boolean isRtlLang();
+    protected abstract boolean isAr();
     protected abstract String L(String ar, String en);
     protected abstract String T(String ar);
 

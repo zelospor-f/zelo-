@@ -73,9 +73,9 @@ abstract class Subscriptions extends Support {
         { "3", "الكاملة", "4.99", "41.99", "zelo_t3_m", "zelo_t3_y" }
     };
     protected static final String[][] MATRIX = {
-        { "1", "توثيق الحساب وشعار النادي" }, { "1", "منشور أطول (حتى 1000 حرف)" }, { "1", "المشاركة في صندوق المبدعين" },
+        { "1", "توثيق الحساب وشارة النادي" }, { "1", "منشور أطول (حتى 1000 حرف)" }, { "1", "المشاركة في صندوق المبدعين" },
         { "2", "نشر الصور والفيديو والرسائل بلا حدود يومية" },
-        { "3", "نوع المنشور" }
+        { "3", "أنواع منشورات خاصة (لاعب، مدرب، حكم…)" }
     };
 
     protected interface TierCb { void on(int tier); }
@@ -110,7 +110,7 @@ abstract class Subscriptions extends Support {
         h1.setText(T("الاشتراكات"));
         box.addView(h1);
         TextView sub = tv(MUTED, 13, false);
-        sub.setText(L("شارك ناديك المفضل واحصل على مزايا إضافية.", "Share your favorite club and get extra perks."));
+        sub.setText(L("احصل على مزايا إضافية بالاشتراك.", "Subscribe to get extra perks."));
         sub.setPadding(0, dp(2), 0, dp(8));
         box.addView(sub);
         final TextView active = tv(GOLD, 14, true);

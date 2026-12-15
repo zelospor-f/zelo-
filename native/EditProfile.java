@@ -402,6 +402,7 @@ abstract class EditProfile extends Compose {
                     if (fe != null) { toast(fe); return; }
                     epBadge = id;
                     stPut("badgeClub", id); stPut("badge_club", id);
+                    if (uid != null) { if (id == null || id.length() == 0) badgeMap.remove(uid); else badgeMap.put(uid, id); }
                     epDraw();
                 } });
             }
