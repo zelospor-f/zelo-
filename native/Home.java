@@ -2514,6 +2514,17 @@ public class Home extends Stories {
                 try {
                     if (!metaLoaded && uid != null) {
                         metaLoaded = true;
+                        pool.execute(new Runnable() { // تجهيز أول فيديوهين مسبقًا ليفتح تبويب الفيديو فورًا
+                            @Override public void run() {
+                                try {
+                                    JSONArray wv = new JSONArray(get("posts?select=video_url&video_url=not.is.null&order=created_at.desc&limit=2"));
+                                    for (int q = 0; q < wv.length(); q++) {
+                                        String wu = wv.getJSONObject(q).optString("video_url", "");
+                                        if (wu.length() > 4) vFetch(wu);
+                                    }
+                                } catch (Exception ignore) {}
+                            }
+                        });
                         try {
                             JSONArray x = new JSONArray(get("user_follows?select=following_id&follower_id=eq." + uid + "&limit=1000"));
                             for (int q = 0; q < x.length(); q++) followSet.add(x.getJSONObject(q).optString("following_id"));
