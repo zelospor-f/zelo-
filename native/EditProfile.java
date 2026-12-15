@@ -487,6 +487,7 @@ abstract class EditProfile extends Compose {
                 } catch (Exception e) {
                     err = String.valueOf(e.getMessage());
                     if (err.contains("23505")) err = L("الاسم مأخوذ", "Name is taken");
+                    else if (stCooldownMsg(err) != null) err = stCooldownMsg(err);
                     else if (err.contains("dob_locked")) err = L("لا يمكن تغيير تاريخ الميلاد بعد حفظه", "Birth date cannot be changed once saved");
                 }
                 final String fe = err;

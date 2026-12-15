@@ -518,7 +518,22 @@ abstract class Settings extends ShareCard {
         b.addView(stNoteNew());
         stSetNote("", L("حروف إنجليزية وأرقام و _ فقط، من 3 إلى 20 حرفًا. يُستخدم هذا الاسم لتسجيل الدخول أيضًا.", "English letters, numbers and _ only, 3–20 characters. This name is also used to sign in."));
         final TextView done = stPill(L("تمّ", "Done"), false);
+        final LinearLayout sg = new LinearLayout(this);
+        sg.setPadding(0, dp(10), 0, 0);
+        b.addView(sg);
+        final boolean[] lock = { false };
+        stBg(new Runnable() { @Override public void run() {
+            try {
+                final int dl = new JSONObject(rpc("my_name_cooldowns", "{}")).optInt("username_days");
+                if (dl > 0) runOnUiThread(new Runnable() { @Override public void run() {
+                    lock[0] = true; in.setEnabled(false); stEnable(done, false);
+                    stSetNote("bad", L("لقد غيّرت اسم المستخدم مؤخرًا. يمكنك تغييره مرة أخرى بعد " + dl + " يوم.", "You changed your username recently. You can change it again in " + dl + " days."));
+                } });
+            } catch (Exception ignore) {}
+        } });
         stOnText(in, new Runnable() { @Override public void run() {
+            if (lock[0]) return;
+            sg.removeAllViews();
             final String n = in.getText().toString().trim();
             stEnable(done, false);
             if (n.length() == 0) { stSetIco("", ""); return; }
@@ -533,7 +548,7 @@ abstract class Settings extends ShareCard {
                     runOnUiThread(new Runnable() { @Override public void run() {
                         if (!n.equals(in.getText().toString().trim())) return;
                         if (ft == null) { stSetIco("", "⚠"); stSetNote("bad", L("تعذر فحص الاسم، حاول مرة أخرى", "Could not check the name, try again")); }
-                        else if (ft) { stSetIco("bad", "✖"); stSetNote("bad", L("الاسم مأخوذ", "Name is taken")); }
+                        else if (ft) { stSetIco("bad", "✖"); stSetNote("bad", L("الاسم مأخوذ، جرّب أحد هذه:", "Name is taken, try one of these:")); stLoadSuggest(n, sg, in); }
                         else { stSetIco("ok", "✔"); stSetNote("ok", L("الاسم متاح", "Name is available")); stEnable(done, true); }
                     } });
                 } });
@@ -548,7 +563,7 @@ abstract class Settings extends ShareCard {
                 try {
                     if (!n.equalsIgnoreCase(cur)) { Boolean t = stTaken("is_username_available", "p_username", n); if (t == null || t) { err = t == null ? L("تعذر فحص الاسم", "Could not check the name") : L("الاسم مأخوذ", "Name is taken"); } }
                     if (err == null) send("PATCH", "users?user_id=eq." + uid, new JSONObject().put("username", n).toString());
-                } catch (Exception e) { err = String.valueOf(e.getMessage()); if (err.contains("23505")) { err = L("الاسم مأخوذ", "Name is taken"); } }
+                } catch (Exception e) { err = String.valueOf(e.getMessage()); if (err.contains("23505")) { err = L("الاسم مأخوذ", "Name is taken"); } String cm = stCooldownMsg(err); if (cm != null) err = cm; }
                 final String fe = err;
                 runOnUiThread(new Runnable() { @Override public void run() {
                     if (fe != null) { stEnable(done, true); stSetNote("bad", fe); return; }
@@ -560,6 +575,47 @@ abstract class Settings extends ShareCard {
         } });
         stShow(stPage(L("اسم المستخدم", "Username"), cur.length() > 0 ? "@" + cur : "", stBackMain, true, b, stFoot(done)));
     }
+    // رسالة الانتظار القادمة من السيرفر (username_cooldown:N / nickname_cooldown:N)
+    protected String stCooldownMsg(String err) {
+        if (err == null) return null;
+        String[] keys = { "username_cooldown", "nickname_cooldown" };
+        for (String k : keys) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile(k + ":(\\d+)").matcher(err);
+            if (m.find()) {
+                String d = m.group(1);
+                return k.startsWith("user")
+                    ? L("يمكنك تغيير اسم المستخدم بعد " + d + " يوم", "You can change your username in " + d + " days")
+                    : L("يمكنك تغيير الاسم المستعار بعد " + d + " يوم", "You can change your nickname in " + d + " days");
+            }
+        }
+        return null;
+    }
+
+    // اقتراحات أسماء مستخدم متاحة عندما يكون الاسم مأخوذًا
+    protected void stLoadSuggest(final String base, final LinearLayout sg, final EditText in) {
+        stBg(new Runnable() { @Override public void run() {
+            try {
+                final JSONArray a = new JSONArray(rpc("suggest_usernames", new JSONObject().put("p_base", base).toString()));
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    if (!base.equals(in.getText().toString().trim())) return;
+                    sg.removeAllViews();
+                    for (int i = 0; i < a.length(); i++) {
+                        final String nm = a.optString(i, "");
+                        if (nm.length() == 0) continue;
+                        TextView c = txt(nm, GOLD, 14, true);
+                        c.setTextDirection(View.TEXT_DIRECTION_LTR);
+                        c.setBackground(rbg(0x00000000, 0x99F5C35A, 18));
+                        c.setPadding(dp(14), dp(8), dp(14), dp(8));
+                        c.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { in.setText(nm); in.setSelection(nm.length()); } });
+                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                        lp.setMargins(dp(4), 0, dp(4), 0);
+                        sg.addView(c, lp);
+                    }
+                } });
+            } catch (Exception ignore) {}
+        } });
+    }
+
     protected void stPut(String k, Object v) { try { JSONObject o = pjson.length() > 0 ? new JSONObject(pjson) : new JSONObject(); o.put(k, v); pjson = o.toString(); } catch (Exception ignore) {} }
     // true = مأخوذ، false = متاح، null = تعذر الفحص
     protected Boolean stTaken(String fn, String arg, String val) {
@@ -577,7 +633,18 @@ abstract class Settings extends ShareCard {
         b.addView(stBox(L("جديد", "New"), in, false, stIcoNew()));
         b.addView(stNoteNew());
         final TextView done = stPill(L("تمّ", "Done"), false);
+        final boolean[] lock = { false };
+        stBg(new Runnable() { @Override public void run() {
+            try {
+                final int dl = new JSONObject(rpc("my_name_cooldowns", "{}")).optInt("nickname_days");
+                if (dl > 0) runOnUiThread(new Runnable() { @Override public void run() {
+                    lock[0] = true; in.setEnabled(false); stEnable(done, false);
+                    stSetNote("bad", L("يمكنك تغيير الاسم المستعار مرة كل 7 أيام. المتبقي: " + dl + " يوم.", "You can change your nickname once every 7 days. Remaining: " + dl + " days."));
+                } });
+            } catch (Exception ignore) {}
+        } });
         stOnText(in, new Runnable() { @Override public void run() {
+            if (lock[0]) return;
             final String n = in.getText().toString().trim();
             stEnable(done, false);
             if (n.length() < 2) { stSetIco("", ""); stSetNote("", ""); return; }
@@ -606,7 +673,7 @@ abstract class Settings extends ShareCard {
                     Boolean t = stTaken("is_nickname_available", "p_nick", n);
                     if (t == null || t) err = t == null ? L("تعذر فحص الاسم", "Could not check the name") : L("الاسم مأخوذ", "Name is taken");
                     else upsertUser(new JSONObject().put("user_id", uid).put("nickname_ar", ar ? n : JSONObject.NULL).put("nickname_en", ar ? JSONObject.NULL : n));
-                } catch (Exception e) { err = String.valueOf(e.getMessage()); if (err.contains("23505")) err = L("الاسم مأخوذ", "Name is taken"); }
+                } catch (Exception e) { err = String.valueOf(e.getMessage()); if (err.contains("23505")) err = L("الاسم مأخوذ", "Name is taken"); String cm = stCooldownMsg(err); if (cm != null) err = cm; }
                 final String fe = err;
                 runOnUiThread(new Runnable() { @Override public void run() {
                     if (fe != null) { stEnable(done, true); stSetNote("bad", fe); return; }

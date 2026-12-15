@@ -78,6 +78,16 @@ abstract class Referrals extends Notifications {
         String s = String.valueOf(c == null ? "" : c).replaceFirst("(?i)^ref_", "").replaceAll("[^a-zA-Z0-9_]", "");
         return s.length() > 20 ? s.substring(0, 20) : s;
     }
+    // كود الدعوة = اسم المستخدم (username) وليس الاسم المستعار، لأن السيرفر يطابق الكود مع username
+    protected String refName() {
+        try {
+            if (pjson != null && pjson.length() > 0) {
+                String u = cleanCode(new JSONObject(pjson).optString("username", ""));
+                if (u.length() > 0) return u;
+            }
+        } catch (Exception ignore) {}
+        return cleanCode(uname);
+    }
     protected SharedPreferences refPrefs() { return getSharedPreferences("zn_ref", MODE_PRIVATE); }
     protected boolean saveRefCode(String c) {
         c = cleanCode(c);
@@ -118,7 +128,7 @@ abstract class Referrals extends Notifications {
 
     // رابط الدعوة (كود الإحالة = اسم المستخدم)
     protected String referralLink() {
-        String u = cleanCode(uname);
+        String u = refName();
         if (u.length() == 0) return "";
         try {
             if (REF_PUBLISHED) return "https://play.google.com/store/apps/details?id=" + REF_PACKAGE + "&referrer=" + java.net.URLEncoder.encode("ref_" + u, "UTF-8");
@@ -127,7 +137,7 @@ abstract class Referrals extends Notifications {
     }
     protected String postLink(String id) {
         String pid = String.valueOf(id == null ? "" : id).replaceAll("[^a-zA-Z0-9_-]", "");
-        String u = cleanCode(uname);
+        String u = refName();
         try {
             if (REF_PUBLISHED) return "https://play.google.com/store/apps/details?id=" + REF_PACKAGE + "&referrer=" + java.net.URLEncoder.encode((u.length() > 0 ? "ref_" + u : "") + (pid.length() > 0 ? (u.length() > 0 ? "&" : "") + "post_" + pid : ""), "UTF-8");
             String q = "";
@@ -138,7 +148,7 @@ abstract class Referrals extends Notifications {
     }
     protected String roomLink(String code) {
         String c = String.valueOf(code == null ? "" : code).replaceAll("[^a-zA-Z0-9_-]", "");
-        String u = cleanCode(uname);
+        String u = refName();
         try {
             String r = (u.length() > 0 ? "ref_" + u : "") + (c.length() > 0 ? (u.length() > 0 ? "&" : "") + "room_" + c : "");
             if (REF_PUBLISHED) return "https://play.google.com/store/apps/details?id=" + REF_PACKAGE + (r.length() > 0 ? "&referrer=" + java.net.URLEncoder.encode(r, "UTF-8") : "");
