@@ -321,6 +321,7 @@ public class Home extends Stories {
                     mp.setVolume(vMuted ? 0f : 1f, vMuted ? 0f : 1f);
                     if (!vPaused) vVv.start();
                     vPrefetch();
+                    vPreloadStandby();
                 } else {
                     mp.setVolume(0f, 0f);
                     vSbReady = true;
@@ -344,12 +345,12 @@ public class Home extends Stories {
         String u = vList.get(t).isNull("video_url") ? "" : vList.get(t).optString("video_url", "");
         if (u.length() < 5) return;
         java.io.File f = vCacheFile(u);
-        if (!(f.exists() && f.length() > 0)) return;
         vSbPos = t;
         vSbReady = false;
         try { vSb.stopPlayback(); } catch (Exception ignore) {}
         vSb.setTag(null);
-        vSb.setVideoURI(android.net.Uri.fromFile(f));
+        if (f.exists() && f.length() > 0) vSb.setVideoURI(android.net.Uri.fromFile(f));
+        else vSb.setVideoURI(android.net.Uri.parse(u));
     }
 
     protected void vGo(int n) {
@@ -370,6 +371,7 @@ public class Home extends Stories {
             if (vMp != null) { try { vMp.setVolume(vMuted ? 0f : 1f, vMuted ? 0f : 1f); } catch (Exception ignore) {} }
             try { vVv.start(); } catch (Exception ignore) {}
             vPrefetch();
+            vPreloadStandby();
             return;
         }
         vPos = n;
@@ -380,6 +382,8 @@ public class Home extends Stories {
         if (vPos < 0 || vPos >= vList.size()) return;
         JSONObject o = vList.get(vPos);
         String nm = o.optString("author_name", "");
+        String liveNm = nicks.get(o.optString("user_id", ""));
+        if (liveNm != null && liveNm.length() > 0) nm = liveNm;
         setNameSeal(vName, nm, o.optString("user_id", ""));
         String vun = unames.get(o.optString("user_id", ""));
         vUser.setText(vun != null && vun.length() > 0 ? "@" + vun : "");
