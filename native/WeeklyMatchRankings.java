@@ -157,14 +157,15 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
         LinearLayout.LayoutParams sbp = new LinearLayout.LayoutParams(dp(40), dp(40));
         sbp.topMargin = dp(6);
         left.addView(smallBall, sbp);
-        left.addView(txt(L("كورة", "Kora"), GOLD, 17, true));
         TextView numTv = txt(wmNum(balance), GOLD, wmNum(balance).length() > 6 ? 34 : 48, true);
         numTv.setGravity(Gravity.CENTER);
         numTv.setTextDirection(View.TEXT_DIRECTION_LTR);
         left.addView(numTv);
+        left.addView(txt(L("كورة", "Kora"), GOLD, 17, true));
         top.addView(left, lpw(1f));
         LinearLayout lv = new LinearLayout(this);
-        lv.setGravity(Gravity.CENTER_VERTICAL);
+        lv.setOrientation(LinearLayout.VERTICAL);
+        lv.setGravity(Gravity.CENTER_HORIZONTAL);
         final int[][] tc = { { 0xFFF0B27A, 0xFFCD7F32, 0xFF8A4F1A }, { 0xFFE8ECF4, 0xFFB4BCCB, 0xFF6E7787 }, { 0xFFFFE7AD, 0xFFF5C35A, 0xFFB9842A }, { 0xFFE0F4FF, 0xFF8FD3F0, 0xFF3C8DB0 }, { 0xFFC9F7FF, 0xFF3CE0FF, 0xFF1479B8 } };
         final int[] tcol = level >= 10 ? tc[4] : level >= 7 ? tc[3] : level >= 5 ? tc[2] : level >= 3 ? tc[1] : tc[0];
         final String lvTxt = String.valueOf(level);
@@ -196,12 +197,13 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
                 cv.drawText(lvTxt, w / 2, h * .74f, bp);
             }
         };
-        lv.addView(badge, new LinearLayout.LayoutParams(dp(70), dp(78)));
+        lv.addView(txt(tier, tcol[1], 16, true));
+        LinearLayout.LayoutParams bgp = new LinearLayout.LayoutParams(dp(70), dp(78));
+        bgp.topMargin = dp(4);
+        lv.addView(badge, bgp);
         LinearLayout lc = new LinearLayout(this);
         lc.setOrientation(LinearLayout.VERTICAL);
         lc.setGravity(Gravity.CENTER_HORIZONTAL);
-        lc.setPadding(dp(8), 0, 0, 0);
-        lc.addView(txt(tier, tcol[1], 16, true));
         TextView ld = txt(L("المتصدّرون", "Leaders") + " " + (isRtlLang() ? "‹" : "›"), 0xFF2A1D00, 13, true);
         ld.setGravity(Gravity.CENTER);
         ld.setPadding(dp(14), dp(7), dp(14), dp(7));
