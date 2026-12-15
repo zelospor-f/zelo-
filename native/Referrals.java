@@ -222,7 +222,7 @@ abstract class Referrals extends Notifications {
         pool.execute(new Runnable() { @Override public void run() {
             try {
                 String dh = deviceHash();
-                if (dh.length() == 64) rpc("register_device", new JSONObject().put("p_hash", dh).toString());
+                if (dh.length() == 64) rpc("register_user_device", new JSONObject().put("p_hash", dh).toString());
             } catch (Exception ignore) {}
             try {
                 String code = refPrefs().getString("code", "");
