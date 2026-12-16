@@ -437,17 +437,94 @@ abstract class Stats extends Settings {
 
         // الدعوات
         long rt = d.optLong("ref_total");
-        long goalN = rt < 3 ? 3 : rt < 10 ? 10 : rt < 50 ? 50 : 100;
+        long goalN = rt < 3 ? 3 : rt < 10 ? 10 : rt < 50 ? 50 : rt < 100 ? 100 : rt < 1000 ? 1000 : 10000;
         LinearLayout rc = sxCard();
         rc.addView(sxHead("🔗", L("الدعوات", "Invites"), "\u200E" + rt + " / " + goalN + "\u200E", Color.WHITE));
-        rc.addView(sxBar((double) rt / goalN));
-        rc.addView(txt(L("باقي ", "") + (goalN - rt) + L(" دعوة للمرحلة التالية", " more for the next milestone"), MUTED, 13, false));
-        long[] ms = { 3, 10, 50, 100 };
-        String[] mn = { L("المشجع", "Fan"), L("المؤثر", "Influencer"), L("السفير", "Ambassador"), L("الأسطورة", "Legend") };
-        int[] medalCol = { 0xFFCD7F32, 0xFFC0C8D8, GOLD, 0xFFA678FF };
-        int[] medalIc = { 25, 25, 25, 45 };
+        final long[] ms = { 3, 10, 50, 100, 1000, 10000 };
+        final long cntF = rt;
+        // شريط مرتبط بالمستويات: علامة متحركة بين نقاط المستويات وفوقها فقاعة ذهبية بالعدد
+        View markerBar = new View(this) {
+            final Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onMeasure(int wSpec, int hSpec) {
+                setMeasuredDimension(MeasureSpec.getSize(wSpec), dp(66));
+            }
+            @Override protected void onDraw(Canvas c) {
+                int W = getWidth();
+                boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                float seg = W / (float) ms.length;
+                float cy = dp(54);
+                float x;
+                if (cntF <= ms[0]) {
+                    x = seg * 0.5f * (cntF / (float) ms[0]);
+                } else if (cntF >= ms[ms.length - 1]) {
+                    x = seg * (ms.length - 0.5f);
+                } else {
+                    x = seg * 0.5f;
+                    for (int i = 0; i < ms.length - 1; i++) {
+                        if (cntF <= ms[i + 1]) { x = seg * (0.5f + i) + seg * ((cntF - ms[i]) / (float) (ms[i + 1] - ms[i])); break; }
+                    }
+                }
+                float px = rtl ? W - x : x;
+                float pad = dp(9);
+                float pk = Math.max(pad, Math.min(W - pad, px));
+                // المسار
+                pt.setStyle(Paint.Style.FILL);
+                pt.setColor(0x26FFFFFF);
+                c.drawRoundRect(new RectF(0, cy - dp(4), W, cy + dp(4)), dp(4), dp(4), pt);
+                // الجزء المملوء من جهة البداية
+                pt.setColor(GOLD);
+                if (rtl) c.drawRoundRect(new RectF(pk, cy - dp(4), W, cy + dp(4)), dp(4), dp(4), pt);
+                else c.drawRoundRect(new RectF(0, cy - dp(4), pk, cy + dp(4)), dp(4), dp(4), pt);
+                // نقاط المستويات
+                for (int i = 0; i < ms.length; i++) {
+                    float tx = seg * (i + 0.5f);
+                    if (rtl) tx = W - tx;
+                    boolean on = cntF >= ms[i];
+                    pt.setStyle(Paint.Style.FILL);
+                    pt.setColor(on ? GOLD : 0xFF101A4A);
+                    c.drawCircle(tx, cy, dp(7), pt);
+                    if (!on) {
+                        pt.setStyle(Paint.Style.STROKE);
+                        pt.setStrokeWidth(dp(2));
+                        pt.setColor(0xFF5A6090);
+                        c.drawCircle(tx, cy, dp(6), pt);
+                    }
+                }
+                // العلامة
+                pt.setStyle(Paint.Style.FILL);
+                pt.setColor(Color.WHITE);
+                c.drawCircle(pk, cy, dp(8), pt);
+                pt.setStyle(Paint.Style.STROKE);
+                pt.setStrokeWidth(dp(3));
+                pt.setColor(GOLD);
+                c.drawCircle(pk, cy, dp(6), pt);
+                // الفقاعة الذهبية بالعدد
+                String s = String.valueOf(cntF);
+                pt.setStyle(Paint.Style.FILL);
+                pt.setTypeface(Typeface.DEFAULT_BOLD);
+                pt.setTextSize(dp(15));
+                pt.setTextAlign(Paint.Align.CENTER);
+                float bw = pt.measureText(s) + dp(22);
+                float bh = dp(28);
+                float bl = Math.max(0, Math.min(W - bw, pk - bw / 2));
+                pt.setColor(GOLD);
+                c.drawRoundRect(new RectF(bl, 0, bl + bw, bh), dp(8), dp(8), pt);
+                Path tri = new Path();
+                tri.moveTo(pk - dp(6), bh - 1);
+                tri.lineTo(pk + dp(6), bh - 1);
+                tri.lineTo(pk, bh + dp(7));
+                tri.close();
+                c.drawPath(tri, pt);
+                pt.setColor(0xFF0A1033);
+                c.drawText(s, bl + bw / 2, bh / 2 + dp(5), pt);
+            }
+        };
+        rc.addView(markerBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(66)));
+        String[] mn = { L("المشجع", "Fan"), L("المؤثر", "Influencer"), L("السفير", "Ambassador"), L("الأسطورة", "Legend"), L("النجم", "Star"), L("الإمبراطور", "Emperor") };
+        int[] medalCol = { 0xFFCD7F32, 0xFFC0C8D8, GOLD, 0xFFA678FF, 0xFF4DD0E1, GOLD };
+        int[] medalIc = { 25, 25, 25, 45, 51, 41 };
         LinearLayout tr = new LinearLayout(this);
-        tr.setPadding(0, dp(14), 0, 0);
+        tr.setPadding(0, dp(8), 0, 0);
         for (int i = 0; i < ms.length; i++) {
             boolean done = rt >= ms[i];
             LinearLayout cell = new LinearLayout(this);
@@ -459,7 +536,7 @@ abstract class Stats extends Settings {
             mi.setImageDrawable(new Ic(medalIc[i], done ? medalCol[i] : 0x88FFFFFF, false, dp(26)));
             medal.addView(mi, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
             cell.addView(medal, new LinearLayout.LayoutParams(dp(52), dp(52)));
-            TextView nmv = txt(mn[i], done ? SX_GREEN : Color.WHITE, 12, true);
+            TextView nmv = txt(mn[i], done ? SX_GREEN : Color.WHITE, 11, true);
             nmv.setGravity(Gravity.CENTER);
             nmv.setPadding(0, dp(4), 0, 0);
             cell.addView(nmv);
