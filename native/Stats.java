@@ -519,7 +519,9 @@ abstract class Stats extends Settings {
                 c.drawText(s, bl + bw / 2, bh / 2 + dp(5), pt);
             }
         };
-        rc.addView(markerBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(66)));
+        LinearLayout.LayoutParams mbl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(66));
+        mbl.topMargin = dp(14);
+        rc.addView(markerBar, mbl);
         String[] mn = { L("المشجع", "Fan"), L("المؤثر", "Influencer"), L("السفير", "Ambassador"), L("الأسطورة", "Legend"), L("النجم", "Star"), L("الإمبراطور", "Emperor") };
         int[] medalCol = { 0xFFCD7F32, 0xFFC0C8D8, GOLD, 0xFFA678FF, 0xFF4DD0E1, GOLD };
         int[] medalIc = { 25, 25, 25, 45, 51, 41 };
@@ -533,9 +535,9 @@ abstract class Stats extends Settings {
             FrameLayout medal = new FrameLayout(this);
             medal.setBackground(rbg(done ? (medalCol[i] & 0x00FFFFFF) | 0x33000000 : 0x14FFFFFF, done ? (medalCol[i] & 0x00FFFFFF) | 0xCC000000 : 0x40FFFFFF, 28));
             ImageView mi = new ImageView(this);
-            mi.setImageDrawable(new Ic(medalIc[i], done ? medalCol[i] : 0x88FFFFFF, false, dp(26)));
-            medal.addView(mi, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
-            cell.addView(medal, new LinearLayout.LayoutParams(dp(52), dp(52)));
+            mi.setImageDrawable(new Ic(medalIc[i], done ? medalCol[i] : 0x88FFFFFF, false, dp(20)));
+            medal.addView(mi, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+            cell.addView(medal, new LinearLayout.LayoutParams(dp(40), dp(40)));
             TextView nmv = txt(mn[i], done ? SX_GREEN : Color.WHITE, 11, true);
             nmv.setGravity(Gravity.CENTER);
             nmv.setPadding(0, dp(4), 0, 0);
