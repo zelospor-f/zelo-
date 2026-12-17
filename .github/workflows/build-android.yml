@@ -255,7 +255,7 @@ jobs:
 
                   <meta-data
                       android:name="com.google.android.gms.ads.APPLICATION_ID"
-                      android:value="ca-app-pub-4978898922755717~2952069451" />
+                      android:value="ca-app-pub-3859007520727433~5376524022" />
 
                   <activity
                       android:name=".Home"
