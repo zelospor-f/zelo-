@@ -67,6 +67,8 @@ import org.json.JSONObject;
 
 abstract class Auth extends Badges {
     protected abstract void showLoginScreen(Runnable done);
+    protected abstract String getCurrentLang();
+    protected abstract void ensureLangLoaded();
     // ===== من auth.js: تسجيل الدخول (كلمة سر + بريد/اسم مستخدم + رمز تحقق + Google) =====
     // الشاشات: login | email (تسجيل جديد) | forgot | code | newpass | setup
     protected static final String LOGO_URL = "https://raw.githubusercontent.com/zelospor-f/zelo-/main/zelo-coin.png";
