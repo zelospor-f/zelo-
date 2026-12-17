@@ -429,6 +429,7 @@ abstract class Auth extends Badges {
         hero.setClipChildren(false);
         root.setClipChildren(false);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sp.gravity = Gravity.CENTER_HORIZONTAL;
         hero.addView(aLogoStage(150), sp);
         TextView ttl = tv(Color.WHITE, 30, true);
         android.text.SpannableString ss = new android.text.SpannableString("ZELO Sport");
@@ -436,12 +437,16 @@ abstract class Auth extends Badges {
         ttl.setText(ss);
         ttl.setPadding(0, dp(14), 0, 0);
         ttl.setTextDirection(View.TEXT_DIRECTION_LTR);
-        hero.addView(ttl);
+        ttl.setSingleLine(true);
+        ttl.setGravity(Gravity.CENTER);
+        hero.addView(ttl, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView tag = tv(GOLD, 15, true);
         tag.setText(L("مجتمع عشاق كرة القدم", "The football fans community"));
         tag.setPadding(0, dp(4), 0, 0);
-        hero.addView(tag);
-        FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        tag.setSingleLine(true);
+        tag.setGravity(Gravity.CENTER);
+        hero.addView(tag, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
         hp.topMargin = top;
         // محتوى الترحيب (مخفي حتى ينتقل الشعار للأعلى)
         final ScrollView sc = new ScrollView(this);
