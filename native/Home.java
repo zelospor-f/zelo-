@@ -515,13 +515,22 @@ public class Home extends Stories {
                     float dy = e.getY() - y0[0];
                     if (dy < -dp(45) && vPos < vList.size() - 1) { vGo(vPos + 1); }
                     else if (dy > dp(45) && vPos > 0) { vGo(vPos - 1); }
-                    else if (Math.abs(dy) < dp(12)) vTogglePause();
+                    else if (Math.abs(dy) < dp(12)) {
+                        long nowT = System.currentTimeMillis();
+                        if (nowT - vLastTap < 320) { vLastTap = 0; vH.removeCallbacks(vTapPause); vDoubleLike(); }
+                        else { vLastTap = nowT; vH.postDelayed(vTapPause, 320); }
+                    }
                     return true;
                 }
                 return true;
             }
         });
         fl.addView(touch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        vBurst = new ImageView(this);
+        vBurst.setScaleType(ImageView.ScaleType.CENTER);
+        vBurst.setImageDrawable(new Ic(2, 0xFF14F195, true, dp(90)));
+        vBurst.setVisibility(View.GONE);
+        fl.addView(vBurst, new FrameLayout.LayoutParams(dp(120), dp(120), Gravity.CENTER));
 
         // الأعلى: رجوع + قائمة
         TextView back = backBtn(new Runnable() { @Override public void run() { d.dismiss(); } });
@@ -671,6 +680,30 @@ public class Home extends Stories {
         });
         d.show();
         vLoad();
+    }
+
+    protected long vLastTap = 0;
+    protected ImageView vBurst;
+    protected final Runnable vTapPause = new Runnable() { @Override public void run() { vTogglePause(); } };
+
+    // نقر مزدوج على الفيديو = إعجاب (لا يلغي الإعجاب الموجود)
+    protected void vDoubleLike() {
+        if (vPos < 0 || vPos >= vList.size()) return;
+        JSONObject o = vList.get(vPos);
+        if (!liked.contains(String.valueOf(o.optLong("id")))) toggleLike(o);
+        if (vBurst == null) return;
+        vBurst.animate().cancel();
+        vBurst.setVisibility(View.VISIBLE);
+        vBurst.setAlpha(1f);
+        vBurst.setScaleX(0.4f);
+        vBurst.setScaleY(0.4f);
+        vBurst.animate().scaleX(1.2f).scaleY(1.2f).setDuration(260).withEndAction(new Runnable() {
+            @Override public void run() {
+                vBurst.animate().alpha(0f).setDuration(320).withEndAction(new Runnable() {
+                    @Override public void run() { vBurst.setVisibility(View.GONE); }
+                }).start();
+            }
+        }).start();
     }
 
     protected void vTogglePause() {
