@@ -86,6 +86,9 @@ abstract class Auth extends Badges {
     protected TextView aMsg, aNext, aResendV, aUMsg, aPMsg, aDMsg;
     protected android.widget.Spinner spD, spM, spY;
     protected TextView dobField;
+    protected static final String KING_URL = "https://raw.githubusercontent.com/zelospor-f/zelo-/main/king-logo.jpg";
+    protected final java.util.List<android.animation.Animator> aAnim = new java.util.ArrayList<android.animation.Animator>();
+    protected Runnable aIntroTick;
 
     // ---------- الجلسة المحفوظة ----------
     protected void saveSession(String access, String refresh, String id, String mail) {
@@ -162,7 +165,7 @@ abstract class Auth extends Badges {
     // ---------- الواجهة ----------
     protected void showAuth(Runnable done) {
         aDone = done;
-        aStep = "login"; aFlow = "signup";
+        aStep = getSharedPreferences("zn_auth", MODE_PRIVATE).getString("last_id", "").length() > 0 ? "login" : "splash"; aFlow = "signup";
         if (authDlg == null) {
             authDlg = sheetDialog(true);
             authDlg.setCancelable(false);
@@ -177,6 +180,7 @@ abstract class Auth extends Badges {
     protected void closeAuth() {
         try { if (authDlg != null) authDlg.dismiss(); } catch (Exception ignore) {}
         authDlg = null;
+        aStopIntro();
         if (aResendTick != null) aH.removeCallbacks(aResendTick);
     }
 
@@ -247,8 +251,281 @@ abstract class Auth extends Badges {
         };
     }
 
+    // ---------- شاشتا البداية والترحيب (حركة) ----------
+    protected void aStopIntro() {
+        for (android.animation.Animator a : aAnim) { try { a.cancel(); } catch (Exception ignore) {} }
+        aAnim.clear();
+        if (aIntroTick != null) aH.removeCallbacks(aIntroTick);
+        aIntroTick = null;
+    }
+
+    protected void aUp(View v, long delay) {
+        v.setAlpha(0f);
+        v.setTranslationY(dp(28));
+        v.animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(550).start();
+    }
+
+    protected GradientDrawable aGlass(int stroke, int radiusDp) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0x38FFFFFF, 0x14FFFFFF });
+        g.setCornerRadius(dp(radiusDp));
+        g.setStroke(dp(2), stroke);
+        return g;
+    }
+
+    // أيقونات خطية بدل الإيموجي
+    protected static class AIcon extends View {
+        final int kind;
+        final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        AIcon(Context c, int kind, int color) {
+            super(c);
+            this.kind = kind;
+            p.setStyle(android.graphics.Paint.Style.STROKE);
+            p.setColor(color);
+            p.setStrokeWidth(2f);
+            p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+        }
+        @Override protected void onDraw(android.graphics.Canvas cv) {
+            float s = Math.min(getWidth(), getHeight()) / 24f;
+            cv.save();
+            cv.scale(s, s);
+            android.graphics.Path a = new android.graphics.Path();
+            if (kind == 0) {
+                a.moveTo(4, 5); a.lineTo(20, 5); a.lineTo(20, 16); a.lineTo(9, 16); a.lineTo(4, 20); a.close();
+                a.moveTo(8, 10); a.lineTo(16, 10);
+                cv.drawPath(a, p);
+            } else if (kind == 1) {
+                a.moveTo(7, 4); a.lineTo(17, 4); a.lineTo(17, 9); a.arcTo(new android.graphics.RectF(7, 4, 17, 14), 0, 180); a.close();
+                a.moveTo(7, 6); a.lineTo(4, 6); a.lineTo(4, 8); a.quadTo(4, 11, 7, 11);
+                a.moveTo(17, 6); a.lineTo(20, 6); a.lineTo(20, 8); a.quadTo(20, 11, 17, 11);
+                a.moveTo(12, 14); a.lineTo(12, 18); a.moveTo(8, 20); a.lineTo(16, 20);
+                cv.drawPath(a, p);
+            } else if (kind == 2) {
+                cv.drawCircle(12, 12, 9, p);
+                a.moveTo(10, 8.5f); a.lineTo(15, 12); a.lineTo(10, 15.5f); a.close();
+                cv.drawPath(a, p);
+            } else if (kind == 3) {
+                cv.drawCircle(12, 12, 9, p);
+                cv.drawCircle(12, 12, 4, p);
+                cv.drawLine(12, 3, 12, 6, p); cv.drawLine(12, 18, 12, 21, p);
+                cv.drawLine(3, 12, 6, 12, p); cv.drawLine(18, 12, 21, 12, p);
+            } else if (kind == 4) {
+                cv.drawRoundRect(new android.graphics.RectF(3, 5, 21, 19), 2.5f, 2.5f, p);
+                cv.drawCircle(9, 10.5f, 1.8f, p);
+                a.moveTo(21, 16); a.lineTo(16, 11.5f); a.lineTo(7, 19);
+                cv.drawPath(a, p);
+            } else if (kind == 6) {
+                a.moveTo(5, 12.5f); a.lineTo(9.5f, 17); a.lineTo(19, 7.5f);
+                cv.drawPath(a, p);
+            } else if (kind == 7) {
+                cv.drawCircle(11, 11, 6.5f, p);
+                cv.drawLine(16, 16, 20.5f, 20.5f, p);
+            } else {
+                a.moveTo(12, 20);
+                a.cubicTo(7, 16.5f, 4.5f, 13, 4.5f, 9.8f);
+                a.cubicTo(4.5f, 7.5f, 6.2f, 6, 8.2f, 6);
+                a.cubicTo(10, 6, 11.3f, 7, 12, 8.4f);
+                a.cubicTo(12.7f, 7, 14, 6, 15.8f, 6);
+                a.cubicTo(17.8f, 6, 19.5f, 7.5f, 19.5f, 9.8f);
+                a.cubicTo(19.5f, 13, 17, 16.5f, 12, 20);
+                a.close();
+                cv.drawPath(a, p);
+            }
+            cv.restore();
+        }
+    }
+
+    // شعار التاج: زوايا مدوّرة + إطار ذهبي + لمعة + حلقات تتسع
+    protected FrameLayout aLogoStage(int sizeDp) {
+        final int px = dp(sizeDp);
+        FrameLayout stage = new FrameLayout(this);
+        stage.setClipChildren(false);
+        stage.setClipToPadding(false);
+        final View[] rings = new View[2];
+        for (int i = 0; i < 2; i++) {
+            View r = new View(this);
+            GradientDrawable g = new GradientDrawable();
+            g.setCornerRadius(px * 0.24f);
+            g.setStroke(dp(2), 0xB3F5C35A);
+            g.setColor(0);
+            r.setBackground(g);
+            r.setAlpha(0f);
+            stage.addView(r, new FrameLayout.LayoutParams(px, px));
+            rings[i] = r;
+        }
+        FrameLayout holder = new FrameLayout(this);
+        holder.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), v.getWidth() * 0.24f); }
+        });
+        holder.setClipToOutline(true);
+        ImageView iv = new ImageView(this);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        loadImage(KING_URL, iv);
+        holder.addView(iv, new FrameLayout.LayoutParams(px, px));
+        final View shine = new View(this);
+        shine.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0x00FFFFFF, 0x8CFFFFFF, 0x00FFFFFF }));
+        shine.setRotation(20f);
+        holder.addView(shine, new FrameLayout.LayoutParams(dp(26), px * 2, Gravity.CENTER_VERTICAL));
+        View ov = new View(this);
+        GradientDrawable og = new GradientDrawable();
+        og.setCornerRadius(px * 0.24f);
+        og.setStroke(dp(2), 0xCCF5C35A);
+        og.setColor(0);
+        ov.setBackground(og);
+        holder.addView(ov, new FrameLayout.LayoutParams(px, px));
+        stage.addView(holder, new FrameLayout.LayoutParams(px, px));
+        // حلقات
+        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        va.setDuration(2400);
+        va.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        va.setInterpolator(new android.view.animation.LinearInterpolator());
+        va.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override public void onAnimationUpdate(android.animation.ValueAnimator an) {
+                float v = (Float) an.getAnimatedValue();
+                for (int i = 0; i < 2; i++) {
+                    float f = (v + i * 0.5f) % 1f;
+                    rings[i].setScaleX(1f + 1.2f * f); rings[i].setScaleY(1f + 1.2f * f);
+                    rings[i].setAlpha(0.8f * (1f - f));
+                }
+            }
+        });
+        va.setStartDelay(1000);
+        va.start();
+        aAnim.add(va);
+        // لمعة
+        android.animation.ValueAnimator sv = android.animation.ValueAnimator.ofFloat(-0.4f, 1.3f);
+        sv.setDuration(2400);
+        sv.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        sv.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+        final int pxf = px;
+        sv.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override public void onAnimationUpdate(android.animation.ValueAnimator an) { shine.setTranslationX(((Float) an.getAnimatedValue()) * pxf - pxf / 2f); }
+        });
+        sv.setStartDelay(1300);
+        sv.start();
+        aAnim.add(sv);
+        // دخول بنبض
+        stage.setScaleX(0.3f); stage.setScaleY(0.3f); stage.setRotation(-12f); stage.setAlpha(0f);
+        stage.animate().scaleX(1f).scaleY(1f).rotation(0f).alpha(1f).setDuration(900).setInterpolator(new android.view.animation.OvershootInterpolator(1.6f)).start();
+        // طفو
+        android.animation.ObjectAnimator fl = android.animation.ObjectAnimator.ofFloat(stage, "translationY", 0f, -dp(8));
+        fl.setDuration(1500);
+        fl.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        fl.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        fl.setStartDelay(1000);
+        fl.start();
+        aAnim.add(fl);
+        return stage;
+    }
+
+    protected void authIntro() {
+        final FrameLayout root = authRoot;
+        final int top = statusH() + dp(24);
+        // الشعار والاسم والعبارة
+        final LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setGravity(Gravity.CENTER_HORIZONTAL);
+        hero.setVisibility(View.INVISIBLE);
+        hero.setClipChildren(false);
+        root.setClipChildren(false);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hero.addView(aLogoStage(150), sp);
+        TextView ttl = tv(Color.WHITE, 30, true);
+        android.text.SpannableString ss = new android.text.SpannableString("ZELO Sport");
+        ss.setSpan(new android.text.style.ForegroundColorSpan(GOLD), 5, 10, 0);
+        ttl.setText(ss);
+        ttl.setPadding(0, dp(14), 0, 0);
+        ttl.setTextDirection(View.TEXT_DIRECTION_LTR);
+        hero.addView(ttl);
+        TextView tag = tv(GOLD, 15, true);
+        tag.setText(L("مجتمع عشاق كرة القدم", "The football fans community"));
+        tag.setPadding(0, dp(4), 0, 0);
+        hero.addView(tag);
+        FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        hp.topMargin = top;
+        // محتوى الترحيب (مخفي حتى ينتقل الشعار للأعلى)
+        final ScrollView sc = new ScrollView(this);
+        sc.setVisibility(View.INVISIBLE);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(20), dp(6), dp(20), navH() + dp(16));
+        sc.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView h2 = tv(Color.WHITE, 22, true);
+        h2.setText(L("مرحبًا بك في ZELO", "Welcome to ZELO"));
+        h2.setGravity(Gravity.CENTER);
+        col.addView(h2);
+        TextView pp = tv(0xBFFFFFFF, 13, false);
+        pp.setText(L("تابع المباريات، وتنافس مع الأصدقاء، وشارك مجتمع المشجعين.", "Follow matches, compete with friends, and join the fans community."));
+        pp.setGravity(Gravity.CENTER);
+        pp.setPadding(0, dp(6), 0, dp(16));
+        col.addView(pp);
+        final java.util.List<View> items = new java.util.ArrayList<View>();
+        items.add(h2); items.add(pp);
+        String[] names = { L("غرف مباشرة", "Live rooms"), L("لوحة الترتيب", "Leaderboard"), L("ستوريات", "Stories"),
+            L("تخمينات", "Predictions"), L("نشر صور وفيديوهات والحصول على دعم", "Share photos & videos and get support"), L("انضم إلى صندوق المبدعين", "Join the Creators Fund") };
+        for (int r = 0; r < 2; r++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int c = 0; c < 3; c++) {
+                int k = r * 3 + c;
+                LinearLayout card = new LinearLayout(this);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setGravity(Gravity.CENTER_HORIZONTAL);
+                card.setPadding(dp(4), dp(10), dp(4), dp(8));
+                card.setBackground(aGlass(0x4DFFFFFF, 16));
+                card.addView(new AIcon(this, k, GOLD), new LinearLayout.LayoutParams(dp(28), dp(28)));
+                TextView t = tv(Color.WHITE, 11, true);
+                t.setText(names[k]);
+                t.setGravity(Gravity.CENTER);
+                t.setPadding(0, dp(6), 0, 0);
+                card.addView(t);
+                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+                cp.setMargins(dp(4), 0, dp(4), 0);
+                row.addView(card, cp);
+                items.add(card);
+            }
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(96));
+            rp.setMargins(0, 0, 0, dp(8));
+            col.addView(row, rp);
+        }
+        TextView go = aButton(L("ابدأ", "Get started"), true);
+        LinearLayout.LayoutParams gp = aBtnLp();
+        gp.topMargin = dp(14);
+        col.addView(go, gp);
+        go.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { aFlow = "signup"; aStep = "email"; authDraw(); } });
+        TextView lk = aLink(L("لديك حساب؟ تسجيل الدخول", "Have an account? Sign in"));
+        lk.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { aFlow = "signup"; aStep = "login"; authDraw(); } });
+        col.addView(lk);
+        items.add(go); items.add(lk);
+        FrameLayout.LayoutParams scp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        scp.topMargin = top + dp(150);
+        root.addView(sc, scp);
+        root.addView(hero, hp);
+        root.post(new Runnable() {
+            @Override public void run() {
+                float off = (root.getHeight() - hero.getHeight()) / 2f - top;
+                hero.setPivotX(hero.getWidth() / 2f);
+                hero.setPivotY(0f);
+                hero.setTranslationY(off);
+                hero.setVisibility(View.VISIBLE);
+            }
+        });
+        // بعد ثانيتين ونصف: الشعار يصغر ويصعد ثم يظهر المحتوى
+        aIntroTick = new Runnable() {
+            @Override public void run() {
+                if (!"splash".equals(aStep)) return;
+                hero.animate().translationY(0f).scaleX(0.62f).scaleY(0.62f).setDuration(900).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start();
+                sc.setVisibility(View.VISIBLE);
+                for (int i = 0; i < items.size(); i++) aUp(items.get(i), 500 + i * 110L);
+            }
+        };
+        aH.postDelayed(aIntroTick, 2600);
+    }
+
     protected void authDraw() {
+        aStopIntro();
         authRoot.removeAllViews();
+        if ("splash".equals(aStep)) { authIntro(); return; }
         ScrollView sc = new ScrollView(this);
         sc.setFillViewport(true);
         LinearLayout col = new LinearLayout(this);

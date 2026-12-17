@@ -96,184 +96,249 @@ abstract class Login extends Leagues {
     protected void showLoginScreen(Runnable done) {
         loginDone = done;
         loginSel.clear();
+        loginCountry = null; loginQuery = "";
         if (loginDlg != null) { try { loginDlg.dismiss(); } catch (Exception ignore) {} }
         loginDlg = sheetDialog(true);
-        loginDlg.getWindow().setBackgroundDrawable(new ColorDrawable(LG_BG));
+        loginDlg.getWindow().setBackgroundDrawable(new ColorDrawable(NAVY));
         lbDirection(loginDlg);
         loginDlg.setCancelable(false);
         loginHolder = new FrameLayout(this);
         loginDlg.setContentView(loginHolder);
         loginDlg.show();
-        loginCountries();
+        loginMain();
     }
 
-    protected View loginConfirmBar() {
-        if (loginSel.isEmpty()) return null;
-        final TextView b = txt("✅ " + tr("confirmAndContinue", "تأكيد ومتابعة", "Confirm & Continue") + " (" + loginSel.size() + "/2)", Color.BLACK, 16, true);
-        b.setGravity(Gravity.CENTER);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { LG_BLUE, LG_GREEN });
-        g.setCornerRadius(dp(35));
-        b.setBackground(g);
-        b.setPadding(dp(20), dp(14), dp(20), dp(14));
-        b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { loginConfirm(b); } });
-        return b;
+    // ===== الشاشة الجديدة: الدولة والنادي معًا بالشعارات =====
+    protected String loginCountry = null, loginQuery = "";
+    protected LinearLayout loginGrid, loginChips;
+    protected TextView loginBtn;
+    protected ScrollView loginGridScroll;
+    protected boolean loginSkipWatch = false;
+
+    protected List<String> loginCountryOrder() {
+        java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<String>();
+        String[] first = isAr()
+            ? new String[] { "saudiArabia", "egypt", "morocco", "iraq", "jordan", "syria", "qatar", "uae", "oman", "tunisia", "algeria", "turkey", "england", "spain", "italy", "germany", "france", "portugal", "netherlands", "brazil", "argentina" }
+            : new String[] { "england", "spain", "italy", "germany", "france", "portugal", "netherlands", "brazil", "argentina", "saudiArabia", "egypt", "morocco", "turkey" };
+        java.util.Set<String> have = new java.util.HashSet<String>();
+        for (String[] c : ClubsData.ALL) have.add(c[0]);
+        for (String k : first) if (have.contains(k)) all.add(k);
+        for (String[] c : ClubsData.ALL) all.add(c[0]);
+        return new ArrayList<String>(all);
     }
 
-    protected void loginFrame(View top, View list, boolean keepScroll) {
-        final ScrollView old = loginHolder.getChildCount() > 0 && loginHolder.getChildAt(0) instanceof LinearLayout ? findScroll(loginHolder.getChildAt(0)) : null;
-        int sy = (keepScroll && old != null) ? old.getScrollY() : 0;
+    protected String loginFlagOf(String country) {
+        for (String[] c : ClubsData.ALL) if (c[0].equals(country)) return c[4];
+        return "";
+    }
+
+    protected int loginSelIn(String country) {
+        int n = 0;
+        for (String[] c : ClubsData.ALL) if (c[0].equals(country) && loginSel.contains(c[1])) n++;
+        return n;
+    }
+
+    protected void loginMain() {
+        if (loginCountry == null) {
+            List<String> ord = loginCountryOrder();
+            loginCountry = ord.isEmpty() ? "" : ord.get(0);
+        }
         loginHolder.removeAllViews();
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(12), statusH() + dp(6), dp(12), navH() + dp(12));
-        if (top != null) col.addView(top);
-        final ScrollView sc = new ScrollView(this);
-        sc.addView(list);
-        col.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        View bar = loginConfirmBar();
-        if (bar != null) col.addView(bar, lpm(0, 10, 0, 6));
-        loginHolder.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        final int fy = sy;
-        sc.post(new Runnable() { @Override public void run() { sc.scrollTo(0, fy); } });
-    }
-    protected ScrollView findScroll(View v) {
-        if (v instanceof ScrollView) return (ScrollView) v;
-        if (v instanceof ViewGroup) { ViewGroup g = (ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) { ScrollView s = findScroll(g.getChildAt(i)); if (s != null) return s; } }
-        return null;
-    }
+        col.setPadding(dp(16), statusH() + dp(8), dp(16), navH() + dp(14));
 
-    protected void loginCountries() {
-        // لغة + عنوان
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.VERTICAL);
+        // اللغة
         String[] cur = langMeta(getCurrentLang());
-        TextView lang = txt(cur[1] + " " + cur[2] + " ▾", Color.BLACK, 14, true);
-        lang.setPadding(dp(20), dp(8), dp(20), dp(8));
-        GradientDrawable lg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { LG_BLUE, LG_GREEN });
-        lg.setCornerRadius(dp(25));
-        lang.setBackground(lg);
+        LinearLayout lw = new LinearLayout(this);
+        lw.setGravity(Gravity.END);
+        TextView lang = txt(cur[2] + " ▾", GOLD, 13, true);
+        lang.setPadding(dp(14), dp(6), dp(14), dp(6));
+        lang.setBackground(rbg(0x00000000, 0x80F5C35A, 20));
         lang.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 openLangPicker(new LangPick() { @Override public void on(String code) { loginSetLanguage(code); } });
             }
         });
-        LinearLayout lw = new LinearLayout(this);
-        lw.setGravity(Gravity.CENTER);
         lw.addView(lang);
-        top.addView(lw, lpm(0, 0, 0, 12));
-        TextView h = txt(tr("chooseYourClubs", "اختر ناديك", "Choose Your Clubs"), LG_GREEN, 21, true);
-        h.setGravity(Gravity.CENTER);
-        top.addView(h);
-        TextView p = txt(tr("clubSelectionLimit", "نادٍ محلي + نادٍ عالمي (حتى 2)", "1 Local + 1 Global Club (Max 2)"), 0xFF94A3B8, 13, true);
-        p.setGravity(Gravity.CENTER);
-        p.setPadding(0, dp(4), 0, dp(10));
-        top.addView(p);
+        col.addView(lw, lpm(0, 0, 0, 8));
 
-        Map<String, List<String[]>> by = new java.util.LinkedHashMap<String, List<String[]>>();
-        for (String[] c : ClubsData.ALL) {
-            List<String[]> l = by.get(c[0]);
-            if (l == null) { l = new ArrayList<String[]>(); by.put(c[0], l); }
-            l.add(c);
-        }
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        for (final Map.Entry<String, List<String[]>> e : by.entrySet()) {
-            List<String[]> cl = e.getValue();
-            String flag = cl.get(0)[4];
-            int selHere = 0;
-            for (String[] c : cl) if (loginSel.contains(c[1])) selHere++;
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(14), dp(12), dp(14), dp(12));
-            row.setBackground(loginCard(false));
-            row.addView(txt(flag.startsWith("http") ? "🏳️" : flag, Color.WHITE, 24, false));
-            TextView nm = txt(loginCountryName(e.getKey(), flag), Color.WHITE, 15, true);
-            nm.setPadding(dp(12), 0, dp(12), 0);
-            row.addView(nm);
-            if (selHere > 0) {
-                TextView sb = txt("✓ " + selHere, LG_GREEN, 12, true);
-                sb.setPadding(dp(8), dp(3), dp(8), dp(3));
-                GradientDrawable sg = new GradientDrawable();
-                sg.setColor(0x3300FF87); sg.setCornerRadius(dp(10)); sg.setStroke(dp(1), 0x6600FF87);
-                sb.setBackground(sg);
-                row.addView(sb);
+        TextView h = txt(tr("chooseCountryClub", "اختر دولتك وناديك", "Choose your country and club"), Color.WHITE, 22, true);
+        col.addView(h);
+        TextView p = txt(tr("clubSelectionLimit", "نادٍ محلي + نادٍ عالمي (حتى 2)", "1 Local + 1 Global Club (Max 2)"), 0xB3FFFFFF, 13, false);
+        p.setPadding(0, dp(4), 0, dp(12));
+        col.addView(p);
+
+        // البحث
+        LinearLayout sr = new LinearLayout(this);
+        sr.setGravity(Gravity.CENTER_VERTICAL);
+        sr.setPadding(dp(14), dp(2), dp(14), dp(2));
+        sr.setBackground(rbg(0x1AFFFFFF, 0x4DFFFFFF, 22));
+        sr.addView(new AIcon(this, 7, GOLD), new LinearLayout.LayoutParams(dp(22), dp(22)));
+        final EditText se = new EditText(this);
+        se.setHint(tr("searchClub", "ابحث عن ناديك", "Search your club"));
+        se.setHintTextColor(0x80FFFFFF);
+        se.setTextColor(Color.WHITE);
+        se.setTextSize(14);
+        se.setBackground(null);
+        se.setSingleLine(true);
+        se.setPadding(dp(10), dp(10), dp(4), dp(10));
+        se.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(android.text.Editable e) {
+                if (loginSkipWatch) return;
+                loginQuery = e.toString().trim().toLowerCase();
+                loginRefreshGrid();
             }
-            View sp = new View(this);
-            row.addView(sp, lpw(1f));
-            TextView ct = txt(cl.size() + " ⚽", LG_GREEN, 13, true);
-            ct.setPadding(dp(8), dp(4), dp(8), dp(4));
-            GradientDrawable cg = new GradientDrawable();
-            cg.setColor(0x0DFFFFFF); cg.setCornerRadius(dp(12)); cg.setStroke(dp(1), 0x1AFFFFFF);
-            ct.setBackground(cg);
-            row.addView(ct);
-            TextView ar = txt(isAr() ? "👈" : "👉", 0xFF666666, 14, false);
-            ar.setPadding(dp(8), 0, 0, 0);
-            row.addView(ar);
-            row.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { loginClubs(e.getKey(), false); } });
-            list.addView(row, lpm(0, 0, 0, 8));
-        }
-        loginFrame(top, list, true);
+        });
+        if (loginQuery.length() > 0) { loginSkipWatch = true; se.setText(loginQuery); loginSkipWatch = false; }
+        sr.addView(se, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        col.addView(sr, lpm(0, 0, 0, 10));
+
+        // أزرار الدول
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        loginChips = new LinearLayout(this);
+        hs.addView(loginChips);
+        col.addView(hs, lpm(0, 0, 0, 10));
+
+        // شبكة الأندية
+        loginGridScroll = new ScrollView(this);
+        loginGrid = new LinearLayout(this);
+        loginGrid.setOrientation(LinearLayout.VERTICAL);
+        loginGridScroll.addView(loginGrid);
+        col.addView(loginGridScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // زر المتابعة
+        loginBtn = txt("", Color.BLACK, 16, true);
+        loginBtn.setGravity(Gravity.CENTER);
+        loginBtn.setPadding(dp(20), dp(14), dp(20), dp(14));
+        loginBtn.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { loginConfirm(loginBtn); } });
+        col.addView(loginBtn, lpm(0, 10, 0, 6));
+
+        loginHolder.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        loginRefreshChips();
+        loginRefreshGrid();
+        loginRefreshBar();
     }
 
-    protected void loginClubs(final String country, boolean keep) {
-        List<String[]> clubs = new ArrayList<String[]>();
-        for (String[] c : ClubsData.ALL) if (c[0].equals(country)) clubs.add(c);
-        if (clubs.isEmpty()) return;
-        String flag = clubs.get(0)[4];
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout bk = new LinearLayout(this);
-        bk.addView(backBtn(new Runnable() { @Override public void run() { loginCountries(); } }));
-        top.addView(bk, lpm(0, 0, 0, 10));
-        LinearLayout hc = new LinearLayout(this);
-        hc.setOrientation(LinearLayout.VERTICAL);
-        hc.setGravity(Gravity.CENTER_HORIZONTAL);
-        hc.setPadding(dp(10), dp(10), dp(10), dp(10));
-        hc.setBackground(rbg(0xA614141C, 0x0DFFFFFF, 14));
-        TextView fl = txt(flag.startsWith("http") ? "🏳️" : flag, Color.WHITE, 34, false);
-        fl.setGravity(Gravity.CENTER);
-        hc.addView(fl);
-        TextView cn = txt(loginCountryName(country, flag), Color.WHITE, 17, true);
-        cn.setGravity(Gravity.CENTER);
-        hc.addView(cn);
-        TextView hint = txt(tr("tapClubHint", "اضغط على نادٍ لاختياره", "Tap a club to select it"), LG_GREEN, 12, true);
-        hint.setGravity(Gravity.CENTER);
-        hc.addView(hint);
-        top.addView(hc, lpm(0, 0, 0, 10));
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        for (final String[] c : clubs) {
-            boolean on = loginSel.contains(c[1]);
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(14), dp(10), dp(14), dp(10));
-            row.setBackground(loginCard(on));
-            FrameLayout lb = new FrameLayout(this);
-            lb.setBackground(rbg(0x4D000000, 0x0DFFFFFF, 8));
-            ImageView li = new ImageView(this);
-            li.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            lb.addView(li, new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER));
-            loadImage(c[5], li);
-            row.addView(lb, new LinearLayout.LayoutParams(dp(44), dp(44)));
-            TextView nm = txt(getClubName(c), Color.WHITE, 14, true);
-            nm.setPadding(dp(12), 0, dp(12), 0);
-            row.addView(nm, lpw(1f));
-            TextView st = txt(on ? "✅" : "⭕", Color.WHITE, 18, false);
-            if (!on) st.setAlpha(0.25f);
-            row.addView(st);
-            row.setOnClickListener(new View.OnClickListener() {
+    protected void loginRefreshBar() {
+        if (loginBtn == null) return;
+        int n = loginSel.size();
+        loginBtn.setText(tr("continueBtn", "متابعة", "Continue") + " (" + n + "/2)");
+        loginBtn.setEnabled(true);
+        if (n > 0) {
+            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { GOLD, 0xFFE8A93A });
+            g.setCornerRadius(dp(30));
+            loginBtn.setBackground(g);
+            loginBtn.setTextColor(NAVY);
+            loginBtn.setAlpha(1f);
+        } else {
+            loginBtn.setBackground(rbg(0x24FFFFFF, 0x00000000, 30));
+            loginBtn.setTextColor(0x80FFFFFF);
+            loginBtn.setAlpha(1f);
+        }
+    }
+
+    protected void loginRefreshChips() {
+        loginChips.removeAllViews();
+        for (final String k : loginCountryOrder()) {
+            boolean on = k.equals(loginCountry) && loginQuery.length() == 0;
+            int cnt = loginSelIn(k);
+            String name = loginCountryName(k, loginFlagOf(k)) + (cnt > 0 ? "  " + cnt : "");
+            TextView t = txt(name, on ? NAVY : Color.WHITE, 13, true);
+            t.setPadding(dp(14), dp(7), dp(14), dp(7));
+            t.setBackground(on ? rbg(GOLD, GOLD, 20) : rbg(0x1AFFFFFF, cnt > 0 ? 0xB3F5C35A : 0x4DFFFFFF, 20));
+            t.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    if (loginSel.contains(c[1])) loginSel.remove(c[1]);
-                    else {
-                        if (loginSel.size() >= 2) { toast(tr("maxClubsAlert", "يمكنك اختيار نادييْن كحد أقصى (محلي وعالمي) ⚠️", "You can select a maximum of 2 clubs (Local & Global) ⚠️")); return; }
-                        loginSel.add(c[1]);
-                    }
-                    loginClubs(country, true);
+                    loginCountry = k;
+                    loginQuery = "";
+                    loginMain();
                 }
             });
-            list.addView(row, lpm(0, 0, 0, 8));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cp.setMargins(0, 0, dp(8), 0);
+            loginChips.addView(t, cp);
         }
-        loginFrame(top, list, keep);
+    }
+
+    protected void loginRefreshGrid() {
+        if (loginGrid == null) return;
+        loginGrid.removeAllViews();
+        List<String[]> clubs = new ArrayList<String[]>();
+        for (String[] c : ClubsData.ALL) {
+            if (loginQuery.length() > 0) {
+                String a = (c[2] + " " + c[3]).toLowerCase();
+                if (a.contains(loginQuery)) clubs.add(c);
+            } else if (c[0].equals(loginCountry)) clubs.add(c);
+        }
+        if (clubs.isEmpty()) {
+            TextView e = txt(tr("noClubsFound", "لا توجد أندية مطابقة", "No matching clubs"), 0x99FFFFFF, 14, false);
+            e.setGravity(Gravity.CENTER);
+            e.setPadding(0, dp(40), 0, 0);
+            loginGrid.addView(e);
+            return;
+        }
+        LinearLayout row = null;
+        for (int i = 0; i < clubs.size(); i++) {
+            if (i % 3 == 0) {
+                row = new LinearLayout(this);
+                loginGrid.addView(row, lpm(0, 0, 0, 8));
+            }
+            row.addView(loginClubCard(clubs.get(i)), loginCellLp());
+        }
+        int rem = clubs.size() % 3;
+        if (rem != 0) for (int i = rem; i < 3; i++) row.addView(new View(this), loginCellLp());
+    }
+
+    protected LinearLayout.LayoutParams loginCellLp() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(128), 1f);
+        lp.setMargins(dp(4), 0, dp(4), 0);
+        return lp;
+    }
+
+    protected View loginClubCard(final String[] c) {
+        boolean on = loginSel.contains(c[1]);
+        FrameLayout card = new FrameLayout(this);
+        card.setBackground(on ? rbg(0x40F5C35A, GOLD, 18) : rbg(0x24FFFFFF, 0x4DFFFFFF, 18));
+        LinearLayout in = new LinearLayout(this);
+        in.setOrientation(LinearLayout.VERTICAL);
+        in.setGravity(Gravity.CENTER_HORIZONTAL);
+        in.setPadding(dp(4), dp(14), dp(4), dp(8));
+        FrameLayout lb = new FrameLayout(this);
+        lb.setBackground(oval(0x29FFFFFF, 0x4DFFFFFF));
+        ImageView li = new ImageView(this);
+        li.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        lb.addView(li, new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER));
+        loadImage(c[5], li);
+        in.addView(lb, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        TextView nm = txt(getClubName(c), Color.WHITE, 12, true);
+        nm.setGravity(Gravity.CENTER);
+        nm.setMaxLines(2);
+        nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        nm.setPadding(0, dp(8), 0, 0);
+        in.addView(nm);
+        card.addView(in, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout bd = new FrameLayout(this);
+        bd.setBackground(on ? oval(GOLD, GOLD) : oval(0x00000000, 0x66FFFFFF));
+        if (on) bd.addView(new AIcon(this, 6, NAVY), new FrameLayout.LayoutParams(dp(14), dp(14), Gravity.CENTER));
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.TOP | Gravity.START);
+        bp.setMargins(dp(6), dp(6), dp(6), 0);
+        card.addView(bd, bp);
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (loginSel.contains(c[1])) loginSel.remove(c[1]);
+                else {
+                    if (loginSel.size() >= 2) { toast(tr("maxClubsAlert", "يمكنك اختيار نادييْن كحد أقصى (محلي وعالمي)", "You can select a maximum of 2 clubs (Local & Global)")); return; }
+                    loginSel.add(c[1]);
+                }
+                loginRefreshChips();
+                loginRefreshGrid();
+                loginRefreshBar();
+            }
+        });
+        return card;
     }
 
     protected void loginSetLanguage(final String code) {
@@ -282,7 +347,7 @@ abstract class Login extends Leagues {
             @Override public void run() {
                 try { if (uid != null) upsertUser(new JSONObject().put("user_id", uid).put("lang", code)); } catch (Exception ignore) {}
                 loadLanguageFile(code);
-                runOnUiThread(new Runnable() { @Override public void run() { loginCountries(); } });
+                runOnUiThread(new Runnable() { @Override public void run() { loginMain(); } });
             }
         });
     }
@@ -305,7 +370,7 @@ abstract class Login extends Leagues {
                     @Override public void run() {
                         if (fe != null) {
                             btn.setEnabled(true);
-                            btn.setText(tr("retry", "إعادة المحاولة 🔄", "Retry 🔄"));
+                            btn.setText(tr("retry", "إعادة المحاولة", "Retry"));
                             toast("DB Error: " + fe);
                             return;
                         }
