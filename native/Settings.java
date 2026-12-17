@@ -180,6 +180,7 @@ abstract class Settings extends ShareCard {
     }
     protected LinearLayout stBox(String label, View input, boolean off, View trailing) {
         FrameLayout fl = new FrameLayout(this);
+        fl.setClipChildren(false);
         LinearLayout bx = new LinearLayout(this);
         bx.setGravity(Gravity.CENTER_VERTICAL);
         bx.setPadding(dp(14), dp(6), dp(14), dp(6));
@@ -198,6 +199,7 @@ abstract class Settings extends ShareCard {
         }
         LinearLayout w = new LinearLayout(this);
         w.setOrientation(LinearLayout.VERTICAL);
+        w.setClipChildren(false);
         w.addView(fl);
         w.setPadding(0, dp(18), 0, dp(6));
         return w;
@@ -887,7 +889,7 @@ abstract class Settings extends ShareCard {
         final String word = L("حذف", "DELETE");
         LinearLayout b = stBody();
         b.addView(txt(L("سيُحذف حسابك نهائياً مع توقعاتك ورصيد الكورة، ولا يمكن التراجع عن ذلك.", "Your account, predictions and Kora balance will be permanently deleted. This cannot be undone."), 0xFFFF9B9B, 13, true));
-        b.addView(txt("⚠️ " + L("حذف الحساب لا يلغي اشتراكك في Google Play. ألغِه بنفسك من Play Store ← الاشتراكات حتى لا يستمر الخصم. وتأكد من إنهاء أي سحب USDT معلّق قبل الحذف، فالرصيد والكورة لا يمكن استرجاعهما.", "Deleting your account does not cancel your Google Play subscription. Cancel it yourself in Play Store → Subscriptions to avoid further charges. Also finish any pending USDT withdrawal first: balances and Kora cannot be recovered."), 0xFFFFD98A, 13, true), lpm(0, 10, 0, 0));
+        b.addView(txt(L("حذف الحساب لا يلغي اشتراكك في Google Play. ألغِه بنفسك من Play Store ← الاشتراكات حتى لا يستمر الخصم. وتأكد من إنهاء أي سحب USDT معلّق قبل الحذف، فالرصيد والكورة لا يمكن استرجاعهما.", "Deleting your account does not cancel your Google Play subscription. Cancel it yourself in Play Store → Subscriptions to avoid further charges. Also finish any pending USDT withdrawal first: balances and Kora cannot be recovered."), 0xFFFFD98A, 13, true), lpm(0, 10, 0, 0));
         TextView cw = txt(L("للتأكيد اكتب هذه الكلمة في الخانة:", "To confirm, type this word in the box:") + "  " + word, GOLD, 15, true);
         cw.setPadding(0, dp(14), 0, dp(6));
         b.addView(cw);
@@ -913,7 +915,7 @@ abstract class Settings extends ShareCard {
                 } });
             } });
         } });
-        stShow(stPage("🗑️ " + L("حذف الحساب", "Delete account"), null, stBackMain, true, b, stFoot(btn)));
+        stShow(stPage(L("حذف الحساب", "Delete account"), null, stBackMain, true, b, stFoot(btn)));
     }
 
     // دعوة الأصدقاء: نافذة المشاركة (share.js لم يُحوَّل بعد) ← نشارك رابط الدعوة نصياً
