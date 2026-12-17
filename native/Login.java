@@ -269,7 +269,7 @@ abstract class Login extends Leagues {
         List<String[]> clubs = new ArrayList<String[]>();
         for (String[] c : ClubsData.ALL) {
             if (loginQuery.length() > 0) {
-                String a = (c[2] + " " + c[3]).toLowerCase();
+                String a = (c[2] + " " + c[3] + " " + loginCountryName(c[0], c[4])).toLowerCase();
                 if (a.contains(loginQuery)) clubs.add(c);
             } else if (c[0].equals(loginCountry)) clubs.add(c);
         }
@@ -298,6 +298,11 @@ abstract class Login extends Leagues {
         return lp;
     }
 
+    // شعارات روابطها غير صالحة: نعرض الحرف الأول بدل المربع الفارغ حتى تُصحَّح الروابط
+    protected static final java.util.Set<String> LOGO_FALLBACK = new java.util.HashSet<String>(java.util.Arrays.asList(
+        "berkane", "itihad_tanger", "alduhail", "alarabi_qa", "alwakra", "al_shurta", "al_quwa_al_jawiya",
+        "al_wehdat", "al_faisaly_jo", "al_jaish", "al_ittihad_sy", "al_seeb", "dhofar"));
+
     protected View loginClubCard(final String[] c) {
         boolean on = loginSel.contains(c[1]);
         FrameLayout card = new FrameLayout(this);
@@ -308,10 +313,17 @@ abstract class Login extends Leagues {
         in.setPadding(dp(4), dp(14), dp(4), dp(8));
         FrameLayout lb = new FrameLayout(this);
         lb.setBackground(oval(0x29FFFFFF, 0x4DFFFFFF));
-        ImageView li = new ImageView(this);
-        li.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        lb.addView(li, new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER));
-        loadImage(c[5], li);
+        if (LOGO_FALLBACK.contains(c[1])) {
+            String nmx = getClubName(c);
+            TextView ini = txt(nmx.length() > 0 ? nmx.substring(0, 1).toUpperCase() : "?", GOLD, 24, true);
+            ini.setGravity(Gravity.CENTER);
+            lb.addView(ini, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        } else {
+            ImageView li = new ImageView(this);
+            li.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            lb.addView(li, new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER));
+            loadImage(c[5], li);
+        }
         in.addView(lb, new LinearLayout.LayoutParams(dp(64), dp(64)));
         TextView nm = txt(getClubName(c), Color.WHITE, 12, true);
         nm.setGravity(Gravity.CENTER);
