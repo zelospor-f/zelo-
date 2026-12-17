@@ -93,14 +93,14 @@ import org.json.JSONObject;
 // ============================================================
 abstract class Ads extends Store {
     protected static final boolean AD_REAL = true;   // false = معرّفات جوجل التجريبية
-    protected static final String AD_REWARDED = AD_REAL ? "ca-app-pub-4978898922755717/3103791893" : "ca-app-pub-3940256099942544/5224354917";
-    protected static final String AD_BANNER = AD_REAL ? "ca-app-pub-4978898922755717/9266196360" : "ca-app-pub-3940256099942544/6300978111";
-    protected static final String AD_NATIVE = AD_REAL ? "ca-app-pub-4978898922755717/2700788011" : "ca-app-pub-3940256099942544/2247696110"; // الحقيقي: ضع معرّف وحدة Native من AdMob
+    protected static final String AD_REWARDED = AD_REAL ? "ca-app-pub-3859007520727433/1833553195" : "ca-app-pub-3940256099942544/5224354917";
+    protected static final String AD_BANNER = AD_REAL ? "ca-app-pub-3859007520727433/1805633038" : "ca-app-pub-3940256099942544/6300978111";
+    protected static final String AD_NATIVE = AD_REAL ? "ca-app-pub-3859007520727433/2955063179" : "ca-app-pub-3940256099942544/2247696110"; // الحقيقي: ضع معرّف وحدة Native من AdMob
     protected final List<NativeAd> adNativeList = new ArrayList<NativeAd>();
     protected static final long AD_COOLDOWN_MS = 30 * 1000L;
 
     // ---------- إعلان فتح التطبيق (App Open) ----------
-    protected static final String AD_APP_OPEN = AD_REAL ? "ca-app-pub-4978898922755717/6647451089" : "ca-app-pub-3940256099942544/9257395921";
+    protected static final String AD_APP_OPEN = "ca-app-pub-3940256099942544/9257395921";
     protected static final long AD_OPEN_GAP_MS = 0L;                    // 0 = في كل فتح (غيّره لعدد ميلي ثانية لتحديد فاصل)
     protected static final long AD_OPEN_WAIT_MS = 6000L;                // إن تأخر التحميل أكثر من هذا لا نعرضه
     protected static final long AD_OPEN_AWAY_MS = 60 * 1000L;           // العودة من الخلفية تُحسب فتحًا جديدًا بعد دقيقة على الأقل
@@ -109,6 +109,7 @@ abstract class Ads extends Store {
 
     // يُستدعى مرة عند بناء الشاشة الرئيسية. لا يظهر في أول فتح بعد التثبيت.
     protected void adOpenStart() {
+        if (true) return;   // معطّل: لا توجد وحدة App Open في حساب AdMob الجديد
         if (adOpenTried) return;
         adOpenTried = true;
         try {
