@@ -89,9 +89,14 @@ abstract class I18nHelpers extends Billing {
         return null;
     }
 
+    // لغة التطبيق: ما اختاره المستخدم، وإلا لغة الجهاز إن كانت مدعومة، وإلا الإنجليزية
     protected String getCurrentLang() {
         String s = normalizeLang(getSharedPreferences("zelo_lang", MODE_PRIVATE).getString("app_lang", null));
-        return s == null ? "ar" : s;
+        if (s != null) return s;
+        String dev = java.util.Locale.getDefault().getLanguage();
+        if ("in".equals(dev)) dev = "id";
+        String d = normalizeLang(dev);
+        return d == null ? "en" : d;
     }
 
     protected boolean isAr() { return "ar".equals(getCurrentLang()); }
