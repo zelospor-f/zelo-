@@ -527,6 +527,38 @@ abstract class Auth extends Badges {
         aH.postDelayed(aIntroTick, 2600);
     }
 
+    protected void aTabs(LinearLayout col, final boolean login) {
+        ImageView lg = new ImageView(this);
+        lg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        loadImage(LOGO_URL, lg);
+        LinearLayout.LayoutParams lgp = new LinearLayout.LayoutParams(dp(64), dp(64));
+        lgp.gravity = Gravity.CENTER_HORIZONTAL;
+        lgp.setMargins(0, dp(30), 0, dp(16));
+        col.addView(lg, lgp);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(dp(4), dp(4), dp(4), dp(4));
+        row.setBackground(rbg(0xFF111A4A, 0x40F5C35A, 16));
+        String[] names = { L("حساب جديد", "New account"), L("تسجيل الدخول", "Sign in") };
+        for (int i = 0; i < 2; i++) {
+            final boolean isLogin = i == 1;
+            boolean on = isLogin == login;
+            TextView b = tv(on ? NAVY : MUTED, 14, true);
+            b.setText(names[i]);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(0, dp(11), 0, dp(11));
+            if (on) b.setBackground(rbg(GOLD, 0, 12));
+            b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+                if (isLogin == login) return;
+                aFlow = "signup"; aStep = isLogin ? "login" : "email"; authDraw();
+            } });
+            row.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rp.setMargins(0, 0, 0, dp(18));
+        col.addView(row, rp);
+    }
+
     protected void authDraw() {
         aStopIntro();
         authRoot.removeAllViews();
@@ -544,13 +576,7 @@ abstract class Auth extends Badges {
         fId = null; fPass = null; fPass2 = null; fEmail = null; fCode = null; fUser = null;
 
         if ("login".equals(aStep)) {
-            ImageView lg = new ImageView(this);
-            lg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            loadImage(LOGO_URL, lg);
-            LinearLayout.LayoutParams lgp = new LinearLayout.LayoutParams(dp(64), dp(64));
-            lgp.gravity = Gravity.CENTER_HORIZONTAL;
-            lgp.setMargins(0, dp(30), 0, dp(12));
-            col.addView(lg, lgp);
+            aTabs(col, true);
             aTitle(col, L("سجّل الدخول إلى Zelo Sport", "Sign in to Zelo Sport"), L("أدخل اسم المستخدم أو البريد الإلكتروني وكلمة السر.", "Enter your username or email and password."));
             fId = aField(col, L("اسم المستخدم أو البريد الإلكتروني", "Username or email"), android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, true);
             fId.setText(getSharedPreferences("zn_auth", MODE_PRIVATE).getString("last_id", ""));
@@ -571,11 +597,6 @@ abstract class Auth extends Badges {
             col.addView(aMsg);
             aNext = aButton(L("تسجيل الدخول", "Sign in"), true);
             col.addView(aNext, aBtnLp());
-            TextView su = aButton(L("إنشاء حساب عبر البريد الإلكتروني", "Create account with email"), false);
-            su.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { aFlow = "signup"; aStep = "email"; authDraw(); }
-            });
-            col.addView(su, aBtnLp());
             TextView or = tv(MUTED, 12, true);
             or.setText(L("— أو —", "— or —"));
             or.setGravity(Gravity.CENTER);
@@ -594,15 +615,31 @@ abstract class Auth extends Badges {
             chk.run();
         } else if ("email".equals(aStep) || "forgot".equals(aStep)) {
             boolean reset = "forgot".equals(aStep);
+            if (!reset) aTabs(col, false);
             aTitle(col, reset ? L("إعادة تعيين كلمة السر", "Reset password") : L("إنشاء حساب جديد", "Create a new account"),
                 reset ? L("أدخل بريدك الإلكتروني وسنرسل لك رمز تحقق لتعيين كلمة سر جديدة.", "Enter your email and we'll send you a verification code to set a new password.") : L("أدخل بريدك الإلكتروني وسنرسل لك رمز تحقق.", "Enter your email and we'll send you a verification code."));
             fEmail = aField(col, T("البريد الإلكتروني"), android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, true);
             fEmail.setText(aEmail);
             col.addView(aMsg);
-            TextView back = aLink(L("لديّ حساب – تسجيل الدخول", "I have an account – Sign in"));
-            back.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { aFlow = "signup"; aStep = "login"; authDraw(); } });
-            col.addView(back);
+            if (reset) {
+                TextView back = aLink(L("العودة لتسجيل الدخول", "Back to sign in"));
+                back.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { aFlow = "signup"; aStep = "login"; authDraw(); } });
+                col.addView(back);
+            }
             col.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f));
+            if (!reset) {
+                TextView or2 = tv(MUTED, 12, true);
+                or2.setText(L("— أو —", "— or —"));
+                or2.setGravity(Gravity.CENTER);
+                or2.setPadding(0, dp(4), 0, dp(10));
+                col.addView(or2);
+                TextView gg2 = aButton(L("G   المتابعة عبر Google", "G   Continue with Google"), false);
+                gg2.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { authGoogle(); } });
+                col.addView(gg2, aBtnLp());
+                TextView fb2 = aButton(L("f   المتابعة عبر Facebook", "f   Continue with Facebook"), false);
+                fb2.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { authFacebook(); } });
+                col.addView(fb2, aBtnLp());
+            }
             aNext = aButton(T("التالي"), true);
             col.addView(aNext, aBtnLp());
             Runnable chk = new Runnable() {
