@@ -538,7 +538,7 @@ abstract class Auth extends Badges {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(dp(4), dp(4), dp(4), dp(4));
-        row.setBackground(rbg(0xFF111A4A, 0x40F5C35A, 16));
+        row.setBackground(dobBg(0xFF111A4A, 0x40F5C35A, 16));
         String[] names = { L("حساب جديد", "New account"), L("تسجيل الدخول", "Sign in") };
         for (int i = 0; i < 2; i++) {
             final boolean isLogin = i == 1;
@@ -547,7 +547,7 @@ abstract class Auth extends Badges {
             b.setText(names[i]);
             b.setGravity(Gravity.CENTER);
             b.setPadding(0, dp(11), 0, dp(11));
-            if (on) b.setBackground(rbg(GOLD, 0, 12));
+            if (on) b.setBackground(dobBg(GOLD, 0, 12));
             b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
                 if (isLogin == login) return;
                 aFlow = "signup"; aStep = isLogin ? "login" : "email"; authDraw();
