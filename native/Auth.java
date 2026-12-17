@@ -579,6 +579,9 @@ abstract class Auth extends Badges {
             TextView gg = aButton(L("G   المتابعة عبر Google", "G   Continue with Google"), false);
             gg.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { authGoogle(); } });
             col.addView(gg, aBtnLp());
+            TextView fb = aButton(L("f   المتابعة عبر Facebook", "f   Continue with Facebook"), false);
+            fb.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { authFacebook(); } });
+            col.addView(fb, aBtnLp());
             Runnable chk = new Runnable() { @Override public void run() { aEnable(fId.getText().toString().trim().length() > 0 && fPass.getText().length() > 0); } };
             fId.addTextChangedListener(aWatch(chk));
             fPass.addTextChangedListener(aWatch(chk));
@@ -804,6 +807,14 @@ abstract class Auth extends Badges {
     protected void authGoogle() {
         try {
             String u = url + "/auth/v1/authorize?provider=google&redirect_to=" + java.net.URLEncoder.encode(AUTH_REDIRECT, "UTF-8") + "&prompt=select_account";
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u)));
+        } catch (Exception e) { aSetMsg(L("تعذر فتح المتصفح: ", "Could not open the browser: ") + e.getMessage(), true, false); }
+    }
+
+    // ---------- Facebook (نفس مسار Google عبر Supabase) ----------
+    protected void authFacebook() {
+        try {
+            String u = url + "/auth/v1/authorize?provider=facebook&redirect_to=" + java.net.URLEncoder.encode(AUTH_REDIRECT, "UTF-8");
             startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u)));
         } catch (Exception e) { aSetMsg(L("تعذر فتح المتصفح: ", "Could not open the browser: ") + e.getMessage(), true, false); }
     }
