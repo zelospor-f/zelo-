@@ -795,7 +795,7 @@ abstract class Auth extends Badges {
             @Override public void run() {
                 try {
                     authCall("POST", "/auth/v1/otp", new JSONObject().put("email", aEmail).put("create_user", !"reset".equals(aFlow)).toString(), null);
-                    runOnUiThread(new Runnable() { @Override public void run() { aSetMsg(T("تم إرسال رمز جديد ✅"), false, true); startResend(60); } });
+                    runOnUiThread(new Runnable() { @Override public void run() { aSetMsg(T("تم إرسال رمز جديد"), false, true); startResend(60); } });
                 } catch (final Exception e) {
                     runOnUiThread(new Runnable() { @Override public void run() { aSetMsg(String.valueOf(e.getMessage()), true, false); } });
                 }
@@ -1129,7 +1129,7 @@ abstract class Auth extends Badges {
                             @Override public void run() {
                                 if (!fUser.getText().toString().trim().equals(u)) return;
                                 aUserOk = !tk;
-                                aUMsg.setText(tk ? L("اسم المستخدم محجوز، جرّب اسمًا آخر", "Username is taken, try another") : L("✅ اسم المستخدم متاح", "✅ Username is available"));
+                                aUMsg.setText(tk ? L("اسم المستخدم محجوز، جرّب اسمًا آخر", "Username is taken, try another") : L("اسم المستخدم متاح", "Username is available"));
                                 aUMsg.setTextColor(tk ? 0xFFFF6B6B : 0xFF14F195);
                                 chk.run();
                             }

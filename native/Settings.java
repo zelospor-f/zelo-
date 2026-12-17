@@ -189,19 +189,16 @@ abstract class Settings extends ShareCard {
         bx.addView(input, lpw(1f));
         if (trailing != null) bx.addView(trailing);
         fl.addView(bx, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        if (label != null) {
-            TextView l = txt(label, GOLD, 12, true);
-            l.setBackgroundColor(NAVY);
-            l.setPadding(dp(8), 0, dp(8), 0);
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
-            lp.setMargins(dp(12), -dp(10), 0, 0);
-            fl.addView(l, lp);
-        }
         LinearLayout w = new LinearLayout(this);
         w.setOrientation(LinearLayout.VERTICAL);
         w.setClipChildren(false);
+        if (label != null) {
+            TextView l = txt(label, GOLD, 12, true);
+            l.setPadding(dp(4), 0, dp(4), dp(4));
+            w.addView(l);
+        }
         w.addView(fl);
-        w.setPadding(0, dp(18), 0, dp(6));
+        w.setPadding(0, dp(10), 0, dp(6));
         return w;
     }
     protected TextView stNoteNew() { TextView n = txt("", MUTED, 12, true); n.setPadding(dp(2), dp(4), dp(2), 0); stNote = n; return n; }
@@ -570,7 +567,7 @@ abstract class Settings extends ShareCard {
                 runOnUiThread(new Runnable() { @Override public void run() {
                     if (fe != null) { stEnable(done, true); stSetNote("bad", fe); return; }
                     uname = n; stPut("username", n);
-                    toast(L("تم حفظ اسم المستخدم ✅", "Username saved ✅"));
+                    toast(L("تم حفظ اسم المستخدم", "Username saved"));
                     stMain();
                 } });
             } });
@@ -680,7 +677,7 @@ abstract class Settings extends ShareCard {
                 runOnUiThread(new Runnable() { @Override public void run() {
                     if (fe != null) { stEnable(done, true); stSetNote("bad", fe); return; }
                     stPut("nickname_ar", ar ? n : ""); stPut("nickname_en", ar ? "" : n);
-                    toast(L("تم حفظ الاسم المستعار ✅", "Nickname saved ✅"));
+                    toast(L("تم حفظ الاسم المستعار", "Nickname saved"));
                     stMain();
                 } });
             } });
@@ -723,7 +720,7 @@ abstract class Settings extends ShareCard {
                 final String fe = err;
                 runOnUiThread(new Runnable() { @Override public void run() {
                     if (fe != null) { stSetNote("bad", fe); return; }
-                    stSetNote("ok", L("تم إرسال رمز جديد ✅", "New code sent ✅"));
+                    stSetNote("ok", L("تم إرسال رمز جديد", "New code sent"));
                     left[0] = 60; stH.removeCallbacks(stCountdown); stH.post(stCountdown);
                 } });
             } });
@@ -799,7 +796,7 @@ abstract class Settings extends ShareCard {
         stBg(new Runnable() { @Override public void run() {
             try { send("PATCH", "users?user_id=eq." + uid, new JSONObject().put("email", e).toString()); } catch (Exception ignore) {}
             getSharedPreferences("zn_auth", MODE_PRIVATE).edit().putString("email", e).apply();
-            runOnUiThread(new Runnable() { @Override public void run() { toast(L("تم تغيير البريد ✅", "Email changed ✅")); stMain(); } });
+            runOnUiThread(new Runnable() { @Override public void run() { toast(L("تم تغيير البريد", "Email changed")); stMain(); } });
         } });
     }
 
@@ -855,7 +852,7 @@ abstract class Settings extends ShareCard {
                 final String fe = err;
                 runOnUiThread(new Runnable() { @Override public void run() {
                     if (fe != null) { stEnable(btn, true); stSetNote("bad", fe); return; }
-                    toast(L("تم تحديث كلمة المرور ✅", "Password updated ✅")); stMain();
+                    toast(L("تم تحديث كلمة المرور", "Password updated")); stMain();
                 } });
             } });
         } });
