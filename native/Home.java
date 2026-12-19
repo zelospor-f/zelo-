@@ -3112,13 +3112,13 @@ public class Home extends Stories {
         lv.setSelector(new ColorDrawable(Color.TRANSPARENT));
         lv.setClipToPadding(false);
         lv.setPadding(0, 0, 0, dp(90));
-        // إعلان بانر بعد كل 7 منشورات (للمستخدم غير المشترك فقط)
+        // إعلان بانر بعد كل 3 منشورات (للمستخدم غير المشترك فقط)
         final boolean[] feedAds = { false };
         final HashMap<Integer, View> feedAdViews = new HashMap<Integer, View>();
         adapter = new BaseAdapter() {
-            private boolean isAd(int p) { return feedAds[0] && p % 8 == 7; }
-            private int idx(int p) { return feedAds[0] ? p - p / 8 : p; }
-            @Override public int getCount() { int n = items.size(); return feedAds[0] ? n + n / 7 : n; }
+            private boolean isAd(int p) { return feedAds[0] && p % 4 == 3; }
+            private int idx(int p) { return feedAds[0] ? p - p / 4 : p; }
+            @Override public int getCount() { int n = items.size(); return feedAds[0] && n > 0 ? n + (n - 1) / 3 : n; }
             @Override public Object getItem(int i) { return isAd(i) ? null : items.get(idx(i)); }
             @Override public long getItemId(int i) { return i; }
             @Override public int getItemViewType(int i) { return isAd(i) ? -1 : 0; }
