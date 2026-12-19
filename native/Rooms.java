@@ -447,7 +447,7 @@ abstract class Rooms extends Stats {
         final boolean media = ("image".equals(kd) || "video".equals(kd)) && m.optString("media_path").length() > 0 && !m.optString("media_path").equals("null");
         LinearLayout row = new LinearLayout(this);
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        row.setGravity(mine ? Gravity.END : Gravity.START);
+        row.setGravity(mine ? Gravity.START : Gravity.END);
         row.setPadding(0, 0, 0, dp(10));
         FrameLayout av = new FrameLayout(this);
         rmFillAv(av, muid, name);
@@ -468,16 +468,24 @@ abstract class Rooms extends Stats {
             if (rmIsOwner() && !muid.equals(uid)) rmKickSheet(muid, name);
             return true;
         } });
-        meta.addView(un);
         TextView tm = txt(fmtTime(isoMs(m.optString("created_at"))), MUTED, 11, true);
-        tm.setPadding(dp(8), 0, 0, 0);
-        meta.addView(tm);
+        tm.setPadding(dp(8), 0, dp(8), 0);
         View sp = new View(this);
-        meta.addView(sp, new LinearLayout.LayoutParams(0, 1, 1f));
         TextView more = txt("⋮", 0xFF94A3B8, 17, true);
-        more.setPadding(dp(10), 0, 0, 0);
+        more.setPadding(dp(10), 0, dp(10), 0);
         more.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { rmMsgMenu(id, muid); } });
-        meta.addView(more);
+        // الاسم دائمًا بجانب الصورة: رسائلي على اليسار، ورسائل غيري على اليمين
+        if (!mine) {
+            meta.addView(more);
+            meta.addView(sp, new LinearLayout.LayoutParams(0, 1, 1f));
+            meta.addView(tm);
+            meta.addView(un);
+        } else {
+            meta.addView(un);
+            meta.addView(tm);
+            meta.addView(sp, new LinearLayout.LayoutParams(0, 1, 1f));
+            meta.addView(more);
+        }
         meta.setPadding(dp(6), 0, dp(6), dp(3));
         // الاسم والوقت فوق الفقاعة، والفقاعة تحتهما
         LinearLayout col = new LinearLayout(this);
@@ -546,7 +554,7 @@ abstract class Rooms extends Stats {
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(34), dp(34));
         al.setMargins(dp(6), 0, dp(6), 0);
         LinearLayout.LayoutParams bl2 = new LinearLayout.LayoutParams(getResources().getDisplayMetrics().widthPixels * (voice || media ? 70 : 74) / 100, ViewGroup.LayoutParams.WRAP_CONTENT);
-        if (mine) { row.addView(col, bl2); row.addView(av, al); } else { row.addView(av, al); row.addView(col, bl2); }
+        if (mine) { row.addView(av, al); row.addView(col, bl2); } else { row.addView(col, bl2); row.addView(av, al); }
         return row;
     }
 
@@ -578,7 +586,7 @@ abstract class Rooms extends Stats {
 
     protected void rmScrollEnd() {
         if (rmScroll == null) return;
-        rmScroll.post(new Runnable() { @Override public void run() { if (rmScroll != null) rmScroll.fullScroll(View.FOCUS_DOWN); } });
+        rmScroll.post(new Runnable() { @Override public void run() { if (rmScroll != null && rmScroll.getChildAt(0) != null) rmScroll.scrollTo(0, rmScroll.getChildAt(0).getHeight()); // بدون fullScroll كي لا يسحب التركيز من خانة الكتابة } });
     }
 
     // يدمج نتيجة الاستطلاع (الأحدث أولاً): إضافة الجديد وإزالة المحذوف ضمن النافذة
@@ -1040,6 +1048,14 @@ abstract class Rooms extends Stats {
         rmInput.setTextColor(Color.WHITE);
         rmInput.setTextSize(15);
         rmInput.setMaxLines(4);
+        rmInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        rmInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI | android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN);
+        rmInput.setHorizontallyScrolling(false);
+        rmInput.setFocusable(true);
+        rmInput.setFocusableInTouchMode(true);
+        rmInput.setCursorVisible(true);
+        rmInput.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        rmInput.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
         rmInput.setFilters(new InputFilter[] { new InputFilter.LengthFilter(RM_MAX_LEN) });
         rmInput.setBackground(rbg(0xFF0A1033, 0x24FFFFFF, 30));
         rmInput.setPadding(dp(16), dp(10), dp(16), dp(10));
