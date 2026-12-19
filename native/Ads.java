@@ -84,6 +84,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import com.unity3d.ads.IUnityAdsInitializationListener;
+import com.unity3d.ads.IUnityAdsLoadListener;
+import com.unity3d.ads.IUnityAdsShowListener;
+import com.unity3d.ads.UnityAds;
+import com.unity3d.ads.UnityAdsShowOptions;
+import com.unity3d.ads.metadata.MetaData;
+import com.unity3d.ads.metadata.PlayerMetaData;
+import com.unity3d.services.banners.BannerView;
+import com.unity3d.services.banners.UnityBannerSize;
 
 
 // ============================================================
@@ -98,6 +107,147 @@ abstract class Ads extends Store {
     protected static final String AD_NATIVE = AD_REAL ? "ca-app-pub-3859007520727433/2955063179" : "ca-app-pub-3940256099942544/2247696110"; // الحقيقي: ضع معرّف وحدة Native من AdMob
     protected final List<NativeAd> adNativeList = new ArrayList<NativeAd>();
     protected static final long AD_COOLDOWN_MS = 30 * 1000L;
+
+    // ---------- Unity Ads (بديل AdMob المعلّق) ----------
+    protected static final boolean USE_UNITY = true;          // true = إعلانات Unity بدل AdMob
+    protected static final boolean UNITY_TEST = false;        // false = إعلانات حقيقية (سجّل هاتفك في Unity: Settings > Test device)
+    protected static final boolean UNITY_REWARD_ON = false;   // لا تجعلها true قبل نشر دالة ad-reward-unity ووصول سرّ Unity
+    protected static final String UNITY_GAME_ID = "800543232";
+    protected static final String UNITY_REWARDED = "BP_Rewarded_Android";
+    protected static final String UNITY_INTERSTITIAL = "BP_Interstitial_Android";
+    protected static final String UNITY_BANNER = "BP_Banner_Android";
+    protected boolean unityIniting = false;
+    protected final List<Runnable> unityWaiters = new ArrayList<Runnable>();
+    protected long unityInterAt = 0;
+
+    protected void unityApplyPrivacy() {
+        try {
+            MetaData md = new MetaData(this);
+            md.set("user.nonbehavioral", Boolean.FALSE.equals(myAdult));
+            md.commit();
+        } catch (Throwable ignore) {}
+    }
+
+    protected void unityInit(final Runnable then) {
+        if (adInit) { then.run(); return; }
+        unityWaiters.add(then);
+        if (unityIniting) return;
+        unityIniting = true;
+        try {
+            unityApplyPrivacy();
+            UnityAds.initialize(getApplicationContext(), UNITY_GAME_ID, UNITY_TEST, new IUnityAdsInitializationListener() {
+                @Override public void onInitializationComplete() {
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        adInit = true; unityIniting = false;
+                        List<Runnable> w = new ArrayList<Runnable>(unityWaiters);
+                        unityWaiters.clear();
+                        for (Runnable r : w) { try { r.run(); } catch (Throwable ignore) {} }
+                    } });
+                }
+                @Override public void onInitializationFailed(UnityAds.UnityAdsInitializationError error, String message) {
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        unityIniting = false; unityWaiters.clear();
+                        adStatus(L("تعذّر تهيئة الإعلانات", "Could not start ads"), true);
+                        adEnd();
+                    } });
+                }
+            });
+        } catch (Throwable e) {
+            unityIniting = false; unityWaiters.clear();
+            adStatus(L("تعذّر تهيئة الإعلانات", "Could not start ads"), true);
+            adEnd();
+        }
+    }
+
+    // بانر: يرجع View جاهزاً (Unity أو AdMob حسب USE_UNITY) ويبدأ تحميله
+    protected View adBannerView() {
+        if (USE_UNITY) {
+            BannerView bv = new BannerView(this, UNITY_BANNER, new UnityBannerSize(320, 50));
+            bv.load();
+            return bv;
+        }
+        AdView av = new AdView(this);
+        av.setAdSize(AdSize.BANNER);
+        av.setAdUnitId(AD_BANNER);
+        av.loadAd(new AdRequest.Builder().build());
+        return av;
+    }
+
+    // مكافأة: يُرسَل معرّف المستخدم (sid) ليتحقق الخادم من المشاهدة عبر ad-reward-unity
+    protected void unityRewarded() {
+        adStatus(L("جارٍ تحميل الإعلان...", "Loading ad..."), false);
+        adRewardEarned = false;
+        try {
+            PlayerMetaData pm = new PlayerMetaData(this);
+            pm.setServerId(String.valueOf(uid));
+            pm.commit();
+            UnityAds.load(UNITY_REWARDED, new IUnityAdsLoadListener() {
+                @Override public void onUnityAdsAdLoaded(String placementId) {
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        try {
+                            UnityAds.show(Ads.this, UNITY_REWARDED, new UnityAdsShowOptions(), new IUnityAdsShowListener() {
+                                @Override public void onUnityAdsShowFailure(String id, UnityAds.UnityAdsShowError error, String message) {
+                                    runOnUiThread(new Runnable() { @Override public void run() {
+                                        adStatus(L("لا توجد إعلانات متاحة حاليًا، عُد بعد قليل.", "No ads are available right now. Please check back soon."), true);
+                                        adEnd();
+                                    } });
+                                }
+                                @Override public void onUnityAdsShowStart(String id) {}
+                                @Override public void onUnityAdsShowClick(String id) {}
+                                @Override public void onUnityAdsShowComplete(String id, final UnityAds.UnityAdsShowCompletionState state) {
+                                    runOnUiThread(new Runnable() { @Override public void run() {
+                                        adRewardEarned = state == UnityAds.UnityAdsShowCompletionState.COMPLETED;
+                                        adFinished();
+                                    } });
+                                }
+                            });
+                        } catch (Throwable t) {
+                            adStatus(L("لا توجد إعلانات متاحة حاليًا، عُد بعد قليل.", "No ads are available right now. Please check back soon."), true);
+                            adEnd();
+                        }
+                    } });
+                }
+                @Override public void onUnityAdsFailedToLoad(String placementId, UnityAds.UnityAdsLoadError error, String message) {
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        adStatus(L("لا توجد إعلانات متاحة حاليًا، عُد بعد قليل.", "No ads are available right now. Please check back soon."), true);
+                        adEnd();
+                    } });
+                }
+            });
+        } catch (Throwable t) {
+            adStatus(L("لا توجد إعلانات متاحة حاليًا، عُد بعد قليل.", "No ads are available right now. Please check back soon."), true);
+            adEnd();
+        }
+    }
+
+    // إعلان بيني: لا يظهر للمشترك، وبفاصل 5 دقائق على الأقل. استدعِه عند نقطة انتقال طبيعية (لا أثناء كتابة أو مباراة).
+    protected void adInterstitial() {
+        if (!USE_UNITY || uid == null || isFinishing()) return;
+        if (System.currentTimeMillis() - unityInterAt < 5 * 60 * 1000L) return;
+        fetchTier(new TierCb() { @Override public void on(int tier) {
+            if (tier >= 1) return;
+            unityInit(new Runnable() { @Override public void run() {
+                try {
+                    UnityAds.load(UNITY_INTERSTITIAL, new IUnityAdsLoadListener() {
+                        @Override public void onUnityAdsAdLoaded(String placementId) {
+                            runOnUiThread(new Runnable() { @Override public void run() {
+                                if (isFinishing()) return;
+                                try {
+                                    UnityAds.show(Ads.this, UNITY_INTERSTITIAL, new UnityAdsShowOptions(), new IUnityAdsShowListener() {
+                                        @Override public void onUnityAdsShowFailure(String id, UnityAds.UnityAdsShowError error, String message) {}
+                                        @Override public void onUnityAdsShowStart(String id) { unityInterAt = System.currentTimeMillis(); }
+                                        @Override public void onUnityAdsShowClick(String id) {}
+                                        @Override public void onUnityAdsShowComplete(String id, UnityAds.UnityAdsShowCompletionState state) {}
+                                    });
+                                } catch (Throwable ignore) {}
+                            } });
+                        }
+                        @Override public void onUnityAdsFailedToLoad(String placementId, UnityAds.UnityAdsLoadError error, String message) {}
+                    });
+                } catch (Throwable ignore) {}
+            } });
+        } });
+    }
 
     // ---------- إعلان فتح التطبيق (App Open) ----------
     protected static final String AD_APP_OPEN = "ca-app-pub-3940256099942544/9257395921";
@@ -160,6 +310,7 @@ abstract class Ads extends Store {
 
     // إعلانات مناسبة للعمر: من هو دون 18 يحصل على إعلانات غير مخصصة وبحد أقصى تصنيف T
     protected void adApplyAudience() {
+        if (USE_UNITY) { unityApplyPrivacy(); return; }
         try {
             RequestConfiguration.Builder b = MobileAds.getRequestConfiguration().toBuilder();
             if (Boolean.FALSE.equals(myAdult)) {
@@ -175,6 +326,7 @@ abstract class Ads extends Store {
     @Override protected void onAdultKnown() { adApplyAudience(); }
 
     protected void adInitSdk(final Runnable then) {
+        if (USE_UNITY) { unityInit(then); return; }
         if (adInit) { then.run(); return; }
         adApplyAudience();
         try {
@@ -274,6 +426,7 @@ abstract class Ads extends Store {
     protected void adWatch() {
         if (adBusy) return;
         if (uid == null) { adStatus(L("سجّل الدخول أولاً.", "Please sign in first."), true); return; }
+        if (USE_UNITY && !UNITY_REWARD_ON) { adStatus(L("مكافآت الإعلانات ستتوفر قريبًا.", "Ad rewards will be available soon."), false); return; }
         long wait = AD_COOLDOWN_MS - (System.currentTimeMillis() - adLastShown);
         if (wait > 0) {
             long s = (wait + 999) / 1000;
@@ -293,6 +446,7 @@ abstract class Ads extends Store {
     }
 
     protected void adLoadAndShow() {
+        if (USE_UNITY) { unityRewarded(); return; }
         adStatus(L("جارٍ تحميل الإعلان...", "Loading ad..."), false);
         adRewardEarned = false;
         try {
@@ -380,16 +534,13 @@ abstract class Ads extends Store {
         slot.addView(lab);
         adInitSdk(new Runnable() { @Override public void run() {
             try {
-                AdView av = new AdView(Ads.this);
-                av.setAdSize(AdSize.BANNER);
-                av.setAdUnitId(AD_BANNER);
+                View av = adBannerView();
                 slot.addView(av, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 TextView sub = txt(L("اشترك لإزالة الإعلانات", "Subscribe to remove ads"), GOLD, 11, true);
                 sub.setGravity(Gravity.CENTER);
                 sub.setPadding(dp(10), dp(3), dp(10), dp(3));
                 sub.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openSubscriptions(); } });
                 slot.addView(sub);
-                av.loadAd(new AdRequest.Builder().build());
             } catch (Throwable e) { slot.setVisibility(View.GONE); }
         } });
         return slot;
@@ -405,7 +556,7 @@ abstract class Ads extends Store {
         slot.setOrientation(LinearLayout.VERTICAL);
         slot.setPadding(dp(14), dp(12), dp(14), dp(8));
         slot.setVisibility(View.GONE);
-        if (AD_NATIVE.length() == 0) return slot;
+        if (AD_NATIVE.length() == 0 || USE_UNITY) return slot;
         adInitSdk(new Runnable() { @Override public void run() {
             try {
                 AdLoader loader = new AdLoader.Builder(Ads.this, AD_NATIVE)
@@ -509,9 +660,7 @@ abstract class Ads extends Store {
                     LinearLayout slot = new LinearLayout(Ads.this);
                     slot.setOrientation(LinearLayout.VERTICAL);
                     slot.setGravity(Gravity.CENTER_HORIZONTAL);
-                    AdView av = new AdView(Ads.this);
-                    av.setAdSize(AdSize.BANNER);
-                    av.setAdUnitId(AD_BANNER);
+                    View av = adBannerView();
                     slot.addView(av, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                     TextView sub = txt(L("اشترك لإزالة الإعلانات", "Subscribe to remove ads"), GOLD, 11, true);
                     sub.setGravity(Gravity.CENTER);
@@ -524,7 +673,6 @@ abstract class Ads extends Store {
                     adSlot = slot;
                     adBannerOn = true;
                     adFabShift();
-                    av.loadAd(new AdRequest.Builder().build());
                 } catch (Throwable e) { adBannerOn = false; }
             } });
         } });
