@@ -478,7 +478,12 @@ abstract class Rooms extends Stats {
         more.setPadding(dp(10), 0, 0, 0);
         more.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { rmMsgMenu(id, muid); } });
         meta.addView(more);
-        bub.addView(meta);
+        meta.setPadding(dp(6), 0, dp(6), dp(3));
+        // الاسم والوقت فوق الفقاعة، والفقاعة تحتهما
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(meta, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        col.addView(bub, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (media) {
             final boolean isVid = "video".equals(kd);
             final String mpath = m.optString("media_path");
@@ -540,8 +545,8 @@ abstract class Rooms extends Stats {
         }
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(34), dp(34));
         al.setMargins(dp(6), 0, dp(6), 0);
-        LinearLayout.LayoutParams bl2 = new LinearLayout.LayoutParams(voice || media ? getResources().getDisplayMetrics().widthPixels * 70 / 100 : ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        if (mine) { row.addView(bub, bl2); row.addView(av, al); } else { row.addView(av, al); row.addView(bub, bl2); }
+        LinearLayout.LayoutParams bl2 = new LinearLayout.LayoutParams(getResources().getDisplayMetrics().widthPixels * (voice || media ? 70 : 74) / 100, ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (mine) { row.addView(col, bl2); row.addView(av, al); } else { row.addView(av, al); row.addView(col, bl2); }
         return row;
     }
 
