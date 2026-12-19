@@ -79,33 +79,33 @@ abstract class WalletWithdraw extends Ads {
         { "address", "عنوان السحب", "Withdrawal address" }, { "identity", "تأكيد الهوية", "Identity verification" }, { "no_open_request", "الطلبات المعلّقة", "Pending requests" },
         { "no_fraud", "المراجعة الأمنية", "Security review" }, { "subscription", "الاشتراك", "Subscription" }
     };
-    protected static final String[][] WW_MSGS = {
-        { "%s دعوات ناجحة", "%s successful invites" },
-        { "أضف عنوان محفظة BEP20 أولاً", "Add a BEP20 wallet address first" },
-        { "البريد أو الهاتف مؤكَّد", "Email or phone verified" },
-        { "الحد الأدنى للسحب %s كورة", "Minimum withdrawal: %s Koora" },
-        { "الحد الأدنى للسحب %s ألماسة", "Minimum withdrawal: %s Koora" },
-        { "الحد الأقصى للطلب الواحد %s USDT", "Maximum per request: %s USDT" },
-        { "المبلغ مقبول", "Amount accepted" },
-        { "المتاح للسحب الآن %s كورة فقط", "Only %s Koora available to withdraw now" },
-        { "المتاح للسحب الآن %s ألماسة فقط", "Only %s Koora available to withdraw now" },
-        { "المستخدم غير موجود", "User not found" },
-        { "بلغت الحد الأدنى للسحب", "Minimum withdrawal reached" },
-        { "تحتاج %s كورة إضافية للوصول إلى الحد الأدنى %s", "You need %s more Koora to reach the minimum %s" },
-        { "تحتاج %s ألماسة إضافية للوصول إلى الحد الأدنى %s", "You need %s more Koora to reach the minimum %s" },
-        { "تحتاج %s دعوة ناجحة إضافية (لديك %s من %s)", "You need %s more successful invites (you have %s of %s)" },
-        { "حسابك قيد المراجعة اليدوية", "Your account is under manual review" },
-        { "عمر الحساب كافٍ", "Account age is sufficient" },
-        { "عنوان السحب مثبّت", "Withdrawal address is set" },
-        { "عنوان جديد: يمكنك السحب بعد %s ساعة", "New address: you can withdraw in %s hours" },
-        { "لا طلبات معلّقة", "No pending requests" },
-        { "لا علامات مراجعة", "No review flags" },
-        { "لا يوجد رصيد معلّق يمنع السحب", "No held balance blocking withdrawal" },
-        { "لديك %s كورة قيد التعليق، وتُتاح خلال %s أيام من اكتسابها", "You have %s Koora on hold, released %s days after being earned" },
-        { "لديك %s ألماسة قيد التعليق، وتُتاح خلال %s أيام من اكتسابها", "You have %s Koora on hold, released %s days after being earned" },
-        { "لديك طلب سحب قيد المعالجة", "You have a withdrawal request in progress" },
-        { "وثّق بريدك أو هاتفك أولاً", "Verify your email or phone first" },
-        { "يتبقى %s يوماً ليبلغ حسابك %s يوماً", "%s days left until your account is %s days old" }
+        protected static final String[][] WW_MSGS = {
+        { "%s دعوات ناجحة", "ww_invites_count" },
+        { "أضف عنوان محفظة BEP20 أولاً", "ww_add_address" },
+        { "البريد أو الهاتف مؤكَّد", "ww_verified_ok" },
+        { "الحد الأدنى للسحب %s كورة", "ww_min_withdraw" },
+        { "الحد الأدنى للسحب %s ألماسة", "ww_min_withdraw" },
+        { "الحد الأقصى للطلب الواحد %s USDT", "ww_max_request" },
+        { "المبلغ مقبول", "ww_amount_ok" },
+        { "المتاح للسحب الآن %s كورة فقط", "ww_only_avail" },
+        { "المتاح للسحب الآن %s ألماسة فقط", "ww_only_avail" },
+        { "المستخدم غير موجود", "ww_user_missing" },
+        { "بلغت الحد الأدنى للسحب", "ww_min_reached" },
+        { "تحتاج %s كورة إضافية للوصول إلى الحد الأدنى %s", "ww_need_more_koora" },
+        { "تحتاج %s ألماسة إضافية للوصول إلى الحد الأدنى %s", "ww_need_more_koora" },
+        { "تحتاج %s دعوة ناجحة إضافية (لديك %s من %s)", "ww_need_more_invites" },
+        { "حسابك قيد المراجعة اليدوية", "ww_manual_review" },
+        { "عمر الحساب كافٍ", "ww_age_ok" },
+        { "عنوان السحب مثبّت", "ww_address_set" },
+        { "عنوان جديد: يمكنك السحب بعد %s ساعة", "ww_new_address" },
+        { "لا طلبات معلّقة", "ww_no_pending" },
+        { "لا علامات مراجعة", "ww_no_flags" },
+        { "لا يوجد رصيد معلّق يمنع السحب", "ww_no_hold" },
+        { "لديك %s كورة قيد التعليق، وتُتاح خلال %s أيام من اكتسابها", "ww_on_hold" },
+        { "لديك %s ألماسة قيد التعليق، وتُتاح خلال %s أيام من اكتسابها", "ww_on_hold" },
+        { "لديك طلب سحب قيد المعالجة", "ww_in_progress" },
+        { "وثّق بريدك أو هاتفك أولاً", "ww_verify_first" },
+        { "يتبقى %s يوماً ليبلغ حسابك %s يوماً", "ww_days_left" }
     };
     // رسائل شروط السحب تأتي من السيرفر بالعربية: نترجمها هنا (الإنجليزية لغير العربية)
     protected String wwMsg(String m) {
@@ -116,7 +116,11 @@ abstract class WalletWithdraw extends Ads {
             for (int i = 0; i < parts.length; i++) { if (i > 0) re.append("(.+?)"); re.append(java.util.regex.Pattern.quote(parts[i])); }
             java.util.regex.Matcher mt = java.util.regex.Pattern.compile("^" + re + "$").matcher(m.trim());
             if (mt.matches()) {
-                String out = pr[1];
+                // القالب من ملف اللغة الحالية (مفتاح ww_...) ثم الإنجليزية؛ %1$s %2$s تحدد ترتيب الأرقام
+                String out = dictGet(getCurrentLang(), pr[1]);
+                if (out == null) out = dictGet("en", pr[1]);
+                if (out == null) return m;
+                for (int i = 1; i <= mt.groupCount(); i++) out = out.replace("%" + i + "$s", mt.group(i));
                 for (int i = 1; i <= mt.groupCount(); i++) out = out.replaceFirst("%s", java.util.regex.Matcher.quoteReplacement(mt.group(i)));
                 return out;
             }
