@@ -79,6 +79,50 @@ abstract class WalletWithdraw extends Ads {
         { "address", "عنوان السحب", "Withdrawal address" }, { "identity", "تأكيد الهوية", "Identity verification" }, { "no_open_request", "الطلبات المعلّقة", "Pending requests" },
         { "no_fraud", "المراجعة الأمنية", "Security review" }, { "subscription", "الاشتراك", "Subscription" }
     };
+    protected static final String[][] WW_MSGS = {
+        { "%s دعوات ناجحة", "%s successful invites" },
+        { "أضف عنوان محفظة BEP20 أولاً", "Add a BEP20 wallet address first" },
+        { "البريد أو الهاتف مؤكَّد", "Email or phone verified" },
+        { "الحد الأدنى للسحب %s كورة", "Minimum withdrawal: %s Koora" },
+        { "الحد الأدنى للسحب %s ألماسة", "Minimum withdrawal: %s Koora" },
+        { "الحد الأقصى للطلب الواحد %s USDT", "Maximum per request: %s USDT" },
+        { "المبلغ مقبول", "Amount accepted" },
+        { "المتاح للسحب الآن %s كورة فقط", "Only %s Koora available to withdraw now" },
+        { "المتاح للسحب الآن %s ألماسة فقط", "Only %s Koora available to withdraw now" },
+        { "المستخدم غير موجود", "User not found" },
+        { "بلغت الحد الأدنى للسحب", "Minimum withdrawal reached" },
+        { "تحتاج %s كورة إضافية للوصول إلى الحد الأدنى %s", "You need %s more Koora to reach the minimum %s" },
+        { "تحتاج %s ألماسة إضافية للوصول إلى الحد الأدنى %s", "You need %s more Koora to reach the minimum %s" },
+        { "تحتاج %s دعوة ناجحة إضافية (لديك %s من %s)", "You need %s more successful invites (you have %s of %s)" },
+        { "حسابك قيد المراجعة اليدوية", "Your account is under manual review" },
+        { "عمر الحساب كافٍ", "Account age is sufficient" },
+        { "عنوان السحب مثبّت", "Withdrawal address is set" },
+        { "عنوان جديد: يمكنك السحب بعد %s ساعة", "New address: you can withdraw in %s hours" },
+        { "لا طلبات معلّقة", "No pending requests" },
+        { "لا علامات مراجعة", "No review flags" },
+        { "لا يوجد رصيد معلّق يمنع السحب", "No held balance blocking withdrawal" },
+        { "لديك %s كورة قيد التعليق، وتُتاح خلال %s أيام من اكتسابها", "You have %s Koora on hold, released %s days after being earned" },
+        { "لديك %s ألماسة قيد التعليق، وتُتاح خلال %s أيام من اكتسابها", "You have %s Koora on hold, released %s days after being earned" },
+        { "لديك طلب سحب قيد المعالجة", "You have a withdrawal request in progress" },
+        { "وثّق بريدك أو هاتفك أولاً", "Verify your email or phone first" },
+        { "يتبقى %s يوماً ليبلغ حسابك %s يوماً", "%s days left until your account is %s days old" }
+    };
+    // رسائل شروط السحب تأتي من السيرفر بالعربية: نترجمها هنا (الإنجليزية لغير العربية)
+    protected String wwMsg(String m) {
+        if (m == null || isAr()) return m;
+        for (String[] pr : WW_MSGS) {
+            String[] parts = pr[0].split("%s", -1);
+            StringBuilder re = new StringBuilder();
+            for (int i = 0; i < parts.length; i++) { if (i > 0) re.append("(.+?)"); re.append(java.util.regex.Pattern.quote(parts[i])); }
+            java.util.regex.Matcher mt = java.util.regex.Pattern.compile("^" + re + "$").matcher(m.trim());
+            if (mt.matches()) {
+                String out = pr[1];
+                for (int i = 1; i <= mt.groupCount(); i++) out = out.replaceFirst("%s", java.util.regex.Matcher.quoteReplacement(mt.group(i)));
+                return out;
+            }
+        }
+        return m;
+    }
     protected static final String[][] WW_STATUS = {
         { "pending", "قيد الإرسال", "Sending" }, { "review", "قيد المراجعة", "Under review" }, { "sent", "تم الإرسال", "Sent" },
         { "failed", "فشل", "Failed" }, { "rejected", "مرفوض", "Rejected" }
@@ -347,7 +391,7 @@ abstract class WalletWithdraw extends Ads {
                     tx.setOrientation(LinearLayout.VERTICAL);
                     tx.setPaddingRelative(dp(12), 0, 0, 0);
                     tx.addView(txt(wwTitle(c.optString("key")), Color.WHITE, 14, true));
-                    tx.addView(txt(c.optString("msg"), MUTED, 12, false));
+                    tx.addView(txt(wwMsg(c.optString("msg")), MUTED, 12, false));
                     p.addView(tx, lpw(1f));
                     cl.addView(p, lpm(0, 8, 0, 0));
                 }
@@ -374,7 +418,7 @@ abstract class WalletWithdraw extends Ads {
                     t.setOrientation(LinearLayout.VERTICAL);
                     t.setPadding(dp(12), 0, 0, 0);
                     t.addView(txt(wwTitle(c.optString("key")), Color.WHITE, 13, true));
-                    t.addView(txt(c.optString("msg"), MUTED, 11, false));
+                    t.addView(txt(wwMsg(c.optString("msg")), MUTED, 11, false));
                     row.addView(t, lpw(1f));
                     cl.addView(row, lpm(0, 8, 0, 0));
                 }

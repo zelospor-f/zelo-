@@ -326,11 +326,18 @@ abstract class I18nHelpers extends Billing {
     // عند تشغيل التطبيق بلغة غير العربية/الإنجليزية: حمّل ملفها ثم أعد بناء الشاشة مرة واحدة
     protected void ensureLangLoaded() {
         final String cur = getCurrentLang();
-        if (cur.equals("ar") || cur.equals("en")) return;
-        synchronized (i18n) { if (i18n.containsKey(cur)) return; }
+        if (cur.equals("ar")) return;
+        // يلزم دائمًا: en_ui (ترجمة النصوص العربية الثابتة T) وen، ثم ملف اللغة الحالية إن لم تكن الإنجليزية
+        final String[] need = cur.equals("en") ? new String[] { "en_ui", "en" } : new String[] { "en_ui", "en", cur };
+        boolean missing = false;
+        synchronized (i18n) { for (String k : need) if (!i18n.containsKey(k)) missing = true; }
+        if (!missing) return;
         pool.execute(new Runnable() { @Override public void run() {
-            loadLanguageFile(cur);
-            boolean ok; synchronized (i18n) { ok = i18n.containsKey(cur); }
+            for (String k : need) {
+                boolean has; synchronized (i18n) { has = i18n.containsKey(k); }
+                if (!has) loadLanguageFile(k);
+            }
+            boolean ok; synchronized (i18n) { ok = i18n.containsKey("en_ui"); }
             if (ok) runOnUiThread(new Runnable() { @Override public void run() { recreate(); } });
         } });
     }

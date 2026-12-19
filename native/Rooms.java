@@ -458,7 +458,12 @@ abstract class Rooms extends Stats {
         bub.setMinimumWidth(dp(150));
         LinearLayout meta = new LinearLayout(this);
         meta.setGravity(Gravity.CENTER_VERTICAL);
-        TextView un = txt("@" + name, 0xFFFFD98A, 12, true);
+        TextView un = txt("\u2066@" + name + "\u2069", 0xFFFFD98A, 12, true);
+        un.setTextDirection(View.TEXT_DIRECTION_LTR);
+        un.setSingleLine(true);
+        un.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        un.setMaxWidth(getResources().getDisplayMetrics().widthPixels * 40 / 100);
+        un.setPadding(dp(2), 0, dp(2), 0);
         un.setOnLongClickListener(new View.OnLongClickListener() { @Override public boolean onLongClick(View v) {
             if (rmIsOwner() && !muid.equals(uid)) rmKickSheet(muid, name);
             return true;

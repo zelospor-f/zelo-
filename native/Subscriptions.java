@@ -103,11 +103,10 @@ abstract class Subscriptions extends Support {
         final LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(16), dp(14), dp(16), navH() + dp(20));
-        TextView x = tv(GOLD, 22, true);
-        x.setText(L("‹ رجوع", "‹ Back"));
-        x.setPadding(0, dp(6), 0, dp(10));
-        x.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { d.dismiss(); } });
-        box.addView(x);
+        TextView x = backBtn(new Runnable() { @Override public void run() { d.dismiss(); } });
+        LinearLayout.LayoutParams xlp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        xlp.setMargins(0, dp(6), 0, dp(10));
+        box.addView(x, xlp);
         TextView h1 = tv(Color.WHITE, 24, true);
         h1.setText(T("الاشتراكات"));
         box.addView(h1);
