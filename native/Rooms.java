@@ -586,7 +586,7 @@ abstract class Rooms extends Stats {
 
     protected void rmScrollEnd() {
         if (rmScroll == null) return;
-        rmScroll.post(new Runnable() { @Override public void run() { if (rmScroll != null && rmScroll.getChildAt(0) != null) rmScroll.scrollTo(0, rmScroll.getChildAt(0).getHeight()); // بدون fullScroll كي لا يسحب التركيز من خانة الكتابة } });
+        rmScroll.post(new Runnable() { @Override public void run() { if (rmScroll != null && rmScroll.getChildAt(0) != null) rmScroll.scrollTo(0, rmScroll.getChildAt(0).getHeight()); } });
     }
 
     // يدمج نتيجة الاستطلاع (الأحدث أولاً): إضافة الجديد وإزالة المحذوف ضمن النافذة
