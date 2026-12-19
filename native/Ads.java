@@ -163,6 +163,7 @@ abstract class Ads extends Store {
     protected View adBannerView() {
         if (USE_UNITY) {
             BannerView bv = new BannerView(this, UNITY_BANNER, new UnityBannerSize(320, 50));
+            bv.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             bv.load();
             return bv;
         }
@@ -171,6 +172,15 @@ abstract class Ads extends Store {
         av.setAdUnitId(AD_BANNER);
         av.loadAd(new AdRequest.Builder().build());
         return av;
+    }
+
+    // مقاس ثابت وتوسيط لبانر Unity (320x50) كي لا ينزاح أو ينقطع
+    protected LinearLayout.LayoutParams adBannerLp(View av) {
+        LinearLayout.LayoutParams lp;
+        if (USE_UNITY) lp = new LinearLayout.LayoutParams(dp(320), dp(50));
+        else lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        return lp;
     }
 
     // مكافأة: يُرسَل معرّف المستخدم (sid) ليتحقق الخادم من المشاهدة عبر ad-reward-unity
@@ -535,7 +545,7 @@ abstract class Ads extends Store {
         adInitSdk(new Runnable() { @Override public void run() {
             try {
                 View av = adBannerView();
-                slot.addView(av, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                slot.addView(av, adBannerLp(av));
                 TextView sub = txt(L("اشترك لإزالة الإعلانات", "Subscribe to remove ads"), GOLD, 11, true);
                 sub.setGravity(Gravity.CENTER);
                 sub.setPadding(dp(10), dp(3), dp(10), dp(3));
@@ -661,7 +671,7 @@ abstract class Ads extends Store {
                     slot.setOrientation(LinearLayout.VERTICAL);
                     slot.setGravity(Gravity.CENTER_HORIZONTAL);
                     View av = adBannerView();
-                    slot.addView(av, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    slot.addView(av, adBannerLp(av));
                     TextView sub = txt(L("اشترك لإزالة الإعلانات", "Subscribe to remove ads"), GOLD, 11, true);
                     sub.setGravity(Gravity.CENTER);
                     sub.setPadding(dp(10), dp(3), dp(10), dp(3));
