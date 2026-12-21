@@ -360,6 +360,64 @@ abstract class Ads extends Store {
     }
 
     // ---------- صفحة «اربح كورة» ----------
+    protected TextView adBalTv, adCdTv;
+    protected LinearLayout adStats;
+    protected long adNextAt = 0;
+    protected boolean adTickOn = false;
+
+    // أيقونات خطية بسيطة (بدون إيموجي): 0 = تشغيل، 1 = صح، 2 = كرة، 3 = لهب
+    protected View adIcon(final int kind, int sizeDp, final int color) {
+        View v = new View(this) {
+            @Override protected void onDraw(Canvas cv) {
+                float w = getWidth(), h = getHeight(), s = Math.min(w, h);
+                Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
+                pt.setStyle(Paint.Style.STROKE); pt.setColor(color);
+                pt.setStrokeWidth(s * 0.09f); pt.setStrokeCap(Paint.Cap.ROUND); pt.setStrokeJoin(Paint.Join.ROUND);
+                float ox = (w - s) / 2f, oy = (h - s) / 2f;
+                Path p = new Path();
+                if (kind == 0) {
+                    cv.drawRoundRect(new RectF(ox + s * 0.08f, oy + s * 0.14f, ox + s * 0.92f, oy + s * 0.74f), s * 0.12f, s * 0.12f, pt);
+                    p.moveTo(ox + s * 0.42f, oy + s * 0.28f); p.lineTo(ox + s * 0.64f, oy + s * 0.44f); p.lineTo(ox + s * 0.42f, oy + s * 0.60f); p.close();
+                    cv.drawPath(p, pt);
+                    cv.drawLine(ox + s * 0.34f, oy + s * 0.88f, ox + s * 0.66f, oy + s * 0.88f, pt);
+                } else if (kind == 1) {
+                    p.moveTo(ox + s * 0.2f, oy + s * 0.52f); p.lineTo(ox + s * 0.42f, oy + s * 0.72f); p.lineTo(ox + s * 0.8f, oy + s * 0.3f);
+                    cv.drawPath(p, pt);
+                } else if (kind == 2) {
+                    cv.drawCircle(ox + s / 2f, oy + s / 2f, s * 0.42f, pt);
+                    p.moveTo(ox + s * 0.5f, oy + s * 0.32f); p.lineTo(ox + s * 0.66f, oy + s * 0.44f); p.lineTo(ox + s * 0.6f, oy + s * 0.64f);
+                    p.lineTo(ox + s * 0.4f, oy + s * 0.64f); p.lineTo(ox + s * 0.34f, oy + s * 0.44f); p.close();
+                    cv.drawPath(p, pt);
+                } else {
+                    p.moveTo(ox + s * 0.5f, oy + s * 0.08f);
+                    p.cubicTo(ox + s * 0.78f, oy + s * 0.3f, ox + s * 0.84f, oy + s * 0.5f, ox + s * 0.78f, oy + s * 0.68f);
+                    p.cubicTo(ox + s * 0.72f, oy + s * 0.9f, ox + s * 0.28f, oy + s * 0.9f, ox + s * 0.22f, oy + s * 0.68f);
+                    p.cubicTo(ox + s * 0.18f, oy + s * 0.52f, ox + s * 0.34f, oy + s * 0.4f, ox + s * 0.5f, oy + s * 0.08f);
+                    cv.drawPath(p, pt);
+                }
+            }
+        };
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
+        return v;
+    }
+
+    protected GradientDrawable adCard(int fill, int stroke, int radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill); g.setCornerRadius(dp(radiusDp)); g.setStroke(dp(1), stroke);
+        return g;
+    }
+
+    protected LinearLayout adWatchLabel(String text) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER);
+        r.addView(adIcon(0, 22, Color.WHITE));
+        TextView t = txt(text, Color.WHITE, 17, true);
+        t.setPadding(dp(10), 0, 0, 0);
+        r.addView(t);
+        return r;
+    }
+
     protected void openAdsPage() {
         if (adDlg != null) return;
         final Dialog d = sheetDialog(true);
@@ -370,65 +428,196 @@ abstract class Ads extends Store {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(18), statusH() + dp(6), dp(18), navH() + dp(20));
         root.addView(backBtn(new Runnable() { @Override public void run() { d.dismiss(); } }));
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setFillViewport(true);
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
-        c.setPadding(0, dp(16), 0, 0);
-        ImageView coin = lbCoin(84);
-        c.addView(coin, new LinearLayout.LayoutParams(dp(84), dp(84)));
+        c.setPadding(0, dp(10), 0, dp(10));
+        ImageView coin = lbCoin(72);
+        c.addView(coin, new LinearLayout.LayoutParams(dp(72), dp(72)));
         TextView h = txt(L("اجمع كورة مجانية", "Get free Kora"), 0xFFF8FAFC, 22, true);
         h.setGravity(Gravity.CENTER);
-        c.addView(h, lpm(0, 10, 0, 8));
+        c.addView(h, lpm(0, 8, 0, 4));
         TextView p = txt(L("شاهد إعلانًا قصيرًا واحصل على كورة.", "Watch a short ad and get Kora."), 0xFF94A3B8, 15, false);
         p.setGravity(Gravity.CENTER);
-        c.addView(p, lpm(0, 0, 0, 22));
+        c.addView(p, lpm(0, 0, 0, 12));
+        // شارة الرصيد
+        LinearLayout bal = new LinearLayout(this);
+        bal.setOrientation(LinearLayout.HORIZONTAL);
+        bal.setGravity(Gravity.CENTER_VERTICAL);
+        bal.setPadding(dp(18), dp(8), dp(18), dp(8));
+        bal.setBackground(adCard(0x24F5C35A, 0x8CF5C35A, 24));
+        bal.addView(adIcon(2, 22, 0xFFF5C35A));
+        adBalTv = txt(L("رصيدك: ... كورة", "Balance: ... Kora"), 0xFFF5C35A, 16, true);
+        adBalTv.setPadding(dp(8), 0, 0, 0);
+        bal.addView(adBalTv);
+        c.addView(bal, lpm(0, 0, 0, 14));
         adProg = new LinearLayout(this);
         adProg.setOrientation(LinearLayout.VERTICAL);
         adProg.setGravity(Gravity.CENTER_HORIZONTAL);
-        c.addView(adProg, lpm(0, 0, 0, 18));
-        adWatchBtn = txt(L("📺 شاهد الإعلان", "📺 Watch ad"), Color.WHITE, 17, true);
+        c.addView(adProg, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        adCdTv = txt("", 0xFF94A3B8, 14, false);
+        adCdTv.setGravity(Gravity.CENTER);
+        adCdTv.setBackground(adCard(0x14FFFFFF, 0x26FFFFFF, 16));
+        adCdTv.setPadding(dp(12), dp(12), dp(12), dp(12));
+        c.addView(adCdTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        adWatchBtn = txt("", Color.WHITE, 17, true);
         adWatchBtn.setGravity(Gravity.CENTER);
         adWatchBtn.setPadding(dp(30), dp(16), dp(30), dp(16));
         adWatchBtn.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0xFF14206B, 0xFF2C4BB5, 0xFFF5C35A }) {{ setCornerRadius(dp(16)); }});
         adWatchBtn.setMinWidth(dp(220));
+        adWatchBtn.setText(L("شاهد الإعلان", "Watch ad"));
+        adWatchBtn.setCompoundDrawablePadding(dp(10));
         adWatchBtn.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { adWatch(); } });
-        c.addView(adWatchBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bl.setMargins(0, dp(14), 0, 0);
+        c.addView(adWatchBtn, bl);
         adStatus = txt("", 0xFF94A3B8, 14, false);
         adStatus.setGravity(Gravity.CENTER);
         adStatus.setMinHeight(dp(22));
-        c.addView(adStatus, lpm(0, 16, 0, 0));
-        root.addView(c);
+        c.addView(adStatus, lpm(0, 14, 0, 0));
+        sv.addView(c);
+        root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         d.setContentView(root);
-        d.setOnDismissListener(new DialogInterface.OnDismissListener() { @Override public void onDismiss(DialogInterface di) { if (adDlg == d) { adDlg = null; adStatus = null; adWatchBtn = null; adProg = null; } } });
+        d.setOnDismissListener(new DialogInterface.OnDismissListener() { @Override public void onDismiss(DialogInterface di) { if (adDlg == d) { adDlg = null; adStatus = null; adWatchBtn = null; adProg = null; adBalTv = null; adCdTv = null; adTickOn = false; } } });
         d.show();
         adInitSdk(new Runnable() { @Override public void run() {} });
         adRenderProgress(null);
     }
 
     protected JSONObject adGetProgress() {
+        try {
+            JSONObject o = rmRow(rpc("my_ad_status", "{}"));
+            if (o != null) return o;
+        } catch (Exception e) {}
         try { return rmRow(rpc("my_ad_progress", "{}")); } catch (Exception e) { return null; }
+    }
+
+    protected long adGetPoints() {
+        try {
+            JSONArray a = new JSONArray(get("users?select=points&user_id=eq." + uid));
+            if (a.length() > 0) return a.getJSONObject(0).optLong("points", 0);
+        } catch (Exception ignore) {}
+        return -1;
+    }
+
+    protected View adStatBox(String big, String small, int iconKind) {
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(8), dp(12), dp(8), dp(12));
+        b.setBackground(adCard(0x14FFFFFF, 0x33FFFFFF, 16));
+        TextView a = txt(big, 0xFFF5C35A, 24, true);
+        a.setGravity(Gravity.CENTER);
+        TextView s = txt(small, 0xFF94A3B8, 12, false);
+        s.setGravity(Gravity.CENTER);
+        b.addView(a);
+        b.addView(s);
+        return b;
+    }
+
+    protected void adTick() {
+        if (adCdTv == null) return;
+        long left = adNextAt - System.currentTimeMillis();
+        if (left <= 0) {
+            adCdTv.setText(L("الإعلان التالي متاح الآن", "Your next ad is ready"));
+            adCdTv.setTextColor(0xFF7CE3A1);
+            if (!adBusy) adButton(false, null);
+            return;
+        }
+        long s = (left + 999) / 1000;
+        String tm = String.format(java.util.Locale.US, "%02d:%02d", s / 60, s % 60);
+        adCdTv.setText(L("الإعلان التالي متاح بعد " + tm, "Next ad available in " + tm));
+        adCdTv.setTextColor(0xFFF5C35A);
+        if (!adBusy) adButton(true, null);
+        if (adTickOn) return;
+    }
+
+    protected void adStartTicker() {
+        if (adTickOn || adProg == null) return;
+        adTickOn = true;
+        adProg.postDelayed(new Runnable() { @Override public void run() {
+            if (!adTickOn || adProg == null) { adTickOn = false; return; }
+            adTick();
+            adProg.postDelayed(this, 1000);
+        } }, 1000);
     }
 
     protected void adRenderProgress(final JSONObject given) {
         pool.execute(new Runnable() { @Override public void run() {
             final JSONObject p = given != null ? given : adGetProgress();
+            final long pts = adGetPoints();
             runOnUiThread(new Runnable() { @Override public void run() {
                 if (adProg == null) return;
                 adProg.removeAllViews();
+                if (adBalTv != null && pts >= 0) adBalTv.setText(L("رصيدك: " + pts + T(" كورة"), "Balance: " + pts + " Kora"));
                 if (p == null) return;
                 int per = p.optInt("per", 5), prog = p.optInt("progress", 0), total = p.optInt("total", 0);
-                LinearLayout dots = new LinearLayout(Ads.this);
-                for (int i = 0; i < per; i++) {
-                    View dv = new View(Ads.this);
-                    dv.setBackground(oval(i < prog ? 0xFFFCB045 : 0x26FFFFFF, 0));
-                    LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(16), dp(16));
-                    dl.setMargins(dp(4), 0, dp(4), 0);
-                    dots.addView(dv, dl);
+                int hc = p.optInt("hour_count", 0), hl = p.optInt("hour_limit", 0), dc = p.optInt("day_count", 0), dl = p.optInt("day_limit", 0);
+                int today = p.optInt("coins_today", 0), streak = p.optInt("streak", 0), nextIn = p.optInt("next_in", 0);
+                final boolean hasStatus = p.has("hour_limit");
+                // بطاقة التقدّم + الشريط
+                LinearLayout card = new LinearLayout(Ads.this);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setPadding(dp(16), dp(14), dp(16), dp(16));
+                card.setBackground(adCard(0x14FFFFFF, 0x33FFFFFF, 18));
+                LinearLayout top = new LinearLayout(Ads.this);
+                top.setOrientation(LinearLayout.HORIZONTAL);
+                TextView t1 = txt(L("التقدّم نحو الكورة القادمة", "Progress to next Kora"), 0xFFF8FAFC, 14, false);
+                top.addView(t1, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                TextView t2 = txt(prog + " / " + per, 0xFFF5C35A, 15, true);
+                top.addView(t2);
+                card.addView(top);
+                FrameLayout bar = new FrameLayout(Ads.this);
+                bar.setBackground(adCard(0x26FFFFFF, 0, 6));
+                View fill = new View(Ads.this);
+                fill.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0xFF2C4BB5, 0xFFF5C35A }) {{ setCornerRadius(dp(6)); }});
+                int pct = per > 0 ? Math.max(prog * 100 / per, prog > 0 ? 4 : 0) : 0;
+                final int pctF = pct;
+                final FrameLayout barF = bar;
+                final View fillF = fill;
+                bar.addView(fill, new FrameLayout.LayoutParams(0, dp(10)));
+                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(10));
+                bp.setMargins(0, dp(12), 0, 0);
+                card.addView(bar, bp);
+                bar.post(new Runnable() { @Override public void run() {
+                    ViewGroup.LayoutParams fl = fillF.getLayoutParams();
+                    fl.width = barF.getWidth() * pctF / 100;
+                    fillF.setLayoutParams(fl);
+                } });
+                TextView t3 = txt(L("شاهدت " + total + T(" إعلانًا"), total + " ads watched"), 0xFF94A3B8, 12, false);
+                t3.setPadding(0, dp(8), 0, 0);
+                card.addView(t3);
+                adProg.addView(card, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                if (hasStatus) {
+                    LinearLayout two = new LinearLayout(Ads.this);
+                    two.setOrientation(LinearLayout.HORIZONTAL);
+                    LinearLayout.LayoutParams a = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    a.setMargins(0, 0, dp(5), 0);
+                    LinearLayout.LayoutParams b = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    b.setMargins(dp(5), 0, 0, 0);
+                    two.addView(adStatBox(hc + " / " + hl, L("إعلانات هذه الساعة", "Ads this hour"), 0), a);
+                    two.addView(adStatBox(dc + " / " + dl, L("إعلانات اليوم", "Ads today"), 0), b);
+                    LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    tl.setMargins(0, dp(10), 0, dp(10));
+                    adProg.addView(two, tl);
+                    // كسبت اليوم + السلسلة
+                    LinearLayout two2 = new LinearLayout(Ads.this);
+                    two2.setOrientation(LinearLayout.HORIZONTAL);
+                    LinearLayout.LayoutParams a2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    a2.setMargins(0, 0, dp(5), 0);
+                    LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    b2.setMargins(dp(5), 0, 0, 0);
+                    two2.addView(adStatBox("+" + today, L("كسبت اليوم (كورة)", "Earned today (Kora)"), 2), a2);
+                    two2.addView(adStatBox(String.valueOf(streak), L("أيام متتالية", "Day streak"), 3), b2);
+                    LinearLayout.LayoutParams tl2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    tl2.setMargins(0, 0, 0, dp(10));
+                    adProg.addView(two2, tl2);
                 }
-                adProg.addView(dots);
-                TextView t = txt(L(prog + T(" من ") + per + T(" للكورة القادمة · شاهدت ") + total + T(" إعلانًا"), prog + " of " + per + " to next Kora · " + total + " ads watched"), 0xFF94A3B8, 13, false);
-                t.setPadding(0, dp(8), 0, 0);
-                adProg.addView(t);
+                adNextAt = System.currentTimeMillis() + nextIn * 1000L;
+                adTick();
+                adStartTicker();
             } });
         } });
     }
@@ -452,7 +641,7 @@ abstract class Ads extends Store {
 
     protected void adEnd() {
         adBusy = false;
-        adButton(false, L("📺 شاهد الإعلان", "📺 Watch ad"));
+        adButton(false, L("شاهد الإعلان", "Watch ad"));
     }
 
     protected void adLoadAndShow() {
@@ -510,7 +699,7 @@ abstract class Ads extends Store {
                     runOnUiThread(new Runnable() { @Override public void run() {
                         loadBalance();
                         adRenderProgress(p);
-                        adStatus(prog == 0 ? L("🎉 حصلت على +1 كورة", "🎉 You got +1 Kora") : L("تم ✅ التقدّم: " + prog + T(" من ") + per + T(" إعلانات للكورة القادمة"), "Done ✅ Progress: " + prog + " of " + per + " ads for the next Kora"), false);
+                        adStatus(prog == 0 ? L("حصلت على +1 كورة", "You got +1 Kora") : L("تم. التقدّم: " + prog + T(" من ") + per + T(" إعلانات للكورة القادمة"), "Done. Progress: " + prog + " of " + per + " ads for the next Kora"), false);
                     } });
                     return;
                 }
