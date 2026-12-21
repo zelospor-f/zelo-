@@ -362,6 +362,7 @@ abstract class Ads extends Store {
     // ---------- صفحة «اربح كورة» ----------
     protected TextView adBalTv, adCdTv;
     protected LinearLayout adStats;
+    protected android.widget.ScrollView adSv;
     protected long adNextAt = 0;
     protected boolean adTickOn = false;
 
@@ -430,6 +431,9 @@ abstract class Ads extends Store {
         root.addView(backBtn(new Runnable() { @Override public void run() { d.dismiss(); } }));
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setFillViewport(true);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        adSv = sv;
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -482,7 +486,7 @@ abstract class Ads extends Store {
         sv.addView(c);
         root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         d.setContentView(root);
-        d.setOnDismissListener(new DialogInterface.OnDismissListener() { @Override public void onDismiss(DialogInterface di) { if (adDlg == d) { adDlg = null; adStatus = null; adWatchBtn = null; adProg = null; adBalTv = null; adCdTv = null; adTickOn = false; } } });
+        d.setOnDismissListener(new DialogInterface.OnDismissListener() { @Override public void onDismiss(DialogInterface di) { if (adDlg == d) { adDlg = null; adStatus = null; adWatchBtn = null; adProg = null; adBalTv = null; adCdTv = null; adSv = null; adTickOn = false; } } });
         d.show();
         adInitSdk(new Runnable() { @Override public void run() {} });
         adRenderProgress(null);
@@ -619,6 +623,7 @@ abstract class Ads extends Store {
                     tl2.setMargins(-dp(5), 0, -dp(5), dp(10));
                     adProg.addView(two2, tl2);
                 }
+                if (adSv != null) adSv.post(new Runnable() { @Override public void run() { if (adSv != null) adSv.scrollTo(0, 0); } });
                 adNextAt = System.currentTimeMillis() + nextIn * 1000L;
                 adTick();
                 adStartTicker();
