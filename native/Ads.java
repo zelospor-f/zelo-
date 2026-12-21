@@ -449,7 +449,7 @@ abstract class Ads extends Store {
         bal.setPadding(dp(18), dp(8), dp(18), dp(8));
         bal.setBackground(adCard(0x24F5C35A, 0x8CF5C35A, 24));
         bal.addView(adIcon(2, 22, 0xFFF5C35A));
-        adBalTv = txt(L("رصيدك: ... كورة", "Balance: ... Kora"), 0xFFF5C35A, 16, true);
+        adBalTv = txt(String.format(T("رصيدك: %s كورة"), "..."), 0xFFF5C35A, 16, true);
         adBalTv.setPadding(dp(8), 0, 0, 0);
         bal.addView(adBalTv);
         LinearLayout.LayoutParams balLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -469,7 +469,7 @@ abstract class Ads extends Store {
         adWatchBtn.setPadding(dp(30), dp(16), dp(30), dp(16));
         adWatchBtn.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0xFF14206B, 0xFF2C4BB5, 0xFFF5C35A }) {{ setCornerRadius(dp(16)); }});
         adWatchBtn.setMinWidth(dp(220));
-        adWatchBtn.setText(L("شاهد الإعلان", "Watch ad"));
+        adWatchBtn.setText(T("شاهد الإعلان"));
         adWatchBtn.setCompoundDrawablePadding(dp(10));
         adWatchBtn.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { adWatch(); } });
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -524,14 +524,14 @@ abstract class Ads extends Store {
         if (adCdTv == null) return;
         long left = adNextAt - System.currentTimeMillis();
         if (left <= 0) {
-            adCdTv.setText(L("الإعلان التالي متاح الآن", "Your next ad is ready"));
+            adCdTv.setText(T("الإعلان التالي متاح الآن"));
             adCdTv.setTextColor(0xFF7CE3A1);
             if (!adBusy) adButton(false, null);
             return;
         }
         long s = (left + 999) / 1000;
         String tm = String.format(java.util.Locale.US, "%02d:%02d", s / 60, s % 60);
-        adCdTv.setText(L("الإعلان التالي متاح بعد " + tm, "Next ad available in " + tm));
+        adCdTv.setText(String.format(T("الإعلان التالي متاح بعد %s"), tm));
         adCdTv.setTextColor(0xFFF5C35A);
         if (!adBusy) adButton(true, null);
         if (adTickOn) return;
@@ -554,7 +554,7 @@ abstract class Ads extends Store {
             runOnUiThread(new Runnable() { @Override public void run() {
                 if (adProg == null) return;
                 adProg.removeAllViews();
-                if (adBalTv != null && pts >= 0) adBalTv.setText(L("رصيدك: " + pts + T(" كورة"), "Balance: " + pts + " Kora"));
+                if (adBalTv != null && pts >= 0) adBalTv.setText(String.format(T("رصيدك: %s كورة"), String.valueOf(pts)));
                 if (p == null) return;
                 int per = p.optInt("per", 5), prog = p.optInt("progress", 0), total = p.optInt("total", 0);
                 int hc = p.optInt("hour_count", 0), hl = p.optInt("hour_limit", 0), dc = p.optInt("day_count", 0), dl = p.optInt("day_limit", 0);
@@ -567,7 +567,7 @@ abstract class Ads extends Store {
                 card.setBackground(adCard(0x14FFFFFF, 0x33FFFFFF, 18));
                 LinearLayout top = new LinearLayout(Ads.this);
                 top.setOrientation(LinearLayout.HORIZONTAL);
-                TextView t1 = txt(L("التقدّم نحو الكورة القادمة", "Progress to next Kora"), 0xFFF8FAFC, 14, false);
+                TextView t1 = txt(T("التقدّم نحو الكورة القادمة"), 0xFFF8FAFC, 14, false);
                 top.addView(t1, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 TextView t2 = txt(prog + " / " + per, 0xFFF5C35A, 15, true);
                 t2.setTextDirection(View.TEXT_DIRECTION_LTR);
@@ -590,7 +590,7 @@ abstract class Ads extends Store {
                     fl.width = barF.getWidth() * pctF / 100;
                     fillF.setLayoutParams(fl);
                 } });
-                TextView t3 = txt(L("شاهدت " + total + T(" إعلانًا"), total + " ads watched"), 0xFF94A3B8, 12, false);
+                TextView t3 = txt(String.format(T("شاهدت %s إعلانًا"), String.valueOf(total)), 0xFF94A3B8, 12, false);
                 t3.setPadding(0, dp(8), 0, 0);
                 card.addView(t3);
                 adProg.addView(card, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -601,8 +601,8 @@ abstract class Ads extends Store {
                     a.setMargins(dp(5), 0, dp(5), 0);
                     LinearLayout.LayoutParams b = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                     b.setMargins(dp(5), 0, dp(5), 0);
-                    two.addView(adStatBox(hc + " / " + hl, L("إعلانات هذه الساعة", "Ads this hour"), 0), a);
-                    two.addView(adStatBox(dc + " / " + dl, L("إعلانات اليوم", "Ads today"), 0), b);
+                    two.addView(adStatBox(hc + " / " + hl, T("إعلانات هذه الساعة"), 0), a);
+                    two.addView(adStatBox(dc + " / " + dl, T("إعلانات اليوم"), 0), b);
                     LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                     tl.setMargins(-dp(5), dp(10), -dp(5), dp(10));
                     adProg.addView(two, tl);
@@ -613,8 +613,8 @@ abstract class Ads extends Store {
                     a2.setMargins(dp(5), 0, dp(5), 0);
                     LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                     b2.setMargins(dp(5), 0, dp(5), 0);
-                    two2.addView(adStatBox("+" + today, L("كسبت اليوم (كورة)", "Earned today (Kora)"), 2), a2);
-                    two2.addView(adStatBox(String.valueOf(streak), L("أيام متتالية", "Day streak"), 3), b2);
+                    two2.addView(adStatBox("+" + today, T("كسبت اليوم (كورة)"), 2), a2);
+                    two2.addView(adStatBox(String.valueOf(streak), T("أيام متتالية"), 3), b2);
                     LinearLayout.LayoutParams tl2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                     tl2.setMargins(-dp(5), 0, -dp(5), dp(10));
                     adProg.addView(two2, tl2);
@@ -645,7 +645,7 @@ abstract class Ads extends Store {
 
     protected void adEnd() {
         adBusy = false;
-        adButton(false, L("شاهد الإعلان", "Watch ad"));
+        adButton(false, T("شاهد الإعلان"));
     }
 
     protected void adLoadAndShow() {
@@ -703,7 +703,7 @@ abstract class Ads extends Store {
                     runOnUiThread(new Runnable() { @Override public void run() {
                         loadBalance();
                         adRenderProgress(p);
-                        adStatus(prog == 0 ? L("حصلت على +1 كورة", "You got +1 Kora") : L("تم. التقدّم: " + prog + T(" من ") + per + T(" إعلانات للكورة القادمة"), "Done. Progress: " + prog + " of " + per + " ads for the next Kora"), false);
+                        adStatus(prog == 0 ? T("حصلت على +1 كورة") : String.format(T("تم. التقدّم: %1$s من %2$s إعلانات للكورة القادمة"), String.valueOf(prog), String.valueOf(per)), false);
                     } });
                     return;
                 }
