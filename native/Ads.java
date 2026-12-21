@@ -111,7 +111,7 @@ abstract class Ads extends Store {
     // ---------- Unity Ads (بديل AdMob المعلّق) ----------
     protected static final boolean USE_UNITY = true;          // true = إعلانات Unity بدل AdMob
     protected static final boolean UNITY_TEST = false;        // false = إعلانات حقيقية (سجّل هاتفك في Unity: Settings > Test device)
-    protected static final boolean UNITY_REWARD_ON = false;   // لا تجعلها true قبل نشر دالة ad-reward-unity ووصول سرّ Unity
+    protected static final boolean UNITY_REWARD_ON = true;   // لا تجعلها true قبل نشر دالة ad-reward-unity ووصول سرّ Unity
     protected static final String UNITY_GAME_ID = "800543232";
     protected static final String UNITY_REWARDED = "BP_Rewarded_Android";
     protected static final String UNITY_INTERSTITIAL = "BP_Interstitial_Android";
