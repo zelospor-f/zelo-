@@ -80,6 +80,7 @@ abstract class Leaderboard extends GuessPlayer {
     }
 
     protected String ldTab = "clubs";
+    protected String ldInvPeriod = "week";
     protected Dialog ldDialog;
     protected LinearLayout ldRoot;
     protected FrameLayout ldHolder;
@@ -203,9 +204,16 @@ abstract class Leaderboard extends GuessPlayer {
         ldRoot.addView(head, hl);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tl.setMargins(0, 0, 0, dp(14));
-        ldRoot.addView(lbTabBar(new String[] { L("الأندية", "Clubs"), L("التحديات", "Challenges") }, ldTab.equals("clubs") ? 0 : 1, new TabPick() {
-            @Override public void on(int i) { ldTab = i == 0 ? "clubs" : "challenges"; ldDraw(); }
+        ldRoot.addView(lbTabBar(new String[] { L("الأندية", "Clubs"), L("التحديات", "Challenges"), T("الدعوات") }, ldTab.equals("clubs") ? 0 : (ldTab.equals("challenges") ? 1 : 2), new TabPick() {
+            @Override public void on(int i) { ldTab = i == 0 ? "clubs" : (i == 1 ? "challenges" : "invites"); ldDraw(); }
         }), tl);
+        if (ldTab.equals("invites")) {
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            pl.setMargins(0, 0, 0, dp(12));
+            ldRoot.addView(lbTabBar(new String[] { T("هذا الأسبوع"), T("الكل") }, ldInvPeriod.equals("week") ? 0 : 1, new TabPick() {
+                @Override public void on(int i) { ldInvPeriod = i == 0 ? "week" : "all"; ldDraw(); }
+            }), pl);
+        }
         final LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         TextView ld = tv(MUTED, 15, true);
@@ -223,7 +231,7 @@ abstract class Leaderboard extends GuessPlayer {
                 final long[] barPts = { 0 };
                 boolean ok = true;
                 try {
-                    if (tab.equals("clubs")) ldClubsData(list, bar, barPts); else ldChallengesData(list, bar, barPts);
+                    if (tab.equals("clubs")) ldClubsData(list, bar, barPts); else if (tab.equals("invites")) ldInvitesData(list, bar, barPts); else ldChallengesData(list, bar, barPts);
                 } catch (Exception e) { ok = false; }
                 final boolean fok = ok;
                 runOnUiThread(new Runnable() {
@@ -232,7 +240,7 @@ abstract class Leaderboard extends GuessPlayer {
                         body.removeAllViews();
                         if (!fok) { body.addView(lbEmpty(L("تعذّر تحميل البيانات", "Could not load data"))); return; }
                         if (list.isEmpty()) {
-                            body.addView(lbEmpty(tab.equals("clubs") ? tr("noClubsYet", "لا توجد أندية بعد. كن أول من يختار ناديه!", "No clubs yet. Be the first to pick yours!") : L("لا توجد نتائج هذا الأسبوع بعد", "No results this week yet")));
+                            body.addView(lbEmpty(tab.equals("clubs") ? tr("noClubsYet", "لا توجد أندية بعد. كن أول من يختار ناديه!", "No clubs yet. Be the first to pick yours!") : (tab.equals("invites") ? T("لا توجد دعوات مؤكَّدة بعد") : L("لا توجد نتائج هذا الأسبوع بعد", "No results this week yet"))));
                             return;
                         }
                         if (tab.equals("challenges")) {
@@ -344,6 +352,23 @@ abstract class Leaderboard extends GuessPlayer {
             it.meText = L("أنت", "You");
             out.add(it);
             if (it.me) { bar[0] = L("مركزك في التحدّي", "Your rank"); bar[1] = ""; barPts[0] = it.pts; }
+        }
+    }
+
+    // ترتيب الدعوات: المؤكَّدة فقط (مدعوّون حقيقيون نشطون)
+    protected void ldInvitesData(List<LbItem> out, String[] bar, long[] barPts) throws Exception {
+        JSONArray rows = new JSONArray(rpc("invite_leaderboard", "{\"p_period\":\"" + ldInvPeriod + "\"}"));
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject x = rows.getJSONObject(i);
+            LbItem it = new LbItem();
+            it.name = x.optString("username", "").length() > 0 && !x.isNull("username") ? x.optString("username") : L("مستخدم", "User");
+            it.pts = x.optLong("cnt", 0);
+            it.photo = x.isNull("photo_url") ? "" : x.optString("photo_url", "");
+            it.unit = T("دعوة");
+            it.me = uid != null && uid.equals(x.optString("user_id", ""));
+            it.meText = L("أنت", "You");
+            out.add(it);
+            if (it.me) { bar[0] = T("مركزك في الدعوات"); bar[1] = ""; barPts[0] = it.pts; }
         }
     }
 
