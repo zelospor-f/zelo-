@@ -452,7 +452,9 @@ abstract class Ads extends Store {
         adBalTv = txt(L("رصيدك: ... كورة", "Balance: ... Kora"), 0xFFF5C35A, 16, true);
         adBalTv.setPadding(dp(8), 0, 0, 0);
         bal.addView(adBalTv);
-        c.addView(bal, lpm(0, 0, 0, 14));
+        LinearLayout.LayoutParams balLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        balLp.setMargins(0, 0, 0, dp(14));
+        c.addView(bal, balLp);
         adProg = new LinearLayout(this);
         adProg.setOrientation(LinearLayout.VERTICAL);
         adProg.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -510,6 +512,7 @@ abstract class Ads extends Store {
         b.setBackground(adCard(0x14FFFFFF, 0x33FFFFFF, 16));
         TextView a = txt(big, 0xFFF5C35A, 24, true);
         a.setGravity(Gravity.CENTER);
+        a.setTextDirection(View.TEXT_DIRECTION_LTR);
         TextView s = txt(small, 0xFF94A3B8, 12, false);
         s.setGravity(Gravity.CENTER);
         b.addView(a);
@@ -567,6 +570,7 @@ abstract class Ads extends Store {
                 TextView t1 = txt(L("التقدّم نحو الكورة القادمة", "Progress to next Kora"), 0xFFF8FAFC, 14, false);
                 top.addView(t1, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 TextView t2 = txt(prog + " / " + per, 0xFFF5C35A, 15, true);
+                t2.setTextDirection(View.TEXT_DIRECTION_LTR);
                 top.addView(t2);
                 card.addView(top);
                 FrameLayout bar = new FrameLayout(Ads.this);
@@ -594,25 +598,25 @@ abstract class Ads extends Store {
                     LinearLayout two = new LinearLayout(Ads.this);
                     two.setOrientation(LinearLayout.HORIZONTAL);
                     LinearLayout.LayoutParams a = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                    a.setMargins(0, 0, dp(5), 0);
+                    a.setMargins(dp(5), 0, dp(5), 0);
                     LinearLayout.LayoutParams b = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                    b.setMargins(dp(5), 0, 0, 0);
+                    b.setMargins(dp(5), 0, dp(5), 0);
                     two.addView(adStatBox(hc + " / " + hl, L("إعلانات هذه الساعة", "Ads this hour"), 0), a);
                     two.addView(adStatBox(dc + " / " + dl, L("إعلانات اليوم", "Ads today"), 0), b);
                     LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    tl.setMargins(0, dp(10), 0, dp(10));
+                    tl.setMargins(-dp(5), dp(10), -dp(5), dp(10));
                     adProg.addView(two, tl);
                     // كسبت اليوم + السلسلة
                     LinearLayout two2 = new LinearLayout(Ads.this);
                     two2.setOrientation(LinearLayout.HORIZONTAL);
                     LinearLayout.LayoutParams a2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                    a2.setMargins(0, 0, dp(5), 0);
+                    a2.setMargins(dp(5), 0, dp(5), 0);
                     LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                    b2.setMargins(dp(5), 0, 0, 0);
+                    b2.setMargins(dp(5), 0, dp(5), 0);
                     two2.addView(adStatBox("+" + today, L("كسبت اليوم (كورة)", "Earned today (Kora)"), 2), a2);
                     two2.addView(adStatBox(String.valueOf(streak), L("أيام متتالية", "Day streak"), 3), b2);
                     LinearLayout.LayoutParams tl2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    tl2.setMargins(0, 0, 0, dp(10));
+                    tl2.setMargins(-dp(5), 0, -dp(5), dp(10));
                     adProg.addView(two2, tl2);
                 }
                 adNextAt = System.currentTimeMillis() + nextIn * 1000L;
