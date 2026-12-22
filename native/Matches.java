@@ -415,14 +415,70 @@ abstract class Matches extends Leaderboard {
         rooms.setPadding(dp(15), 0, dp(15), dp(15));
         TextView r1 = txt("💬 " + L("غرفة المباراة", "Match room"), GOLD, 14, true);
         r1.setGravity(Gravity.CENTER); r1.setBackground(rbg(0x0DFFFFFF, 0x59F5C35A, 12)); r1.setPadding(0, dp(11), 0, dp(11));
-        r1.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openMatchRoom(String.valueOf(id)); } });
-        TextView r2 = txt("➕ " + L("إنشاء غرفة", "Create room"), 0xFFCBD5E1, 13, true);
+        r1.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openRoomsHub(); } });
+        final TextView r2 = txt("➕ " + L("إنشاء غرفة", "Create room"), 0xFFCBD5E1, 13, true);
         r2.setGravity(Gravity.CENTER); r2.setBackground(rbg(0, 0x40FFFFFF, 12)); r2.setPadding(0, dp(10), 0, dp(10));
+        applyCreateLock(r2, when - 60L * 60000L, "➕ " + L("إنشاء غرفة", "Create room"), new Runnable() { @Override public void run() { r2.setTextColor(0xFFCBD5E1); r2.setBackground(rbg(0, 0x40FFFFFF, 12)); } });
         r2.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { createMatchRoom(String.valueOf(id)); } });
         rooms.addView(r1, lpm(0, 0, 0, 0)); rooms.addView(r2, lpm(0, 8, 0, 0));
         card.addView(rooms);
         card.setLayoutParams(lpm(0, 0, 0, 15));
         return card;
+    }
+
+
+    // ===== قفل وعدّاد زر «إنشاء غرفة» قبل فتح الغرفة =====
+    protected static class LockIc extends Drawable {
+        final int px, color; final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        LockIc(int px, int color) { this.px = px; this.color = color; }
+        @Override public int getIntrinsicWidth() { return px; }
+        @Override public int getIntrinsicHeight() { return px; }
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(ColorFilter f) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        @Override public void draw(Canvas c) {
+            c.save(); c.translate(getBounds().left, getBounds().top); float sc = px / 24f; c.scale(sc, sc);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.8f); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); p.setColor(color);
+            c.drawRoundRect(new RectF(5, 11, 19, 20), 2.5f, 2.5f, p);
+            Path sh = new Path(); sh.moveTo(8, 11); sh.lineTo(8, 8); sh.cubicTo(8, 2.5f, 16, 2.5f, 16, 8); sh.lineTo(16, 11);
+            c.drawPath(sh, p);
+            c.restore();
+        }
+    }
+
+    protected String roomCountdownText(long openMs) {
+        long diff = openMs - System.currentTimeMillis();
+        if (diff <= 0) return null;
+        long mins = (diff + 59999L) / 60000L;
+        if (mins >= 1440) return String.format(T("بعد %s يوم"), String.valueOf(mins / 1440));
+        if (mins >= 60) {
+            long h = mins / 60, m = mins % 60;
+            if (m == 0) return String.format(T("بعد %s س"), String.valueOf(h));
+            return String.format(T("بعد %1$s س و%2$s د"), String.valueOf(h), String.valueOf(m));
+        }
+        return String.format(T("بعد %s د"), String.valueOf(mins));
+    }
+
+    // يطبّق الشكل المقفل مع العدّاد، أو الشكل العادي عند حلول الموعد؛ ويتجدّد كل دقيقة
+    protected void applyCreateLock(final TextView btn, final long openMs, final String normalText, final Runnable normalStyle) {
+        String cd = roomCountdownText(openMs);
+        if (cd == null) {
+            btn.setCompoundDrawables(null, null, null, null);
+            btn.setText(normalText);
+            normalStyle.run();
+            return;
+        }
+        btn.setText(L("إنشاء غرفة", "Create room") + "  |  " + cd);
+        btn.setTextColor(GOLD);
+        LockIc ic = new LockIc(dp(16), GOLD); ic.setBounds(0, 0, dp(16), dp(16));
+        btn.setCompoundDrawablesRelative(ic, null, null, null);
+        btn.setCompoundDrawablePadding(dp(6));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(20)); g.setColor(0x14F5C35A); g.setStroke(dp(1), 0x99F5C35A, dp(4), dp(3));
+        btn.setBackground(g);
+        btn.postDelayed(new Runnable() { @Override public void run() {
+            if (btn.isAttachedToWindow()) applyCreateLock(btn, openMs, normalText, normalStyle);
+        } }, 30000);
     }
 
     // زر التوقع: توقّع واكسب / تم التوقع / مغلق

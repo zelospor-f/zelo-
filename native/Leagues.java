@@ -356,9 +356,10 @@ abstract class Leagues extends Matches {
             LinearLayout rt = new LinearLayout(this);
             TextView c1 = txt("💬 " + L("غرفة المباراة", "Match room"), GOLD, 12, true);
             c1.setPadding(dp(11), dp(5), dp(11), dp(5)); c1.setBackground(btnGlass(20, 0x99F5C35A, 1));
-            c1.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openMatchRoom(String.valueOf(id)); } });
-            TextView c2 = txt("＋ " + L("إنشاء غرفة", "Create room"), 0xFFFFD98A, 12, true);
+            c1.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openRoomsHub(); } });
+            final TextView c2 = txt("＋ " + L("إنشاء غرفة", "Create room"), 0xFFFFD98A, 12, true);
             c2.setPadding(dp(11), dp(5), dp(11), dp(5)); c2.setBackground(btnGlass(20, 0xB3F5C35A, 1));
+            if (!live) applyCreateLock(c2, when - 60L * 60000L, "＋ " + L("إنشاء غرفة", "Create room"), new Runnable() { @Override public void run() { c2.setTextColor(0xFFFFD98A); c2.setBackground(btnGlass(20, 0xB3F5C35A, 1)); } });
             c2.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { createMatchRoom(String.valueOf(id)); } });
             rt.addView(c1);
             View sp = new View(this);
