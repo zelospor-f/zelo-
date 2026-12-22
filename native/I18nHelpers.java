@@ -105,9 +105,10 @@ abstract class I18nHelpers extends Billing {
     protected static final Map<String, String> TEAM_CREST = new java.util.concurrent.ConcurrentHashMap<String, String>();
     protected static final Map<String, String> TEAM_AR = new java.util.concurrent.ConcurrentHashMap<String, String>();
     protected String teamName(String n) {
-        if (n == null || n.length() == 0 || !isAr()) return n;
+        if (n == null || n.length() == 0) return n;
         String v = TEAM_AR.get(n.trim().toLowerCase());
-        return v == null ? n : v;
+        if (v == null) return n;
+        return isAr() ? v : L(v, n);
     }
     // للبحث: الاسم الإنجليزي + العربي معاً
     protected String teamHay(String n) {
@@ -284,7 +285,7 @@ abstract class I18nHelpers extends Billing {
         if (club == null) return "";
         boolean ar = isAr();
         String a = club.length > 2 ? club[2] : "", e = club.length > 3 ? club[3] : "";
-        String r = ar ? (a.length() > 0 ? a : e) : (e.length() > 0 ? e : a);
+        String r = ar ? (a.length() > 0 ? a : e) : ((a.length() > 0 && e.length() > 0) ? L(a, e) : (e.length() > 0 ? e : a));
         return r == null ? "" : r;
     }
 
