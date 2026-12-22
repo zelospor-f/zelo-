@@ -435,6 +435,72 @@ abstract class Base extends Activity {
 
     protected int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
 
+    // ===== أيقونات خطية بدل الإيموجي (توحيد التصميم) =====
+    protected static final String[] LI_EMO = { "✅", "🏆", "⚽", "👥", "⏳", "🎁", "🚫", "🎬", "🔥", "💬", "⚡", "👑", "🔒", "🔔", "🚩", "🌐" };
+    protected static class LineIc extends Drawable {
+        final int t, color, px; final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        LineIc(int t, int color, int px) { this.t = t; this.color = color; this.px = px; }
+        @Override public int getIntrinsicWidth() { return px; }
+        @Override public int getIntrinsicHeight() { return px; }
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(ColorFilter f) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        private Path poly(float... v) { Path q = new Path(); q.moveTo(v[0], v[1]); for (int i = 2; i < v.length; i += 2) q.lineTo(v[i], v[i + 1]); return q; }
+        @Override public void draw(Canvas c) {
+            c.save(); c.translate(getBounds().left, getBounds().top); float sc = px / 24f; c.scale(sc, sc);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.7f); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); p.setColor(color);
+            switch (t) {
+                case 0: c.drawCircle(12, 12, 9, p); c.drawPath(poly(8, 12.5f, 11, 15.5f, 16, 9.5f), p); break;
+                case 1: { Path q = new Path(); q.moveTo(8, 4); q.lineTo(16, 4); q.lineTo(16, 10); q.arcTo(new RectF(8, 6, 16, 14), 0, 180, false); q.close(); c.drawPath(q, p);
+                    c.drawPath(poly(8, 6, 5, 6, 5, 8, 8, 11), p); c.drawPath(poly(16, 6, 19, 6, 19, 8, 16, 11), p); c.drawLine(12, 14, 12, 18, p); c.drawLine(8, 20, 16, 20, p); break; }
+                case 2: { c.drawCircle(12, 12, 9, p); Path q = poly(12, 8, 15.5f, 10.5f, 14.2f, 14.5f, 9.8f, 14.5f, 8.5f, 10.5f); q.close(); c.drawPath(q, p);
+                    c.drawLine(12, 3, 12, 8, p); c.drawLine(3.5f, 9.5f, 8.5f, 10.5f, p); c.drawLine(20.5f, 9.5f, 15.5f, 10.5f, p); c.drawLine(7, 19, 9.8f, 14.5f, p); c.drawLine(17, 19, 14.2f, 14.5f, p); break; }
+                case 3: { c.drawCircle(9, 9, 3.2f, p); Path a = new Path(); a.moveTo(3, 19); a.quadTo(3.8f, 14, 9, 14); a.quadTo(14.2f, 14, 15, 19); c.drawPath(a, p);
+                    c.drawCircle(17, 9.5f, 2.5f, p); Path b = new Path(); b.moveTo(16.5f, 14); b.quadTo(20.5f, 14.1f, 21, 18); c.drawPath(b, p); break; }
+                case 4: { c.drawLine(6, 3, 18, 3, p); c.drawLine(6, 21, 18, 21, p);
+                    Path a = new Path(); a.moveTo(7, 3); a.cubicTo(7, 8, 12, 8, 12, 12); a.cubicTo(12, 16, 7, 16, 7, 21); c.drawPath(a, p);
+                    Path b = new Path(); b.moveTo(17, 3); b.cubicTo(17, 8, 12, 8, 12, 12); b.cubicTo(12, 16, 17, 16, 17, 21); c.drawPath(b, p); break; }
+                case 5: { c.drawRoundRect(new RectF(4, 9, 20, 20), 2, 2, p); c.drawRect(new RectF(3, 6, 21, 9), p); c.drawLine(12, 6, 12, 20, p);
+                    Path a = new Path(); a.moveTo(12, 6); a.cubicTo(11, 3, 7, 3, 8, 5); a.cubicTo(9, 6.5f, 11, 6, 12, 6); c.drawPath(a, p);
+                    Path b = new Path(); b.moveTo(12, 6); b.cubicTo(13, 3, 17, 3, 16, 5); b.cubicTo(15, 6.5f, 13, 6, 12, 6); c.drawPath(b, p); break; }
+                case 6: c.drawCircle(12, 12, 9, p); c.drawLine(5.6f, 5.6f, 18.4f, 18.4f, p); break;
+                case 7: c.drawRoundRect(new RectF(3, 6, 21, 20), 2.5f, 2.5f, p); c.drawLine(3, 10, 21, 10, p); c.drawLine(7, 6, 9, 10, p); c.drawLine(12, 6, 14, 10, p); c.drawLine(17, 6, 19, 10, p); break;
+                case 8: { Path q = new Path(); q.moveTo(12, 3); q.cubicTo(13, 6, 17, 8, 17, 13); q.arcTo(new RectF(7, 8, 17, 18), 0, 180, false);
+                    q.cubicTo(7, 11, 8, 10, 9, 9); q.cubicTo(9, 11, 10, 12, 11, 12); q.cubicTo(12, 9, 11, 6, 12, 3); q.close(); c.drawPath(q, p); break; }
+                case 9: { Path q = poly(4, 5, 20, 5, 20, 16, 9, 16, 4, 20); q.close(); c.drawPath(q, p); break; }
+                case 10: { Path q = poly(13, 2, 5, 13, 11, 13, 10, 22, 18, 10, 12, 10); q.close(); c.drawPath(q, p); break; }
+                case 11: { Path q = poly(3, 17, 2, 7, 7, 11, 12, 3, 17, 11, 22, 7, 21, 17); q.close(); c.drawPath(q, p); c.drawLine(4, 20, 20, 20, p); break; }
+                case 12: { c.drawRoundRect(new RectF(5, 11, 19, 20), 2.5f, 2.5f, p); Path a = new Path(); a.moveTo(8, 11); a.lineTo(8, 8); a.cubicTo(8, 2.5f, 16, 2.5f, 16, 8); a.lineTo(16, 11); c.drawPath(a, p); break; }
+                case 13: { Path q = new Path(); q.moveTo(6, 16); q.lineTo(6, 11); q.arcTo(new RectF(6, 5, 18, 17), 180, 180, false); q.lineTo(18, 16); q.lineTo(20, 18); q.lineTo(4, 18); q.close(); c.drawPath(q, p); c.drawLine(10, 21, 14, 21, p); break; }
+                case 14: c.drawLine(5, 21, 5, 4, p); c.drawPath(poly(5, 4, 16, 4, 14, 8, 16, 12, 5, 12), p); break;
+                default: c.drawCircle(12, 12, 9, p); c.drawLine(3, 12, 21, 12, p); c.drawOval(new RectF(8.5f, 3, 15.5f, 21), p); break;
+            }
+            c.restore();
+        }
+    }
+
+    // إن بدأ النص بإيموجي معروف يليه فراغ: نستبدله بأيقونة خطية داخل النص
+    protected CharSequence liText(String s, int color, int sizeSp) {
+        if (s == null || s.length() < 3) return s;
+        for (int i = 0; i < LI_EMO.length; i++) {
+            String e = LI_EMO[i];
+            if (s.startsWith(e)) {
+                int k = e.length();
+                if (k < s.length() && s.charAt(k) == '\uFE0F') k++;
+                if (k >= s.length() || s.charAt(k) != ' ') return s;
+                String rest = s.substring(k + 1);
+                if (rest.length() == 0 || rest.matches("\\d+")) return s;
+                int px = (int) (sizeSp * getResources().getDisplayMetrics().scaledDensity * 1.15f);
+                LineIc ic = new LineIc(i, color, px);
+                ic.setBounds(0, -(int) (px * 0.82f), px, (int) (px * 0.18f));
+                android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder("\uFFFC " + rest);
+                sb.setSpan(new android.text.style.ImageSpan(ic, android.text.style.ImageSpan.ALIGN_BASELINE), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                return sb;
+            }
+        }
+        return s;
+    }
+
     // أيقونات مرسومة بنفس أشكال الصفحة القديمة (0 تعليق، 1 تمريرة، 2 هدف، 3 مشاهدات، 4 حفظ، 5 مشاركة)
     protected static class Ic extends Drawable {
         final int type, color, px;
@@ -1015,14 +1081,23 @@ abstract class Base extends Activity {
                     BitmapFactory.Options o2 = new BitmapFactory.Options();
                     o2.inSampleSize = ss;
                     final Bitmap bm = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o2);
-                    if (bm == null) return;
+                    if (bm == null) { loadImageFailed(u, iv); return; }
                     cache.put(u, bm);
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
                             if (u.equals(iv.getTag())) iv.setImageBitmap(bm);
                         }
                     });
-                } catch (Exception ignore) {}
+                } catch (Exception ignore) { loadImageFailed(u, iv); }
+            }
+        });
+    }
+
+    // عند فشل تحميل الصورة: نزيل المربع الكحلي المؤقت ليظهر الحرف الاحتياطي تحته
+    protected void loadImageFailed(final String u, final ImageView iv) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                if (u != null && u.equals(iv.getTag())) iv.setImageDrawable(null);
             }
         });
     }

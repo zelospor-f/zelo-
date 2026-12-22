@@ -125,7 +125,7 @@ abstract class Matches extends Leaderboard {
     protected LinearLayout.LayoutParams lpw(float w) { return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, w); }
     protected TextView txt(String s, int color, int size, boolean bold) {
         TextView t = tv(color, size, bold);
-        t.setText(s);
+        t.setText(liText(s, color, size));
         return t;
     }
     protected LinearLayout uRoot() {
