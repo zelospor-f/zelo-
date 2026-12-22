@@ -2605,8 +2605,9 @@ public class Home extends Stories {
     protected void refresh() {
         if (loading) return;
         if (newPill != null) newPill.setVisibility(View.GONE);
-        items.clear();
-        stats.clear();
+        // لا نفرّغ القائمة: تبقى المنشورات والأرقام ظاهرة حتى تصل الصفحة الجديدة فتحل محلها بسلاسة
+        feedFromCache = (items == homeItems) && !items.isEmpty();
+        if (!feedFromCache) { items.clear(); stats.clear(); }
         offset = 0;
         endReached = false;
         refreshUi();
