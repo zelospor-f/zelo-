@@ -96,6 +96,7 @@ abstract class Stats extends Settings {
             @Override public void run() {
                 JSONObject o = null;
                 try { o = new JSONObject(rpc("my_stats", new JSONObject().put("p_days", days).toString())); } catch (Exception ignore) {}
+                if (o != null) { try { o.put("inv_list", new JSONArray(rpc("my_invited_list", "{\"p_limit\":100}"))); } catch (Exception ignore) {} }
                 final JSONObject fo = o;
                 runOnUiThread(new Runnable() { @Override public void run() {
                     if (sxDlg == null) return;
@@ -548,17 +549,67 @@ abstract class Stats extends Settings {
             tr.addView(cell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
         rc.addView(tr);
-        JSONArray rl = d.optJSONArray("ref_list");
-        if (rl != null && rl.length() > 0) {
+        JSONArray il = d.optJSONArray("inv_list");
+        if (il != null && il.length() > 0) {
             TextView rh = txt(L("آخر من دعوتهم", "Recently invited"), Color.WHITE, 14, true);
-            rh.setPadding(0, dp(14), 0, 0);
+            rh.setPadding(0, dp(14), 0, dp(4));
             rc.addView(rh);
-            for (int i = 0; i < rl.length(); i++) {
-                JSONObject o = rl.optJSONObject(i);
+            ScrollView invSv = new ScrollView(this);
+            invSv.setVerticalScrollBarEnabled(false);
+            invSv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            invSv.setOnTouchListener(new View.OnTouchListener() { @Override public boolean onTouch(View v, android.view.MotionEvent ev) { v.getParent().requestDisallowInterceptTouchEvent(true); return false; } });
+            LinearLayout invBox = new LinearLayout(this);
+            invBox.setOrientation(LinearLayout.VERTICAL);
+            for (int i = 0; i < il.length(); i++) {
+                JSONObject o = il.optJSONObject(i);
                 if (o == null) continue;
-                TextView rr = txt("\u2022 " + o.optString("name", ""), MUTED, 14, false);
-                rr.setPadding(0, dp(6), 0, 0);
-                rc.addView(rr);
+                String un = o.isNull("username") ? "" : o.optString("username", "");
+                String ph = o.isNull("photo_url") ? "" : o.optString("photo_url", "");
+                boolean ok = "rewarded".equals(o.optString("status", ""));
+                LinearLayout row = new LinearLayout(this);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(0, dp(6), 0, dp(6));
+                FrameLayout av = new FrameLayout(this);
+                av.setBackground(rbg(0xFF1B2766, 0, 18));
+                if (ph.startsWith("http")) {
+                    ImageView iv = new ImageView(this);
+                    iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    loadImage(ph, iv);
+                    av.addView(iv, new FrameLayout.LayoutParams(dp(36), dp(36)));
+                } else {
+                    TextView ini = txt(un.length() > 0 ? un.substring(0, 1).toUpperCase() : "?", GOLD, 15, true);
+                    ini.setGravity(Gravity.CENTER);
+                    av.addView(ini, new FrameLayout.LayoutParams(dp(36), dp(36)));
+                }
+                av.setOutlineProvider(new android.view.ViewOutlineProvider() { @Override public void getOutline(View v, android.graphics.Outline ol) { ol.setOval(0, 0, v.getWidth(), v.getHeight()); } });
+                av.setClipToOutline(true);
+                LinearLayout.LayoutParams avl = new LinearLayout.LayoutParams(dp(36), dp(36));
+                avl.setMarginEnd(dp(10));
+                row.addView(av, avl);
+                TextView nmT = txt("@" + (un.length() > 0 ? un : "\u2014"), Color.WHITE, 14, false);
+                nmT.setTextDirection(View.TEXT_DIRECTION_LTR);
+                nmT.setSingleLine(true);
+                nmT.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                row.addView(nmT, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                TextView st = txt(ok ? T("مؤكَّدة") : T("قيد التأكيد"), ok ? SX_GREEN : MUTED, 12, false);
+                row.addView(st);
+                invBox.addView(row);
+            }
+            invSv.addView(invBox);
+            rc.addView(invSv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, il.length() > 5 ? dp(264) : ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            JSONArray rl = d.optJSONArray("ref_list");
+            if (rl != null && rl.length() > 0) {
+                TextView rh = txt(L("آخر من دعوتهم", "Recently invited"), Color.WHITE, 14, true);
+                rh.setPadding(0, dp(14), 0, 0);
+                rc.addView(rh);
+                for (int i = 0; i < rl.length(); i++) {
+                    JSONObject o = rl.optJSONObject(i);
+                    if (o == null) continue;
+                    TextView rr = txt("\u2022 " + o.optString("name", ""), MUTED, 14, false);
+                    rr.setPadding(0, dp(6), 0, 0);
+                    rc.addView(rr);
+                }
             }
         }
         rc.addView(txt("\uD83D\uDD17  " + L("ادعُ صديقاً", "Invite a friend"), GOLD, 14, true));
