@@ -735,18 +735,31 @@ public class Home extends Stories {
         @Override public void draw(Canvas c) {
             android.graphics.Rect b = getBounds();
             if (b.width() <= 0 || b.height() <= 0) return;
-            android.graphics.BitmapShader sh = new android.graphics.BitmapShader(bm, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP);
-            float sc = Math.max(b.width() / (float) bm.getWidth(), b.height() / (float) bm.getHeight());
-            android.graphics.Matrix m = new android.graphics.Matrix();
-            m.setScale(sc, sc);
-            m.postTranslate(b.left + (b.width() - bm.getWidth() * sc) / 2f, b.top + (b.height() - bm.getHeight() * sc) / 2f);
-            sh.setLocalMatrix(m);
-            p.setShader(sh);
             RectF r = new RectF(b);
-            c.drawRoundRect(r, rad, rad, p);
-            p.setShader(null);
-            p.setColor(0x33000000);
-            c.drawRoundRect(r, rad, rad, p);
+            if (bm != null) {
+                android.graphics.BitmapShader sh = new android.graphics.BitmapShader(bm, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP);
+                float sc = Math.max(b.width() / (float) bm.getWidth(), b.height() / (float) bm.getHeight());
+                android.graphics.Matrix m = new android.graphics.Matrix();
+                m.setScale(sc, sc);
+                m.postTranslate(b.left + (b.width() - bm.getWidth() * sc) / 2f, b.top + (b.height() - bm.getHeight() * sc) / 2f);
+                sh.setLocalMatrix(m);
+                p.setShader(sh);
+                c.drawRoundRect(r, rad, rad, p);
+                p.setShader(null);
+                p.setColor(0x33000000);
+                c.drawRoundRect(r, rad, rad, p);
+            } else {
+                p.setShader(new android.graphics.LinearGradient(b.left, b.top, b.right, b.bottom, 0xFF1B2A86, 0xFF0A1033, android.graphics.Shader.TileMode.CLAMP));
+                c.drawRoundRect(r, rad, rad, p);
+                p.setShader(null);
+            }
+            // زر التشغيل في المنتصف: دائرة داكنة بحدّ ذهبي ومثلث ذهبي
+            float cx = b.exactCenterX(), cy = b.exactCenterY(), pr0 = dp(32);
+            p.setStyle(Paint.Style.FILL); p.setColor(0x73000000); c.drawCircle(cx, cy, pr0, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(2)); p.setColor(0xFFF5C35A); c.drawCircle(cx, cy, pr0, p);
+            Path tri = new Path(); float u = dp(32) / 12f;
+            tri.moveTo(cx - 3.5f * u, cy - 6f * u); tri.lineTo(cx + 6.5f * u, cy); tri.lineTo(cx - 3.5f * u, cy + 6f * u); tri.close();
+            p.setStyle(Paint.Style.FILL); p.setColor(0xFFF5C35A); c.drawPath(tri, p);
             if (dur != null && dur.length() > 0) {
                 tp.setColor(Color.WHITE); tp.setTextSize(dp(12)); tp.setTypeface(Typeface.DEFAULT_BOLD);
                 float tw = tp.measureText(dur);
@@ -761,9 +774,7 @@ public class Home extends Stories {
 
     protected void vtApply(final TextView tvw, final String url) {
         tvw.setTag(VT_KEY, url);
-        GradientDrawable fb = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF1B2A86, 0xFF0A1033 });
-        fb.setCornerRadius(dp(14));
-        tvw.setBackground(fb);
+        tvw.setBackground(new VThumbDrawable(null, dp(14), ""));
         Bitmap hit = vtCache.get(url);
         if (hit != null) { tvw.setBackground(new VThumbDrawable(hit, dp(14), getSharedPreferences("zn_vt", MODE_PRIVATE).getString(Integer.toHexString(url.hashCode()), ""))); return; }
         vtPool.execute(new Runnable() { @Override public void run() {
@@ -927,10 +938,7 @@ public class Home extends Stories {
         h.video = tv(Color.WHITE, 34, false);
         h.video.setText("");
         h.video.setGravity(Gravity.CENTER);
-        GradientDrawable vg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF1B2A86, 0xFF0A1033 });
-        vg.setCornerRadius(dp(14));
-        h.video.setBackground(vg);
-        h.video.setCompoundDrawablesWithIntrinsicBounds(null, videoPlayIc(dp(64)), null, null);
+        h.video.setBackground(new VThumbDrawable(null, dp(14), ""));
         h.video.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Object t = v.getTag();
