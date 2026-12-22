@@ -1282,7 +1282,7 @@ public class Home extends Stories {
         mid.addView(colB, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         box.addView(mid);
 
-        final String[] lab = new String[] { ta, T("تعادل"), tb };
+        final String[] lab = new String[] { teamName(ta), T("تعادل"), teamName(tb) };
         TextView mine = tv(0xFFCDD6FF, 13, true);
         mine.setGravity(Gravity.CENTER);
         mine.setPadding(0, dp(9), 0, 0);
@@ -1346,13 +1346,20 @@ public class Home extends Stories {
                     }
                 });
                 LinearLayout line = new LinearLayout(this);
+                line.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
                 line.setGravity(Gravity.CENTER_VERTICAL);
                 line.setPadding(dp(10), 0, dp(10), 0);
                 TextView t1 = tv(Color.WHITE, 12, true);
+                t1.setTextDirection(View.TEXT_DIRECTION_RTL);
+                t1.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
                 t1.setText((i == 1 ? lab[1] : lab[i]) + (pick == i ? " 📌" : "") + (mineSel == i ? L(" · صوتك", " · your vote") : ""));
                 line.addView(t1, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 TextView t2 = tv(Color.WHITE, 12, true);
                 t2.setText(pc + "%");
+                t2.setTextDirection(View.TEXT_DIRECTION_LTR);
+                t2.setMinWidth(dp(40));
+                t2.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+                t2.setPaddingRelative(dp(8), 0, 0, 0);
                 line.addView(t2);
                 bar.addView(line, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 if (open && !owner) {
