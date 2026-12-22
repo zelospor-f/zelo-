@@ -719,6 +719,115 @@ public class Home extends Stories {
     }
 
     // ---------------- بطاقة المنشور ----------------
+    // ===== صورة مصغّرة من أول إطار في الفيديو (بدل المربع الداكن) =====
+    protected static final int VT_KEY = 0x7f0a0000 + 41;
+    protected final LruCache<String, Bitmap> vtCache = new LruCache<String, Bitmap>(30);
+    protected final ExecutorService vtPool = new java.util.concurrent.ThreadPoolExecutor(2, 2, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, new java.util.concurrent.LinkedBlockingQueue<Runnable>(), new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
+
+    // خلفية بصورة مقصوصة من المنتصف بزوايا مدوّرة + شارة المدة
+    protected class VThumbDrawable extends Drawable {
+        final Bitmap bm; final float rad; final String dur;
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG), bp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        VThumbDrawable(Bitmap bm, float rad, String dur) { this.bm = bm; this.rad = rad; this.dur = dur; }
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(ColorFilter f) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        @Override public void draw(Canvas c) {
+            android.graphics.Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+            android.graphics.BitmapShader sh = new android.graphics.BitmapShader(bm, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP);
+            float sc = Math.max(b.width() / (float) bm.getWidth(), b.height() / (float) bm.getHeight());
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.setScale(sc, sc);
+            m.postTranslate(b.left + (b.width() - bm.getWidth() * sc) / 2f, b.top + (b.height() - bm.getHeight() * sc) / 2f);
+            sh.setLocalMatrix(m);
+            p.setShader(sh);
+            RectF r = new RectF(b);
+            c.drawRoundRect(r, rad, rad, p);
+            p.setShader(null);
+            p.setColor(0x33000000);
+            c.drawRoundRect(r, rad, rad, p);
+            if (dur != null && dur.length() > 0) {
+                tp.setColor(Color.WHITE); tp.setTextSize(dp(12)); tp.setTypeface(Typeface.DEFAULT_BOLD);
+                float tw = tp.measureText(dur);
+                float pad = dp(7), hh = dp(20);
+                RectF pr = new RectF(b.left + dp(10), b.bottom - dp(10) - hh, b.left + dp(10) + tw + pad * 2, b.bottom - dp(10));
+                bp.setColor(0x99000000);
+                c.drawRoundRect(pr, dp(8), dp(8), bp);
+                c.drawText(dur, pr.left + pad, pr.bottom - dp(6), tp);
+            }
+        }
+    }
+
+    protected void vtApply(final TextView tvw, final String url) {
+        tvw.setTag(VT_KEY, url);
+        GradientDrawable fb = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF1B2A86, 0xFF0A1033 });
+        fb.setCornerRadius(dp(14));
+        tvw.setBackground(fb);
+        Bitmap hit = vtCache.get(url);
+        if (hit != null) { tvw.setBackground(new VThumbDrawable(hit, dp(14), getSharedPreferences("zn_vt", MODE_PRIVATE).getString(Integer.toHexString(url.hashCode()), ""))); return; }
+        vtPool.execute(new Runnable() { @Override public void run() {
+            Bitmap bm = null; String dur = "";
+            try {
+                final String hk = Integer.toHexString(url.hashCode());
+                java.io.File f = new java.io.File(getCacheDir(), "vt_" + hk + ".jpg");
+                dur = getSharedPreferences("zn_vt", MODE_PRIVATE).getString(hk, "");
+                if (f.exists() && f.length() > 0) bm = BitmapFactory.decodeFile(f.getAbsolutePath());
+                if (bm == null) {
+                    android.media.MediaMetadataRetriever mr = new android.media.MediaMetadataRetriever();
+                    try {
+                        java.io.File vcf = vCacheFile(url);
+                        if (vcf.exists() && vcf.length() > 0) mr.setDataSource(vcf.getAbsolutePath());
+                        else mr.setDataSource(url, new HashMap<String, String>());
+                        Bitmap fr = mr.getFrameAtTime(500000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                        if (fr == null) fr = mr.getFrameAtTime();
+                        try {
+                            long ms = Long.parseLong(mr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
+                            long sec = Math.max(1, Math.round(ms / 1000.0));
+                            dur = (sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
+                        } catch (Exception ignoreD) {}
+                        if (fr != null) {
+                            int w = fr.getWidth(), hgt = fr.getHeight();
+                            if (w > 640) { hgt = Math.max(1, hgt * 640 / w); w = 640; fr = Bitmap.createScaledBitmap(fr, w, hgt, true); }
+                            bm = fr;
+                            java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
+                            bm.compress(Bitmap.CompressFormat.JPEG, 80, fo);
+                            fo.close();
+                            getSharedPreferences("zn_vt", MODE_PRIVATE).edit().putString(hk, dur).apply();
+                        }
+                    } finally { try { mr.release(); } catch (Exception ignoreR) {} }
+                }
+            } catch (Throwable ignore) {}
+            if (bm == null) return;
+            final Bitmap fb2 = bm; final String fd = dur;
+            vtCache.put(url, fb2);
+            runOnUiThread(new Runnable() { @Override public void run() {
+                if (url.equals(tvw.getTag(VT_KEY))) tvw.setBackground(new VThumbDrawable(fb2, dp(14), fd));
+            } });
+        } });
+    }
+
+    // زر تشغيل خطي: دائرة داكنة شفافة بحدّ ذهبي ومثلث ذهبي (يُستعمل مكان مربع الفيديو الأسود)
+    protected android.graphics.drawable.Drawable videoPlayIc(final int px) {
+        return new android.graphics.drawable.Drawable() {
+            final android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override public int getIntrinsicWidth() { return px; }
+            @Override public int getIntrinsicHeight() { return px; }
+            @Override public void setAlpha(int a) {}
+            @Override public void setColorFilter(android.graphics.ColorFilter f) {}
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+            @Override public void draw(android.graphics.Canvas c) {
+                float cx = getBounds().exactCenterX(), cy = getBounds().exactCenterY(), r = px / 2f - 2f;
+                pt.setStyle(android.graphics.Paint.Style.FILL); pt.setColor(0x73000000); c.drawCircle(cx, cy, r, pt);
+                pt.setStyle(android.graphics.Paint.Style.STROKE); pt.setStrokeWidth(Math.max(2f, px / 32f)); pt.setColor(0xFFF5C35A); c.drawCircle(cx, cy, r, pt);
+                android.graphics.Path q = new android.graphics.Path();
+                float u = px / 24f;
+                q.moveTo(cx - 3.5f * u, cy - 6f * u); q.lineTo(cx + 6.5f * u, cy); q.lineTo(cx - 3.5f * u, cy + 6f * u); q.close();
+                pt.setStyle(android.graphics.Paint.Style.FILL); pt.setColor(0xFFF5C35A); c.drawPath(q, pt);
+            }
+        };
+    }
+
     protected View makeRow() {
         Wrap w = new Wrap(this);
         LinearLayout row = new LinearLayout(this);
@@ -816,12 +925,12 @@ public class Home extends Stories {
         row.addView(h.img, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(220)));
 
         h.video = tv(Color.WHITE, 34, false);
-        h.video.setText("▶");
+        h.video.setText("");
         h.video.setGravity(Gravity.CENTER);
-        GradientDrawable vg = new GradientDrawable();
-        vg.setColor(0xFF050A26);
+        GradientDrawable vg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF1B2A86, 0xFF0A1033 });
         vg.setCornerRadius(dp(14));
         h.video.setBackground(vg);
+        h.video.setCompoundDrawablesWithIntrinsicBounds(null, videoPlayIc(dp(64)), null, null);
         h.video.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Object t = v.getTag();
@@ -1631,6 +1740,7 @@ public class Home extends Stories {
             h.img.setTag(R_TAG, o);
         } else { h.img.setTag(null); h.img.setVisibility(View.GONE); }
         h.video.setVisibility(vd.length() > 4 ? View.VISIBLE : View.GONE);
+        if (vd.length() > 4) vtApply(h.video, vd); else h.video.setTag(VT_KEY, null);
         int[] s = stats.get(String.valueOf(o.optLong("id")));
         if (s == null) s = new int[] { 0, 0, 0, 0 };
         boolean lk = liked.contains(String.valueOf(o.optLong("id")));
