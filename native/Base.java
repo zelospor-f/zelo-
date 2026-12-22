@@ -335,7 +335,7 @@ abstract class Base extends Activity {
                 StringBuilder ib = new StringBuilder();
                 for (int i = 0; i < a.length(); i++) { if (ib.length() > 0) ib.append(","); ib.append(a.getJSONObject(i).optString("user_id")); }
                 if (ib.length() > 0) {
-                    JSONArray bj = new JSONArray(get("users?select=user_id,badge_club,selected_clubs&user_id=in.(" + ib + ")"));
+                    JSONArray bj = new JSONArray(get("public_profiles?select=user_id,badge_club,selected_clubs&user_id=in.(" + ib + ")"));
                     for (int i = 0; i < bj.length(); i++) {
                         JSONObject bo = bj.getJSONObject(i);
                         String cid = bo.isNull("badge_club") ? "" : bo.optString("badge_club", "");
