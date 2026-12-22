@@ -521,6 +521,7 @@ abstract class Rooms extends Stats {
             ml.setMargins(0, dp(6), 0, dp(2));
             bub.addView(mf, ml);
             TextView ex2 = txt(rmExpLabel(m.optString("expires_at")), MUTED, 10, true);
+            ex2.setVisibility(ex2.getText().length() == 0 ? View.GONE : View.VISIBLE);
             bub.addView(ex2);
             rmExpTv.put(id, ex2);
         } else if (voice) {
@@ -543,6 +544,7 @@ abstract class Rooms extends Stats {
             vr.addView(txt(rmDur(ms), 0xFFB6BDD0, 12, true));
             bub.addView(vr);
             TextView ex = txt(rmExpLabel(m.optString("expires_at")), MUTED, 10, true);
+            ex.setVisibility(ex.getText().length() == 0 ? View.GONE : View.VISIBLE);
             bub.addView(ex);
             rmExpTv.put(id, ex);
         } else {
@@ -618,7 +620,7 @@ abstract class Rooms extends Stats {
             if (e.getValue().isNull("expires_at") || ex.length() == 0) continue;
             long left = isoMs(ex) - System.currentTimeMillis();
             if (left <= 0) dead.add(e.getKey());
-            else { TextView t = rmExpTv.get(e.getKey()); if (t != null) t.setText(rmExpLabel(ex)); }
+            else { TextView t = rmExpTv.get(e.getKey()); if (t != null) { String lb = rmExpLabel(ex); t.setText(lb); t.setVisibility(lb.length() == 0 ? View.GONE : View.VISIBLE); } }
         }
         for (Long id : dead) { if (rmPlayBar != null && rmViews.get(id) != null) rmStopAudio(); rmRemove(id); }
         if (rmCustom == null) return;
