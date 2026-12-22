@@ -149,8 +149,8 @@ abstract class Countries extends Auth {
     protected static final String SYRIA_FLAG_URL = "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Syria_(2025-).svg";
 
     protected String getCountryName(String flag, boolean ar) {
-        if (flag != null && flag.indexOf("Flag_of_Syria") >= 0) return ar ? "سوريا" : "Syria";
-        for (String[] c : COUNTRY_NAMES) if (c[0].equals(flag)) return ar ? c[1] : c[2];
+        if (flag != null && flag.indexOf("Flag_of_Syria") >= 0) return ar ? "سوريا" : L("سوريا", "Syria");
+        for (String[] c : COUNTRY_NAMES) if (c[0].equals(flag)) return ar ? c[1] : L(c[1], c[2]);
         return (ar ? "دوري " : "League ") + (flag == null ? "" : flag);
     }
 }

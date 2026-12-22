@@ -88,7 +88,7 @@ abstract class Leagues extends Matches {
     }
     protected String lqName(String code, String fallback) {
         String[] n = lqInfo(code);
-        if (n != null) return isAr() ? n[1] : n[2];
+        if (n != null) return isAr() ? n[1] : L(n[1], n[2]);
         return fallback != null && fallback.length() > 0 ? fallback : code;
     }
     protected String lqFlag(String code) { String[] n = lqInfo(code); return n == null ? "⚽" : n[3]; }
