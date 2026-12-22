@@ -450,6 +450,10 @@ abstract class Profile extends WeeklyMatchRankings {
         stats4.addView(profStat(nums, 1, L("متابِعون", "Followers"), mine ? "follow:followers" : null), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         stats4.addView(profStat(nums, 2, L("هدايا", "Gifts"), null), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         stats4.addView(profStat(nums, 3, L("أهداف", "Goals"), null), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        try { // أرقام محفوظة من آخر زيارة تظهر فورًا ثم تتحدّث
+            String[] cn0 = getSharedPreferences("zn_prof", MODE_PRIVATE).getString("n_" + target, "").split("\\|", -1);
+            if (cn0.length == 4) for (int q9 = 0; q9 < 4; q9++) if (cn0[q9].length() > 0 && !"–".equals(cn0[q9]) && nums[q9] != null) nums[q9].setText(cn0[q9]);
+        } catch (Exception ignoreCn) {}
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         slp.setMargins(dp(14), dp(8), dp(14), dp(4));
         hdr.addView(stats4, slp);
@@ -848,7 +852,17 @@ abstract class Profile extends WeeklyMatchRankings {
                         if (!"–".equals(r)) break;
                     }
                     final String fr = r;
-                    runOnUiThread(new Runnable() { @Override public void run() { nums[q].setText(fr); } });
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        if ("–".equals(fr)) { if (nums[q].getText().toString().length() == 0) nums[q].setText(fr); return; }
+                        nums[q].setText(fr);
+                        try {
+                            SharedPreferences zp = getSharedPreferences("zn_prof", MODE_PRIVATE);
+                            String[] cn1 = zp.getString("n_" + target, "|||").split("\\|", -1);
+                            if (cn1.length != 4) cn1 = new String[] { "", "", "", "" };
+                            cn1[q] = fr;
+                            zp.edit().putString("n_" + target, cn1[0] + "|" + cn1[1] + "|" + cn1[2] + "|" + cn1[3]).apply();
+                        } catch (Exception ignoreSv) {}
+                    } });
                 }
             });
         }

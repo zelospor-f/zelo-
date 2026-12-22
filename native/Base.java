@@ -964,10 +964,15 @@ abstract class Base extends Activity {
     protected void count(String table, String ids, int slot) {
         try {
             JSONArray a = new JSONArray(get(table + "?select=post_id&post_id=in.(" + ids + ")"));
+            HashMap<String, Integer> cnt = new HashMap<String, Integer>();
             for (int i = 0; i < a.length(); i++) {
                 String k = String.valueOf(a.getJSONObject(i).optLong("post_id"));
-                int[] s = stats.get(k);
-                if (s != null) s[slot]++;
+                Integer c0 = cnt.get(k);
+                cnt.put(k, c0 == null ? 1 : c0 + 1);
+            }
+            for (String k : ids.split(",")) {
+                int[] s = stats.get(k.trim());
+                if (s != null) { Integer c1 = cnt.get(k.trim()); s[slot] = c1 == null ? 0 : c1; }
             }
         } catch (Exception ignore) {}
     }

@@ -2619,6 +2619,108 @@ public class Home extends Stories {
         stLoad();
     }
 
+    // ===== حفظ آخر صفحة رئيسية وعرضها فورًا عند فتح التطبيق (مثل المنصات الكبرى) =====
+    protected boolean feedFromCache = false;
+    protected LinearLayout feedSk = null;
+    protected android.animation.ObjectAnimator feedSkAnim = null;
+
+    protected void feedSnapSave(List<JSONObject> got) {
+        try {
+            if (uid == null) return;
+            JSONObject o = new JSONObject();
+            o.put("uid", uid);
+            JSONArray pa = new JSONArray();
+            JSONObject st = new JSONObject(), ph = new JSONObject(), un = new JSONObject(), nk = new JSONObject();
+            JSONArray lk = new JSONArray(), rp = new JSONArray(), sv = new JSONArray();
+            for (JSONObject p : got) {
+                pa.put(p);
+                String k = String.valueOf(p.optLong("id"));
+                int[] s = stats.get(k);
+                if (s != null) st.put(k, new JSONArray().put(s[0]).put(s[1]).put(s[2]).put(s[3]));
+                String au = p.optString("user_id", "");
+                String pu = photos.get(au);
+                if (pu != null && !pu.startsWith("data:")) ph.put(au, pu);
+                if (unames.get(au) != null) un.put(au, unames.get(au));
+                if (nicks.get(au) != null) nk.put(au, nicks.get(au));
+                if (liked.contains(k)) lk.put(k);
+                if (reposted.contains(k)) rp.put(k);
+                if (saved.contains(k)) sv.put(k);
+            }
+            o.put("posts", pa); o.put("stats", st); o.put("photos", ph); o.put("unames", un); o.put("nicks", nk);
+            o.put("liked", lk); o.put("reposted", rp); o.put("saved", sv);
+            getSharedPreferences("zn_feed", MODE_PRIVATE).edit().putString("snap", o.toString()).apply();
+        } catch (Exception ignore) {}
+    }
+
+    protected boolean feedSnapLoad() {
+        try {
+            if (uid == null) return false;
+            String s = getSharedPreferences("zn_feed", MODE_PRIVATE).getString("snap", "");
+            if (s.length() == 0) return false;
+            JSONObject o = new JSONObject(s);
+            if (!uid.equals(o.optString("uid", ""))) return false;
+            JSONArray pa = o.optJSONArray("posts");
+            if (pa == null || pa.length() == 0) return false;
+            JSONObject st = o.optJSONObject("stats"), ph = o.optJSONObject("photos"), un = o.optJSONObject("unames"), nk = o.optJSONObject("nicks");
+            for (int i = 0; i < pa.length(); i++) {
+                JSONObject p = pa.getJSONObject(i);
+                String k = String.valueOf(p.optLong("id"));
+                homeItems.add(p);
+                feedMaxId = Math.max(feedMaxId, p.optLong("id"));
+                JSONArray sa = st == null ? null : st.optJSONArray(k);
+                stats.put(k, sa == null || sa.length() < 4 ? new int[] { 0, 0, 0, 0 } : new int[] { sa.optInt(0), sa.optInt(1), sa.optInt(2), sa.optInt(3) });
+                String au = p.optString("user_id", "");
+                if (ph != null && ph.optString(au, "").length() > 0) photos.put(au, ph.optString(au));
+                if (un != null && un.optString(au, "").length() > 0) unames.put(au, un.optString(au));
+                if (nk != null && nk.optString(au, "").length() > 0) nicks.put(au, nk.optString(au));
+            }
+            JSONArray a1 = o.optJSONArray("liked"), a2 = o.optJSONArray("reposted"), a3 = o.optJSONArray("saved");
+            if (a1 != null) for (int i = 0; i < a1.length(); i++) liked.add(a1.optString(i));
+            if (a2 != null) for (int i = 0; i < a2.length(); i++) reposted.add(a2.optString(i));
+            if (a3 != null) for (int i = 0; i < a3.length(); i++) saved.add(a3.optString(i));
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    // هيكل رمادي يظهر أول مرة فقط (قبل وصول المنشورات) بدل الشاشة الفارغة
+    protected LinearLayout feedSkBuild() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(10), dp(16), 0);
+        for (int i = 0; i < 3; i++) {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(0, dp(10), 0, dp(14));
+            LinearLayout hd = new LinearLayout(this);
+            hd.setGravity(Gravity.CENTER_VERTICAL);
+            View av = new View(this); av.setBackground(oval(0x22FFFFFF, 0x00000000));
+            hd.addView(av, new LinearLayout.LayoutParams(dp(44), dp(44)));
+            LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL);
+            View b1 = new View(this); b1.setBackground(rbg(0x22FFFFFF, 0x00000000, 6));
+            View b2 = new View(this); b2.setBackground(rbg(0x1AFFFFFF, 0x00000000, 5));
+            LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(dp(140), dp(14)); l1.setMargins(dp(10), 0, dp(10), dp(6));
+            LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(dp(90), dp(10)); l2.setMargins(dp(10), 0, dp(10), 0);
+            col.addView(b1, l1); col.addView(b2, l2);
+            hd.addView(col);
+            card.addView(hd);
+            View t1 = new View(this); t1.setBackground(rbg(0x1FFFFFFF, 0x00000000, 6));
+            LinearLayout.LayoutParams l3 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(12)); l3.setMargins(0, dp(14), dp(40), dp(8));
+            card.addView(t1, l3);
+            View m = new View(this); m.setBackground(rbg(0x1AFFFFFF, 0x00000000, 14));
+            LinearLayout.LayoutParams l4 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(i == 0 ? 170 : 110)); l4.setMargins(0, dp(6), 0, 0);
+            card.addView(m, l4);
+            box.addView(card);
+        }
+        return box;
+    }
+
+    protected void feedSkHide() {
+        if (feedSk != null) {
+            try { if (feedSkAnim != null) feedSkAnim.cancel(); } catch (Exception ignore) {}
+            feedSk.setVisibility(View.GONE);
+        }
+    }
+
     protected void loadPage() {
         if (loading || endReached) return;
         loading = true;
@@ -2665,7 +2767,7 @@ public class Home extends Stories {
                         String au = p.optString("user_id", "");
                         if (muteSet.contains(au) || blockSet.contains(au) || hiddenSet.contains(String.valueOf(p.optLong("id")))) continue;
                         got.add(p);
-                        stats.put(String.valueOf(p.optLong("id")), new int[] { 0, 0, 0, 0 });
+                        if (!stats.containsKey(String.valueOf(p.optLong("id")))) stats.put(String.valueOf(p.optLong("id")), new int[] { 0, 0, 0, 0 });
                         if (ids.length() > 0) ids.append(",");
                         ids.append(p.optLong("id"));
                         users.add(p.optString("user_id", ""));
@@ -2676,7 +2778,7 @@ public class Home extends Stories {
                         int at = Math.min(2, got.size());
                         for (JSONObject p : inj) {
                             got.add(at++, p);
-                            stats.put(String.valueOf(p.optLong("id")), new int[] { 0, 0, 0, 0 });
+                            if (!stats.containsKey(String.valueOf(p.optLong("id")))) stats.put(String.valueOf(p.optLong("id")), new int[] { 0, 0, 0, 0 });
                             if (ids.length() > 0) ids.append(",");
                             ids.append(p.optLong("id"));
                             users.add(p.optString("user_id", ""));
@@ -2687,7 +2789,9 @@ public class Home extends Stories {
                     final int n = rawN;
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
+                            if (first && feedFromCache) { homeItems.clear(); feedFromCache = false; }
                             homeItems.addAll(got);
+                            feedSkHide();
                             for (JSONObject gp : got) feedMaxId = Math.max(feedMaxId, gp.optLong("id"));
                             offset += n;
                             if (n < PAGE) endReached = true;
@@ -2696,68 +2800,108 @@ public class Home extends Stories {
                         }
                     });
                     if (fids.length() > 0) {
-                        try {
-                            StringBuilder us = new StringBuilder();
-                            for (String u : users) { if (u.length() > 0) { if (us.length() > 0) us.append(","); us.append(u); } }
-                            if (us.length() > 0) {
-                                JSONArray pa = new JSONArray(get("public_profiles?select=user_id,photo_url,username,nickname&user_id=in.(" + us + ")"));
-                                for (int q = 0; q < pa.length(); q++) {
-                                    JSONObject po = pa.getJSONObject(q);
-                                    String ph = po.isNull("photo_url") ? "" : po.optString("photo_url", "");
-                                    { String un9 = po.isNull("username") ? "" : po.optString("username", ""); if (un9.length() > 0) unames.put(po.optString("user_id"), un9); } { String nk9 = po.isNull("nickname") ? "" : po.optString("nickname", ""); if (nk9.length() > 0) nicks.put(po.optString("user_id"), nk9); }
-                    if (isImg(ph)) photos.put(po.optString("user_id"), ph);
+                        final Set<String> fusers = users;
+                        final List<JSONObject> fgot = got;
+                        final List<Runnable> jobs = new ArrayList<Runnable>();
+                        final Runnable ui = new Runnable() { @Override public void run() { runOnUiThread(new Runnable() { @Override public void run() { refreshUi(); } }); } };
+                        jobs.add(new Runnable() { @Override public void run() {
+                            try {
+                                StringBuilder us = new StringBuilder();
+                                for (String u : fusers) { if (u.length() > 0) { if (us.length() > 0) us.append(","); us.append(u); } }
+                                if (us.length() > 0) {
+                                    JSONArray pa = new JSONArray(get("public_profiles?select=user_id,photo_url,username,nickname&user_id=in.(" + us + ")"));
+                                    for (int q = 0; q < pa.length(); q++) {
+                                        JSONObject po = pa.getJSONObject(q);
+                                        String ph = po.isNull("photo_url") ? "" : po.optString("photo_url", "");
+                                        { String un9 = po.isNull("username") ? "" : po.optString("username", ""); if (un9.length() > 0) unames.put(po.optString("user_id"), un9); } { String nk9 = po.isNull("nickname") ? "" : po.optString("nickname", ""); if (nk9.length() > 0) nicks.put(po.optString("user_id"), nk9); }
+                                        if (isImg(ph)) photos.put(po.optString("user_id"), ph);
+                                    }
+                                    ui.run();
                                 }
-                                runOnUiThread(new Runnable() {
-                                    @Override public void run() { refreshUi(); }
-                                });
-                            }
-                        } catch (Exception ignore) {}
-                        loadTiers(users);
-                        count("post_likes", fids, 0);
-                        count("post_comments", fids, 1);
-                        count("post_reposts", fids, 2);
-                        count("post_views", fids, 3);
-                        try {
-                            JSONArray la = new JSONArray(get("post_likes?select=post_id&user_id=eq." + uid + "&post_id=in.(" + fids + ")"));
-                            for (int q = 0; q < la.length(); q++) liked.add(String.valueOf(la.getJSONObject(q).optLong("post_id")));
-                        } catch (Exception ignore) {}
-                        try {
-                            JSONArray x = new JSONArray(get("post_reposts?select=post_id&user_id=eq." + uid + "&post_id=in.(" + fids + ")"));
-                            for (int q = 0; q < x.length(); q++) reposted.add(String.valueOf(x.getJSONObject(q).optLong("post_id")));
-                        } catch (Exception ignore) {}
-                        try {
-                            JSONArray x = new JSONArray(get("post_bookmarks?select=post_id&user_id=eq." + uid + "&post_id=in.(" + fids + ")"));
-                            for (int q = 0; q < x.length(); q++) saved.add(String.valueOf(x.getJSONObject(q).optLong("post_id")));
-                        } catch (Exception ignore) {}
-                        try {
-                            JSONArray x = new JSONArray(get("post_views?select=post_id&user_id=eq." + uid + "&post_id=in.(" + fids + ")"));
-                            for (int q = 0; q < x.length(); q++) viewedMine.add(String.valueOf(x.getJSONObject(q).optLong("post_id")));
-                        } catch (Exception ignore) {}
-                        try {
-                            JSONArray x = new JSONArray(rpc("get_prediction_info", "{\"p_ids\":[" + fids + "]}"));
-                            for (int q = 0; q < x.length(); q++) preds.put(String.valueOf(x.getJSONObject(q).optLong("post_id")), x.getJSONObject(q));
-                        } catch (Exception ignore) {}
-                        loadSupportStats(fids);
-                        loadBoostMeta(fids, false);
-                        try {
-                            JSONArray x = new JSONArray(rpc("rope_summary", "{\"p_ids\":[" + fids + "]}"));
-                            for (int q = 0; q < x.length(); q++) {
-                                JSONObject ro = x.getJSONObject(q);
-                                String pk = String.valueOf(ro.optLong("post_id"));
-                                long[] r = ropes.get(pk);
-                                if (r == null) { r = new long[] { 0, 0, -1 }; ropes.put(pk, r); }
-                                int sd = ro.optInt("side", 0);
-                                if (sd == 0 || sd == 1) r[sd] += ro.optLong("n", 0);
-                            }
-                            JSONArray y = new JSONArray(get("post_rope_votes?select=post_id,side&user_id=eq." + uid + "&post_id=in.(" + fids + ")"));
-                            for (int q = 0; q < y.length(); q++) {
-                                String pk = String.valueOf(y.getJSONObject(q).optLong("post_id"));
-                                long[] r = ropes.get(pk);
-                                if (r == null) { r = new long[] { 0, 0, -1 }; ropes.put(pk, r); }
-                                r[2] = y.getJSONObject(q).optInt("side", -1);
-                            }
-                        } catch (Exception ignore) {}
-                        for (JSONObject p : got) {
+                            } catch (Exception ignore) {}
+                            loadTiers(fusers);
+                            ui.run();
+                        } });
+                        jobs.add(new Runnable() { @Override public void run() { count("post_likes", fids, 0); ui.run(); } });
+                        jobs.add(new Runnable() { @Override public void run() { count("post_comments", fids, 1); ui.run(); } });
+                        jobs.add(new Runnable() { @Override public void run() { count("post_reposts", fids, 2); ui.run(); } });
+                        jobs.add(new Runnable() { @Override public void run() { count("post_views", fids, 3); ui.run(); } });
+                        jobs.add(new Runnable() { @Override public void run() {
+                            try {
+                                Set<String> t = new HashSet<String>();
+                                JSONArray la = new JSONArray(get("post_likes?select=post_id&user_id=eq." + uid + "&post_id=in.(" + fids + ")"));
+                                for (int q = 0; q < la.length(); q++) t.add(String.valueOf(la.getJSONObject(q).optLong("post_id")));
+                                for (String k : fids.split(",")) liked.remove(k.trim());
+                                liked.addAll(t);
+                                ui.run();
+                            } catch (Exception ignore) {}
+                        } });
+                        jobs.add(new Runnable() { @Override public void run() {
+                            try {
+                                Set<String> t = new HashSet<String>();
+                                JSONArray x = new JSONArray(get("post_reposts?select=post_id&user_id=eq." + uid + "&post_id=in.(" + fids + ")"));
+                                for (int q = 0; q < x.length(); q++) t.add(String.valueOf(x.getJSONObject(q).optLong("post_id")));
+                                for (String k : fids.split(",")) reposted.remove(k.trim());
+                                reposted.addAll(t);
+                                ui.run();
+                            } catch (Exception ignore) {}
+                        } });
+                        jobs.add(new Runnable() { @Override public void run() {
+                            try {
+                                Set<String> t = new HashSet<String>();
+                                JSONArray x = new JSONArray(get("post_bookmarks?select=post_id&user_id=eq." + uid + "&post_id=in.(" + fids + ")"));
+                                for (int q = 0; q < x.length(); q++) t.add(String.valueOf(x.getJSONObject(q).optLong("post_id")));
+                                for (String k : fids.split(",")) saved.remove(k.trim());
+                                saved.addAll(t);
+                                ui.run();
+                            } catch (Exception ignore) {}
+                        } });
+                        jobs.add(new Runnable() { @Override public void run() {
+                            try {
+                                JSONArray x = new JSONArray(get("post_views?select=post_id&user_id=eq." + uid + "&post_id=in.(" + fids + ")"));
+                                for (int q = 0; q < x.length(); q++) viewedMine.add(String.valueOf(x.getJSONObject(q).optLong("post_id")));
+                            } catch (Exception ignore) {}
+                        } });
+                        jobs.add(new Runnable() { @Override public void run() {
+                            try {
+                                JSONArray x = new JSONArray(rpc("get_prediction_info", "{\"p_ids\":[" + fids + "]}"));
+                                for (int q = 0; q < x.length(); q++) preds.put(String.valueOf(x.getJSONObject(q).optLong("post_id")), x.getJSONObject(q));
+                                ui.run();
+                            } catch (Exception ignore) {}
+                        } });
+                        jobs.add(new Runnable() { @Override public void run() { loadSupportStats(fids); ui.run(); } });
+                        jobs.add(new Runnable() { @Override public void run() { loadBoostMeta(fids, false); ui.run(); } });
+                        jobs.add(new Runnable() { @Override public void run() {
+                            try {
+                                JSONArray x = new JSONArray(rpc("rope_summary", "{\"p_ids\":[" + fids + "]}"));
+                                for (int q = 0; q < x.length(); q++) {
+                                    JSONObject ro = x.getJSONObject(q);
+                                    String pk = String.valueOf(ro.optLong("post_id"));
+                                    long[] r = ropes.get(pk);
+                                    if (r == null) { r = new long[] { 0, 0, -1 }; ropes.put(pk, r); }
+                                    int sd = ro.optInt("side", 0);
+                                    if (sd == 0 || sd == 1) r[sd] += ro.optLong("n", 0);
+                                }
+                                JSONArray y = new JSONArray(get("post_rope_votes?select=post_id,side&user_id=eq." + uid + "&post_id=in.(" + fids + ")"));
+                                for (int q = 0; q < y.length(); q++) {
+                                    String pk = String.valueOf(y.getJSONObject(q).optLong("post_id"));
+                                    long[] r = ropes.get(pk);
+                                    if (r == null) { r = new long[] { 0, 0, -1 }; ropes.put(pk, r); }
+                                    r[2] = y.getJSONObject(q).optInt("side", -1);
+                                }
+                                ui.run();
+                            } catch (Exception ignore) {}
+                        } });
+                        final java.util.concurrent.ExecutorService px = java.util.concurrent.Executors.newFixedThreadPool(6);
+                        final java.util.concurrent.CountDownLatch cd = new java.util.concurrent.CountDownLatch(jobs.size());
+                        for (final Runnable jb : jobs) {
+                            px.execute(new Runnable() { @Override public void run() {
+                                try { jb.run(); } catch (Throwable ignoreT) {} finally { cd.countDown(); }
+                            } });
+                        }
+                        try { cd.await(25, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignoreI) {}
+                        px.shutdown();
+                        for (JSONObject p : fgot) {
                             String pk = String.valueOf(p.optLong("id"));
                             if (!p.isNull("topic_type") && ropes.get(pk) == null) ropes.put(pk, new long[] { 0, 0, -1 });
                         }
@@ -2765,12 +2909,13 @@ public class Home extends Stories {
                 } catch (Exception e) {
                     err = String.valueOf(e.getMessage());
                 }
+                if (first && err == null && !got.isEmpty()) feedSnapSave(got);
                 final String fe = err;
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         loading = false;
                         getSharedPreferences("zn", MODE_PRIVATE).edit().putInt("boot", 0).apply();
-                        if (fe != null) { if (items.isEmpty()) status.setText(L("خطأ: ", "Error: ") + fe); return; }
+                        if (fe != null) { feedSkHide(); if (items.isEmpty()) status.setText(L("خطأ: ", "Error: ") + fe); return; }
                         refreshUi();
                     }
                 });
@@ -3153,6 +3298,13 @@ public class Home extends Stories {
         });
         FrameLayout listBox = new FrameLayout(this);
         listBox.addView(lv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        feedFromCache = feedSnapLoad();
+        feedSk = feedSkBuild();
+        listBox.addView(feedSk, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (feedFromCache) { feedSk.setVisibility(View.GONE); }
+        else {
+            try { feedSkAnim = android.animation.ObjectAnimator.ofFloat(feedSk, "alpha", 0.45f, 1f); feedSkAnim.setDuration(900); feedSkAnim.setRepeatCount(android.animation.ValueAnimator.INFINITE); feedSkAnim.setRepeatMode(android.animation.ValueAnimator.REVERSE); feedSkAnim.start(); } catch (Exception ignore) {}
+        }
         // زر "+" لكتابة منشور (يفتح نافذة الكتابة)
         TextView fab = tv(Color.WHITE, 30, false);
         fab.setText("+");
