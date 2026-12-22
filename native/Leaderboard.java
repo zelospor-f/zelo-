@@ -70,6 +70,30 @@ abstract class Leaderboard extends GuessPlayer {
     // الميداليات: {اللون، الإيموجي، حجم الصورة، ارتفاع المنصّة} بترتيب العرض 2 - 1 - 3
     protected static final int[] MED_C = { 0xFFC9D3E6, 0xFFF5C35A, 0xFFCD7F32 };
     protected static final String[] MED_E = { "🥈", "👑", "🥉" };
+    // أيقونة خطية: تاج (n=1) أو ميدالية برقم (n=2 أو 3)
+    protected static class MedIc extends Drawable {
+        final int n, color, w, h; final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        MedIc(int n, int color, int w, int h) { this.n = n; this.color = color; this.w = w; this.h = h; }
+        @Override public int getIntrinsicWidth() { return w; }
+        @Override public int getIntrinsicHeight() { return h; }
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(ColorFilter f) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        @Override public void draw(Canvas c) {
+            c.save(); c.translate(getBounds().left, getBounds().top); c.scale(w / 24f, w / 24f);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.6f); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); p.setColor(color);
+            if (n == 1) {
+                Path cr = new Path(); cr.moveTo(3, 16); cr.lineTo(2, 6); cr.lineTo(7, 10); cr.lineTo(12, 2); cr.lineTo(17, 10); cr.lineTo(22, 6); cr.lineTo(21, 16); cr.close();
+                c.drawPath(cr, p);
+            } else {
+                c.drawCircle(12, 19, 8, p);
+                Path rb = new Path(); rb.moveTo(8, 3); rb.lineTo(12, 11); rb.lineTo(16, 3); rb.moveTo(9, 3); rb.lineTo(15, 3);
+                c.drawPath(rb, p);
+                p.setStyle(Paint.Style.FILL); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(9f); c.drawText(String.valueOf(n), 12, 22.2f, p);
+            }
+            c.restore();
+        }
+    }
     protected static final int[] MED_SZ = { 46, 56, 44 };
     protected static final int[] MED_H = { 70, 104, 54 };
 
@@ -196,7 +220,7 @@ abstract class Leaderboard extends GuessPlayer {
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(backBtn(new Runnable() { @Override public void run() { closeLeaders(); } }));
         TextView title = tv(Color.WHITE, 21, true);
-        title.setText(L("المتصدرون", "Leaders"));
+        title.setText(L("المتصدرون", "Leaders")); title.setTextColor(GOLD);
         title.setPadding(dp(12), 0, dp(12), 0);
         head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -303,7 +327,7 @@ abstract class Leaderboard extends GuessPlayer {
             it.logo = true;
             it.unit = L("نقطة", "pts");
             it.clubId = c[1];
-            it.sub = "👥 " + num(m) + " " + tr("fansLabel", "مشجع", "Fans");
+            it.sub = num(m) + " " + tr("fansLabel", "مشجع", "Fans");
             it.me = c[1].equals(myClub);
             it.meText = tr("yourClub", "ناديك", "Your club") + " · " + tr("yourPts", "نقاطك", "Your points") + ": " + num(myPts);
             tmp.add(it);
@@ -391,15 +415,15 @@ abstract class Leaderboard extends GuessPlayer {
             if (idx < items.size()) {
                 final LbItem it = items.get(idx);
                 int c = MED_C[k];
-                TextView md = tv(Color.WHITE, k == 1 ? 22 : 18, false);
-                md.setText(MED_E[k]);
-                md.setGravity(Gravity.CENTER);
-                col.addView(md);
+                ImageView md = new ImageView(this);
+                int mw = k == 1 ? 30 : 24;
+                md.setImageDrawable(new MedIc(k == 1 ? 1 : (k == 0 ? 2 : 3), GOLD, dp(mw), k == 1 ? dp(26) : dp(30)));
+                col.addView(md, new LinearLayout.LayoutParams(dp(mw), k == 1 ? dp(26) : dp(30)));
                 View av = lbAvatar(it.photo, initial(it.name), MED_SZ[k], c, it.logo, 2);
                 LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(MED_SZ[k]), dp(MED_SZ[k]));
                 alp.setMargins(0, dp(6), 0, dp(6));
                 col.addView(av, alp);
-                TextView nm = tv(Color.WHITE, 12, true);
+                TextView nm = tv(GOLD, 12, true);
                 nm.setText(it.name);
                 nm.setSingleLine(true);
                 nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -412,11 +436,11 @@ abstract class Leaderboard extends GuessPlayer {
                 g.setCornerRadii(new float[] { dp(16), dp(16), dp(16), dp(16), 0, 0, 0, 0 });
                 g.setStroke(dp(1), alpha(c, 0x66));
                 pb.setBackground(g);
-                TextView pv = tv(c, 14, true);
+                TextView pv = tv(GOLD, 14, true);
                 pv.setText(num(it.pts));
                 pv.setGravity(Gravity.CENTER);
                 pb.addView(pv);
-                TextView un = tv(MUTED, 10, false);
+                TextView un = tv(0xFFE8C27A, 10, false);
                 un.setText(it.unit);
                 un.setGravity(Gravity.CENTER);
                 pb.addView(un);
@@ -450,7 +474,7 @@ abstract class Leaderboard extends GuessPlayer {
             g.setStroke(dp(1), 0x14FFFFFF);
         }
         r.setBackground(g);
-        TextView rk = tv(MUTED, 15, true);
+        TextView rk = tv(GOLD, 15, true);
         rk.setText("#" + rank);
         rk.setGravity(Gravity.CENTER);
         r.addView(rk, new LinearLayout.LayoutParams(dp(34), ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -460,14 +484,14 @@ abstract class Leaderboard extends GuessPlayer {
         r.addView(av, avl);
         LinearLayout nm = new LinearLayout(this);
         nm.setOrientation(LinearLayout.VERTICAL);
-        TextView n1 = tv(Color.WHITE, 14, true);
+        TextView n1 = tv(GOLD, 14, true);
         n1.setText(it.name);
         n1.setSingleLine(true);
         n1.setEllipsize(android.text.TextUtils.TruncateAt.END);
         nm.addView(n1);
         if (it.me) {
             TextView me = tv(GOLD, 11, true);
-            me.setText("⭐ " + it.meText);
+            me.setText(it.meText);
             nm.addView(me);
         } else if (it.sub.length() > 0) {
             TextView sb = tv(0xFFFFD98A, 11, false);
@@ -515,20 +539,21 @@ abstract class Leaderboard extends GuessPlayer {
         LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER_VERTICAL);
         b.setPadding(dp(14), dp(10), dp(14), dp(10));
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0x38F5C35A, 0x4D2C4BB5 });
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0xFF14206B, 0xFF1B2A86 });   // كحلي معتم فلا تظهر الصفوف من خلفه
         g.setCornerRadius(dp(18));
-        g.setStroke(dp(1), GOLD);
+        g.setStroke(dp(2), GOLD);
         b.setBackground(g);
-        TextView rk = tv(0xFFFFE7AD, 16, true);
+        b.setElevation(dp(8));
+        TextView rk = tv(GOLD, 18, true);
         rk.setText("#" + rank);
         rk.setGravity(Gravity.CENTER);
         b.addView(rk, new LinearLayout.LayoutParams(dp(40), ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout mid = new LinearLayout(this);
         mid.setOrientation(LinearLayout.VERTICAL);
-        TextView t1 = tv(Color.WHITE, 14, true);
+        TextView t1 = tv(GOLD, 14, true);
         t1.setText(title);
         mid.addView(t1);
-        if (sub != null && sub.length() > 0) { TextView t2 = tv(0xFFCFD8FF, 12, false); t2.setText(sub); mid.addView(t2); }
+        if (sub != null && sub.length() > 0) { TextView t2 = tv(0xFFE8C27A, 12, false); t2.setText(sub); mid.addView(t2); }
         b.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout pt = new LinearLayout(this);
         pt.setGravity(Gravity.CENTER_VERTICAL);
