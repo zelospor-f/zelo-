@@ -109,10 +109,10 @@ abstract class Leaderboard extends GuessPlayer {
         FrameLayout f = new FrameLayout(this);
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
-        g.setColor(NAVY);
-        g.setStroke(dp(borderDp), borderCol);
+        if (logo) { g.setColor(0xFFF5C35A); g.setStroke(dp(Math.max(borderDp, 2)), 0xFF14206B); }   // شعارات الأندية: خلفية ذهبية وإطار كحلي ليظهر الشعار الداكن
+        else { g.setColor(NAVY); g.setStroke(dp(borderDp), borderCol); }
         f.setBackground(g);
-        TextView t = tv(Color.WHITE, Math.max(10, (int) (sizeDp * 0.4f)), true);
+        TextView t = tv(logo ? 0xFF14206B : Color.WHITE, Math.max(10, (int) (sizeDp * 0.4f)), true);
         t.setText(initial);
         t.setGravity(Gravity.CENTER);
         f.addView(t, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

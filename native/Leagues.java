@@ -109,7 +109,7 @@ abstract class Leagues extends Matches {
 
     protected View lqIconBox(String code, String emblem, int boxDp) {
         FrameLayout f = new FrameLayout(this);
-        f.setBackground(rbg(0xFF141C5C, 0xFFF5C35A, 12));
+        f.setBackground(rbg(0xFFF5C35A, 0xFF14206B, 12));   // خلفية ذهبية وإطار كحلي
         View l = lqLogo(code, emblem, 28);
         f.addView(l, new FrameLayout.LayoutParams(l instanceof ImageView ? dp(28) : ViewGroup.LayoutParams.WRAP_CONTENT, l instanceof ImageView ? dp(28) : ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         f.setLayoutParams(new LinearLayout.LayoutParams(dp(boxDp), dp(boxDp)));
