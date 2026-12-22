@@ -567,6 +567,7 @@ abstract class Stats extends Settings {
                 String ph = o.isNull("photo_url") ? "" : o.optString("photo_url", "");
                 boolean ok = "rewarded".equals(o.optString("status", ""));
                 LinearLayout row = new LinearLayout(this);
+                row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(0, dp(6), 0, dp(6));
                 FrameLayout av = new FrameLayout(this);
@@ -588,10 +589,12 @@ abstract class Stats extends Settings {
                 row.addView(av, avl);
                 TextView nmT = txt("@" + (un.length() > 0 ? un : "\u2014"), Color.WHITE, 14, false);
                 nmT.setTextDirection(View.TEXT_DIRECTION_LTR);
+                nmT.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
                 nmT.setSingleLine(true);
                 nmT.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 row.addView(nmT, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 TextView st = txt(ok ? T("مؤكَّدة") : T("قيد التأكيد"), ok ? SX_GREEN : MUTED, 12, false);
+                st.setPaddingRelative(dp(8), 0, 0, 0);
                 row.addView(st);
                 invBox.addView(row);
             }
