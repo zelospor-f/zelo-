@@ -2602,6 +2602,12 @@ public class Home extends Stories {
         return f;
     }
 
+    // بعد تجديد الجلسة: أعد تحميل الرئيسية (قد يكون التحميل الأول جرى بتوكن منتهٍ)
+    protected void feedRetryRefresh(final int n) {
+        if (!loading) { refresh(); return; }
+        if (n < 6) timerH.postDelayed(new Runnable() { @Override public void run() { feedRetryRefresh(n + 1); } }, 700);
+    }
+
     protected void refresh() {
         if (loading) return;
         if (newPill != null) newPill.setVisibility(View.GONE);
@@ -3073,6 +3079,22 @@ public class Home extends Stories {
             String cachedRow0 = "";
             try { cachedRow0 = getSharedPreferences("zn_auth", MODE_PRIVATE).getString("urow", ""); } catch (Exception ignore) {}
             final String cachedRow = cachedRow0;
+            if (cachedRow.length() > 0 && token != null) {
+                // جلسة أقدم من 50 دقيقة لكن لدينا بيانات محفوظة: افتح الرئيسية فورًا من الحفظ وجدّد الجلسة في الخلفية
+                try {
+                    applyUserRow(new JSONObject(cachedRow));
+                    buildHome();
+                    pool.execute(new Runnable() { @Override public void run() {
+                        final boolean ok = refreshSession();
+                        runOnUiThread(new Runnable() { @Override public void run() {
+                            if (!ok && token == null) { clearSession(); startLogin(); return; }
+                            if (ok) feedRetryRefresh(0);
+                        } });
+                        if (ok) { try { loadUserRow(uid); } catch (Exception ignore) {} }
+                    } });
+                    return;
+                } catch (Exception ignoreFast) {}
+            }
             pool.execute(new Runnable() {
                 @Override public void run() {
                     boolean ok = refreshSession();
