@@ -1772,7 +1772,8 @@ public class Home extends Stories {
         else { h.avImg.setTag(null); h.avImg.setVisibility(View.GONE); }
         bindAuthor(h.name, h.time, o, true);
         String c = o.optString("content", "");
-        h.body.setText(c);
+        h.body.setText(mentionize(c));
+        mentionTouch(h.body);
         h.body.setVisibility(c.length() > 0 ? View.VISIBLE : View.GONE);
         String im = o.isNull("image_url") ? "" : o.optString("image_url", "");
         String vd = o.isNull("video_url") ? "" : o.optString("video_url", "");
@@ -1947,7 +1948,8 @@ public class Home extends Stories {
         h.av.addView(rpAvatar(nm, photos.get(au), 38));
         bindAuthor(h.n, h.m, o, true);
         String c = o.optString("content", "");
-        h.t.setText(c.startsWith("::sticker::") ? c.substring(11) : c);
+        h.t.setText(mentionize(c.startsWith("::sticker::") ? c.substring(11) : c));
+        mentionTouch(h.t);
         h.t.setVisibility(c.length() > 0 ? View.VISIBLE : View.GONE);
         String im = o.isNull("image_url") ? "" : o.optString("image_url", "");
         String vd = o.isNull("video_url") ? "" : o.optString("video_url", "");
@@ -2535,6 +2537,11 @@ public class Home extends Stories {
         et.setPadding(dp(10), dp(6), 0, dp(6));
         me.addView(et, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         body.addView(me);
+        final LinearLayout rpMention = mentionBox();
+        LinearLayout.LayoutParams rml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rml.setMargins(dp(54), dp(4), 0, dp(4));
+        body.addView(rpMention, rml);
+        mentionAttach(et, rpMention);
         final FrameLayout prev = new FrameLayout(this);
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         plp.setMargins(dp(54), dp(8), 0, 0);

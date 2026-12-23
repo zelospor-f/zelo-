@@ -167,6 +167,11 @@ abstract class Compose extends Profile {
         tl.setMarginStart(dp(12));
         row.addView(cmText, tl);
         box.addView(row);
+        final LinearLayout cmMention = mentionBox();
+        LinearLayout.LayoutParams cml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cml.setMargins(dp(56), dp(4), 0, dp(4));
+        box.addView(cmMention, cml);
+        mentionAttach(cmText, cmMention);
 
         cmPreview = new LinearLayout(this);
         cmPreview.setOrientation(LinearLayout.VERTICAL);
@@ -293,6 +298,150 @@ abstract class Compose extends Profile {
     }
 
     private interface TextW { void on(String s); }
+
+    // ---------------- المنشن @ ----------------
+    protected static final java.util.regex.Pattern MENTION_RE = java.util.regex.Pattern.compile("(?<![A-Za-z0-9_])@([A-Za-z0-9_]{2,30})");
+    protected static final java.util.regex.Pattern MENTION_TYPING = java.util.regex.Pattern.compile("(?:^|[^A-Za-z0-9_])@([A-Za-z0-9_]{1,30})$");
+
+    // يحوّل @اسم إلى نص ذهبي قابل للضغط
+    protected CharSequence mentionize(String s) {
+        if (s == null || s.indexOf('@') < 0) return s;
+        java.util.regex.Matcher m = MENTION_RE.matcher(s);
+        android.text.SpannableString sp = null;
+        while (m.find()) {
+            if (sp == null) sp = new android.text.SpannableString(s);
+            final String un = m.group(1);
+            sp.setSpan(new android.text.style.ClickableSpan() {
+                @Override public void onClick(View w) { mentionOpen(un); }
+                @Override public void updateDrawState(android.text.TextPaint ds) { ds.setColor(GOLD); ds.setUnderlineText(false); ds.setFakeBoldText(true); }
+            }, m.start(), m.end(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return sp == null ? s : sp;
+    }
+
+    // الضغط على الاسم فقط يفتح الملف، وباقي النص يمرّر الضغط لما حوله
+    protected void mentionTouch(TextView tv) {
+        tv.setOnTouchListener(new View.OnTouchListener() {
+            @Override public boolean onTouch(View v, android.view.MotionEvent e) {
+                int a = e.getAction();
+                if (a != android.view.MotionEvent.ACTION_UP && a != android.view.MotionEvent.ACTION_DOWN) return false;
+                TextView t = (TextView) v;
+                CharSequence tx = t.getText();
+                if (!(tx instanceof android.text.Spanned) || t.getLayout() == null) return false;
+                int x = (int) e.getX() - t.getTotalPaddingLeft() + t.getScrollX();
+                int y = (int) e.getY() - t.getTotalPaddingTop() + t.getScrollY();
+                android.text.Layout l = t.getLayout();
+                int line = l.getLineForVertical(y);
+                if (x < l.getLineLeft(line) || x > l.getLineRight(line)) return false;
+                int off = l.getOffsetForHorizontal(line, x);
+                android.text.style.ClickableSpan[] sp = ((android.text.Spanned) tx).getSpans(off, off, android.text.style.ClickableSpan.class);
+                if (sp.length == 0) return false;
+                if (a == android.view.MotionEvent.ACTION_UP) sp[0].onClick(t);
+                return true;
+            }
+        });
+    }
+
+    protected void mentionOpen(final String un) {
+        pool.execute(new Runnable() { @Override public void run() {
+            String found = null;
+            try {
+                JSONArray a = new JSONArray(get("public_profiles?select=user_id,username&username=ilike." + un + "&limit=5"));
+                for (int i = 0; i < a.length(); i++) { JSONObject o = a.getJSONObject(i); if (un.equalsIgnoreCase(o.optString("username", ""))) { found = o.optString("user_id", ""); break; } }
+            } catch (Exception ignore) {}
+            final String f = found;
+            runOnUiThread(new Runnable() { @Override public void run() {
+                if (f == null || f.length() == 0) toast(L("لم يُعثر على هذا المستخدم", "User not found"));
+                else openProfile(f);
+            } });
+        } });
+    }
+
+    protected LinearLayout mentionBox() {
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0xFF0F1A5C); g.setCornerRadius(dp(16)); g.setStroke(dp(1), 0x66F5C35A);
+        b.setBackground(g);
+        b.setVisibility(View.GONE);
+        return b;
+    }
+
+    // اقتراحات المنشن تحت حقل الكتابة
+    protected void mentionAttach(final EditText et, final LinearLayout box) {
+        final android.os.Handler hd = new android.os.Handler(android.os.Looper.getMainLooper());
+        final Runnable[] pend = new Runnable[1];
+        et.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(android.text.Editable e) {
+                int cur = et.getSelectionStart();
+                if (cur < 0 || cur > e.length()) return;
+                java.util.regex.Matcher m = MENTION_TYPING.matcher(e.toString().substring(0, cur));
+                if (!m.find()) { box.removeAllViews(); box.setVisibility(View.GONE); return; }
+                final String q = m.group(1);
+                final int start = cur - q.length() - 1;
+                final int curF = cur;
+                if (pend[0] != null) hd.removeCallbacks(pend[0]);
+                pend[0] = new Runnable() { @Override public void run() { mentionSearch(q, start, curF, et, box); } };
+                hd.postDelayed(pend[0], 250);
+            }
+        });
+    }
+
+    protected void mentionSearch(final String q, final int start, final int cur, final EditText et, final LinearLayout box) {
+        pool.execute(new Runnable() { @Override public void run() {
+            final List<JSONObject> res = new ArrayList<JSONObject>();
+            try {
+                JSONArray a = new JSONArray(get("public_profiles?select=user_id,username,nickname,nickname_ar,nickname_en,photo_url&username=ilike." + q + "*&limit=15"));
+                List<JSONObject> fol = new ArrayList<JSONObject>(), oth = new ArrayList<JSONObject>();
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject o = a.getJSONObject(i);
+                    String id = o.optString("user_id", "");
+                    if (id.equals(uid) || blockSet.contains(id) || o.optString("username", "").length() == 0) continue;
+                    if (followSet.contains(id)) fol.add(o); else oth.add(o);
+                }
+                res.addAll(fol); res.addAll(oth);
+            } catch (Exception ignore) {}
+            runOnUiThread(new Runnable() { @Override public void run() {
+                box.removeAllViews();
+                if (res.isEmpty() || et.getSelectionStart() != cur) { box.setVisibility(View.GONE); return; }
+                box.setVisibility(View.VISIBLE);
+                for (int i = 0; i < res.size() && i < 5; i++) {
+                    final JSONObject o = res.get(i);
+                    final String un = o.optString("username", "");
+                    String nm = o.isNull("nickname") ? "" : o.optString("nickname", "");
+                    if (nm.length() == 0) nm = o.isNull("nickname_ar") ? un : o.optString("nickname_ar", un);
+                    LinearLayout row = new LinearLayout(Compose.this);
+                    row.setGravity(Gravity.CENTER_VERTICAL);
+                    row.setPadding(dp(12), dp(8), dp(12), dp(8));
+                    String ph = o.isNull("photo_url") ? "" : o.optString("photo_url", "");
+                    row.addView(rpAvatar(nm, ph.startsWith("http") ? ph : null, 36), new LinearLayout.LayoutParams(dp(36), dp(36)));
+                    LinearLayout mid = new LinearLayout(Compose.this);
+                    mid.setOrientation(LinearLayout.VERTICAL);
+                    mid.setPadding(dp(10), 0, dp(10), 0);
+                    TextView n1 = tv(Color.WHITE, 14, true); n1.setText(nm); n1.setSingleLine(true); mid.addView(n1);
+                    TextView n2 = tv(MUTED, 12, false); n2.setText("@" + un); n2.setSingleLine(true); n2.setTextDirection(View.TEXT_DIRECTION_LTR); n2.setGravity(Gravity.START); mid.addView(n2);
+                    row.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                    if (followSet.contains(o.optString("user_id", ""))) {
+                        TextView fl = tv(GOLD, 11, true);
+                        fl.setText(L("تتابعه", "Following"));
+                        fl.setPadding(dp(8), dp(2), dp(8), dp(2));
+                        GradientDrawable fg = new GradientDrawable(); fg.setColor(0x26F5C35A); fg.setCornerRadius(dp(10)); fg.setStroke(dp(1), 0x80F5C35A);
+                        fl.setBackground(fg);
+                        row.addView(fl);
+                    }
+                    row.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+                        android.text.Editable ed = et.getText();
+                        int e2 = Math.min(cur, ed.length());
+                        if (start >= 0 && start <= e2) ed.replace(start, e2, "@" + un + " ");
+                        box.removeAllViews(); box.setVisibility(View.GONE);
+                    } });
+                    box.addView(row);
+                }
+            } });
+        } });
+    }
 
     private EditText cmInput(String hint, final TextW w) {
         EditText e = new EditText(this);
