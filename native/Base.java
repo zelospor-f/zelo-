@@ -436,7 +436,7 @@ abstract class Base extends Activity {
     protected int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
 
     // ===== أيقونات خطية بدل الإيموجي (توحيد التصميم) =====
-    protected static final String[] LI_EMO = { "✅", "🏆", "⚽", "👥", "⏳", "🎁", "🚫", "🎬", "🔥", "💬", "⚡", "👑", "🔒", "🔔", "🚩", "🌐" };
+    protected static final String[] LI_EMO = { "✅", "🏆", "⚽", "👥", "⏳", "🎁", "🚫", "🎬", "🔥", "💬", "⚡", "👑", "🔒", "🔔", "🚩", "🌐", "📌", "🔗", "👤", "✉", "📋", "🌙", "🪙", "🔖", "📢", "🔕", "⭐", "🎯", "⚠", "🔑", "🛡", "📅", "🗑", "🖼", "✍", "❓", "✨" };
     protected static class LineIc extends Drawable {
         final int t, color, px; final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         LineIc(int t, int color, int px) { this.t = t; this.color = color; this.px = px; }
@@ -473,6 +473,28 @@ abstract class Base extends Activity {
                 case 12: { c.drawRoundRect(new RectF(5, 11, 19, 20), 2.5f, 2.5f, p); Path a = new Path(); a.moveTo(8, 11); a.lineTo(8, 8); a.cubicTo(8, 2.5f, 16, 2.5f, 16, 8); a.lineTo(16, 11); c.drawPath(a, p); break; }
                 case 13: { Path q = new Path(); q.moveTo(6, 16); q.lineTo(6, 11); q.arcTo(new RectF(6, 5, 18, 17), 180, 180, false); q.lineTo(18, 16); q.lineTo(20, 18); q.lineTo(4, 18); q.close(); c.drawPath(q, p); c.drawLine(10, 21, 14, 21, p); break; }
                 case 14: c.drawLine(5, 21, 5, 4, p); c.drawPath(poly(5, 4, 16, 4, 14, 8, 16, 12, 5, 12), p); break;
+                case 15: c.drawCircle(12, 12, 9, p); c.drawLine(3, 12, 21, 12, p); c.drawOval(new RectF(8.5f, 3, 15.5f, 21), p); break;
+                case 16: c.drawCircle(12, 8, 4.5f, p); c.drawLine(12, 12.5f, 12, 21, p); break;
+                case 17: c.drawRoundRect(new RectF(2.5f, 9, 13.5f, 15), 3, 3, p); c.drawRoundRect(new RectF(10.5f, 9, 21.5f, 15), 3, 3, p); break;
+                case 18: c.drawCircle(12, 8, 4, p); { Path a = new Path(); a.moveTo(4, 21); a.quadTo(4, 14, 12, 14); a.quadTo(20, 14, 20, 21); c.drawPath(a, p); } break;
+                case 19: c.drawRoundRect(new RectF(3, 5, 21, 19), 2.5f, 2.5f, p); c.drawPath(poly(3, 7, 12, 14, 21, 7), p); break;
+                case 20: c.drawRoundRect(new RectF(5, 4, 19, 21), 2, 2, p); c.drawRoundRect(new RectF(9, 2, 15, 6), 1.5f, 1.5f, p); c.drawLine(8, 11, 16, 11, p); c.drawLine(8, 15, 16, 15, p); break;
+                case 21: { Path q = new Path(); q.moveTo(20, 14); q.cubicTo(11, 20, 4, 12, 10, 4); q.cubicTo(10, 11, 15, 15, 20, 14); q.close(); c.drawPath(q, p); break; }
+                case 22: c.drawCircle(12, 12, 9, p); c.drawCircle(12, 12, 5.5f, p); break;
+                case 23: { Path q = poly(6, 3, 18, 3, 18, 21, 12, 16.5f, 6, 21); q.close(); c.drawPath(q, p); break; }
+                case 24: { Path q = poly(3, 10, 7, 10, 15, 5, 15, 19, 7, 14, 3, 14); q.close(); c.drawPath(q, p); c.drawLine(18, 10, 21, 10, p); c.drawLine(18, 14, 21, 14, p); break; }
+                case 25: { Path q = new Path(); q.moveTo(6, 16); q.lineTo(6, 11); q.arcTo(new RectF(6, 5, 18, 17), 180, 180, false); q.lineTo(18, 16); q.lineTo(20, 18); q.lineTo(4, 18); q.close(); c.drawPath(q, p); c.drawLine(10, 21, 14, 21, p); c.drawLine(3.5f, 3.5f, 20.5f, 20.5f, p); break; }
+                case 26: { Path q = poly(12, 3, 14.6f, 9, 21, 9.5f, 16, 13.8f, 17.6f, 20.5f, 12, 17, 6.4f, 20.5f, 8, 13.8f, 3, 9.5f, 9.4f, 9); q.close(); c.drawPath(q, p); break; }
+                case 27: c.drawCircle(12, 12, 9, p); c.drawCircle(12, 12, 5, p); c.drawCircle(12, 12, 1.2f, p); break;
+                case 28: { Path q = poly(12, 3, 22, 20, 2, 20); q.close(); c.drawPath(q, p); c.drawLine(12, 9, 12, 14, p); c.drawLine(12, 17, 12, 17.1f, p); break; }
+                case 29: c.drawCircle(8, 15, 4, p); c.drawLine(11, 12, 20, 3, p); c.drawLine(17, 6, 19.5f, 8.5f, p); break;
+                case 30: { Path q = new Path(); q.moveTo(12, 3); q.lineTo(20, 6); q.lineTo(20, 12); q.cubicTo(20, 17, 16, 20, 12, 21); q.cubicTo(8, 20, 4, 17, 4, 12); q.lineTo(4, 6); q.close(); c.drawPath(q, p); break; }
+                case 31: c.drawRoundRect(new RectF(4, 5, 20, 20), 2.5f, 2.5f, p); c.drawLine(4, 10, 20, 10, p); c.drawLine(8, 3, 8, 7, p); c.drawLine(16, 3, 16, 7, p); break;
+                case 32: c.drawLine(4, 7, 20, 7, p); c.drawPath(poly(6.5f, 7, 7.5f, 21, 16.5f, 21, 17.5f, 7), p); c.drawPath(poly(9, 7, 9, 4, 15, 4, 15, 7), p); c.drawLine(10.5f, 11, 10.5f, 17, p); c.drawLine(13.5f, 11, 13.5f, 17, p); break;
+                case 33: c.drawRoundRect(new RectF(3, 5, 21, 19), 2.5f, 2.5f, p); c.drawCircle(8.5f, 10, 1.8f, p); c.drawPath(poly(3, 17, 9, 12, 13, 16, 16, 13, 21, 18), p); break;
+                case 34: { Path q = poly(4, 20, 5, 15, 16, 4, 20, 8, 9, 19); q.close(); c.drawPath(q, p); c.drawLine(14, 6, 18, 10, p); break; }
+                case 35: { c.drawCircle(12, 12, 9, p); Path a = new Path(); a.moveTo(9, 9.5f); a.cubicTo(9, 6, 15, 6, 15, 9.5f); a.cubicTo(15, 12, 12, 12, 12, 14.5f); c.drawPath(a, p); c.drawLine(12, 17.5f, 12, 17.6f, p); break; }
+                case 36: { Path q = poly(12, 3, 14, 10, 21, 12, 14, 14, 12, 21, 10, 14, 3, 12, 10, 10); q.close(); c.drawPath(q, p); break; }
                 default: c.drawCircle(12, 12, 9, p); c.drawLine(3, 12, 21, 12, p); c.drawOval(new RectF(8.5f, 3, 15.5f, 21), p); break;
             }
             c.restore();
@@ -824,8 +846,23 @@ abstract class Base extends Activity {
         Wrap(Context c) { super(c); }
     }
 
+    // TextView يحوّل الإيموجي المعروف في أول النص إلى أيقونة خطية تلقائيًا (إلا إن كان raw للنصوص التي يكتبها المستخدمون)
+    protected class LiTv extends TextView {
+        boolean raw;
+        LiTv(android.content.Context c) { super(c); }
+        @Override public void setText(CharSequence text, BufferType type) {
+            if (!raw && text instanceof String && text.length() >= 3 && text.charAt(0) >= 0x2000) {
+                float sp = getTextSize() / getResources().getDisplayMetrics().scaledDensity;
+                CharSequence c2 = liText((String) text, getCurrentTextColor(), Math.round(sp));
+                if (c2 != text) { super.setText(c2, BufferType.SPANNABLE); return; }
+            }
+            super.setText(text, type);
+        }
+    }
+    protected TextView rawText(TextView t) { if (t instanceof LiTv) ((LiTv) t).raw = true; return t; }
+
     protected TextView tv(int color, int size, boolean bold) {
-        TextView t = new TextView(this);
+        TextView t = new LiTv(this);
         t.setTextColor(color);
         t.setTextSize(size);
         if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);

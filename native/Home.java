@@ -596,7 +596,7 @@ public class Home extends Stories {
         nmCol.addView(vUser);
         who.addView(nmCol);
         info.addView(who);
-        vCap = tv(0xFFE6E9FF, 14, false);
+        vCap = rawText(tv(0xFFE6E9FF, 14, false));
         vCap.setMaxLines(3);
         vCap.setPadding(0, dp(8), 0, 0);
         info.addView(vCap);
@@ -917,7 +917,7 @@ public class Home extends Stories {
         head.addView(h.more);
         row.addView(head);
 
-        h.body = tv(0xFFE6E9FF, 15, false);
+        h.body = rawText(tv(0xFFE6E9FF, 15, false));
         h.body.setPadding(0, dp(10), 0, dp(6));
         row.addView(h.body);
 
@@ -1916,7 +1916,7 @@ public class Home extends Stories {
         h.more.setPadding(dp(10), dp(2), dp(2), dp(2));
         line.addView(h.more);
         col.addView(line);
-        h.t = tv(0xFFE6E9FF, 15, false);
+        h.t = rawText(tv(0xFFE6E9FF, 15, false));
         h.t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         h.t.setPadding(0, dp(4), 0, dp(2));
         col.addView(h.t);
