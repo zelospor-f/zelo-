@@ -1053,6 +1053,10 @@ public class Home extends Stories {
             labels.add(L("التفاعلات", "Interactions")); icons.add(3); danger.add(false); acts.add(new Runnable() { public void run() { showEngagements(o); } });
             labels.add(sv ? L("إزالة من المحفوظات", "Remove from saved") : L("حفظ المنشور", "Save post")); icons.add(4); danger.add(false); acts.add(new Runnable() { public void run() { toggleSave(o); } });
             labels.add(L("مشاركة الرابط", "Share link")); icons.add(5); danger.add(false); acts.add(new Runnable() { public void run() { shareLink(o); } });
+            if (isAdmin()) {
+                labels.add("حذف المنشور (أدمن)"); icons.add(15); danger.add(true); acts.add(new Runnable() { public void run() { adminDeletePost(o); } });
+                labels.add("حظر المستخدم (أدمن)"); icons.add(21); danger.add(true); acts.add(new Runnable() { public void run() { pickBan(author, tag); } });
+            }
         }
         final Dialog d = sheetDialog(false);
         ScrollView sc = new ScrollView(this);
@@ -1143,6 +1147,36 @@ public class Home extends Stories {
                                     else refreshUi();
                                 }
                             });
+                        }
+                    });
+                }
+            }).show();
+    }
+
+    protected void adminDeletePost(final JSONObject o) {
+        final String id = String.valueOf(o.optLong("id"));
+        final String vp = o.isNull("video_path") ? "" : o.optString("video_path", "");
+        final String img = o.isNull("image_url") ? "" : o.optString("image_url", "");
+        new AlertDialog.Builder(this).setMessage("حذف هذا المنشور نهائيًا (أدمن)؟")
+            .setNegativeButton("إلغاء", null)
+            .setPositiveButton("حذف", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) {
+                    pool.execute(new Runnable() {
+                        @Override public void run() {
+                            String err = null;
+                            try {
+                                rpc("admin_delete_post", new JSONObject().put("p_post_id", Long.parseLong(id)).toString());
+                                try { if (vp.length() > 3) cmRemove("post-videos", vp); } catch (Exception ig) {}
+                                try { String ik = r2KeyFromUrl(img); if (ik != null) r2Delete(ik); } catch (Exception ig) {}
+                            } catch (Exception e) { err = String.valueOf(e.getMessage()); }
+                            final String fe = err;
+                            runOnUiThread(new Runnable() { @Override public void run() {
+                                if (fe != null) { toast("تعذّر الحذف: " + fe); return; }
+                                int ix = items.indexOf(o);
+                                if (ix >= 0) items.remove(ix);
+                                toast("تم حذف المنشور");
+                                refreshUi();
+                            } });
                         }
                     });
                 }
@@ -2227,9 +2261,29 @@ public class Home extends Stories {
     protected void rpMenu(final JSONObject o, final Runnable reload) {
         final String id = String.valueOf(o.optLong("id"));
         final boolean mine = uid != null && uid.equals(o.optString("user_id", ""));
-        String[] labels = mine ? new String[] { L("حذف الرد", "Delete reply") } : new String[] { L("إبلاغ", "Report") };
+        final boolean adm = isAdmin() && !mine;
+        String[] labels = mine ? new String[] { L("حذف الرد", "Delete reply") } : adm ? new String[] { L("إبلاغ", "Report"), "حذف الرد (أدمن)", "حظر المستخدم (أدمن)" } : new String[] { L("إبلاغ", "Report") };
         new AlertDialog.Builder(this).setItems(labels, new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface dd, int w) {
+                if (adm && w == 2) { pickBan(o.optString("user_id", ""), o.optString("author_name", "هذا المستخدم")); return; }
+                if (adm && w == 1) {
+                    new AlertDialog.Builder(Home.this).setMessage("حذف هذا الرد نهائيًا (أدمن)؟")
+                        .setPositiveButton("حذف", new DialogInterface.OnClickListener() {
+                            @Override public void onClick(DialogInterface d3, int w3) {
+                                pool.execute(new Runnable() { @Override public void run() {
+                                    String err = null;
+                                    try { rpc("admin_delete_comment", new JSONObject().put("p_comment_id", Long.parseLong(id)).toString()); }
+                                    catch (Exception e) { err = String.valueOf(e.getMessage()); }
+                                    final String fe = err;
+                                    runOnUiThread(new Runnable() { @Override public void run() {
+                                        if (fe != null) toast("تعذّر الحذف: " + fe);
+                                        else { toast("تم حذف الرد"); if (reload != null) reload.run(); }
+                                    } });
+                                } });
+                            }
+                        }).setNegativeButton("إلغاء", null).show();
+                    return;
+                }
                 if (!mine) { openReport("comment", id, o); return; }
                 new AlertDialog.Builder(Home.this).setMessage(L("حذف هذا الرد نهائياً؟", "Delete this reply permanently?"))
                     .setPositiveButton(L("حذف", "Delete"), new DialogInterface.OnClickListener() {

@@ -404,13 +404,18 @@ abstract class AdminReports extends Boost {
         s1.setText("حظر من النشر (يتصفح فقط)");
         s1.setPadding(0, dp(8), 0, dp(2));
         b.addView(s1);
-        addBanOpt(b, d, target, "7 أيام", "post", 7, false);
-        addBanOpt(b, d, target, "30 يومًا", "post", 30, false);
+        addBanOpt(b, d, target, "7 أيام", "post", 7, false, false);
+        addBanOpt(b, d, target, "30 يومًا", "post", 30, false, false);
         TextView s2 = tv(0xFFFF9B9B, 13, false);
-        s2.setText("حظر الحساب بالكامل (دائم)");
+        s2.setText("حظر الحساب (دائم) — الحساب فقط، الجهاز غير محظور");
         s2.setPadding(0, dp(12), 0, dp(2));
         b.addView(s2);
-        addBanOpt(b, d, target, "حظر الحساب نهائيًا", "full", 0, true);
+        addBanOpt(b, d, target, "حظر الحساب نهائيًا", "full", 0, true, false);
+        TextView s3 = tv(0xFFFF6B6B, 13, true);
+        s3.setText("تلاعب أو اختراق (أقصى درجة)");
+        s3.setPadding(0, dp(12), 0, dp(2));
+        b.addView(s3);
+        addBanOpt(b, d, target, "حظر الحساب + الجهاز", "full", 0, true, true);
         TextView cn = admBtn("إلغاء", Color.WHITE, 0x00000000, 0x30FFFFFF);
         cn.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { d.dismiss(); } });
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -420,15 +425,21 @@ abstract class AdminReports extends Boost {
         d.show();
     }
 
-    protected void addBanOpt(LinearLayout b, final Dialog d, final String target, String label, final String kind, final int days, boolean red) {
+    protected void addBanOpt(LinearLayout b, final Dialog d, final String target, String label, final String kind, final int days, boolean red, final boolean dev) {
         TextView o = admBtn(label, red ? 0xFFFF9B9B : Color.WHITE, 0x0FFFFFFF, red ? 0x80FF4D4D : 0x30FFFFFF);
         o.setPadding(dp(6), dp(13), dp(6), dp(13));
         o.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 d.dismiss();
-                new AlertDialog.Builder(AdminReports.this).setMessage("تأكيد الحظر؟")
+                new AlertDialog.Builder(AdminReports.this).setMessage(dev ? "سيُحظر الحساب وجهازه، وأي حساب جديد من هذا الجهاز يُحظر فورًا. تأكيد؟" : "تأكيد الحظر؟")
                     .setPositiveButton("تأكيد", new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface di, int w) { doBan(target, kind, days); }
+                        @Override public void onClick(DialogInterface di, int w) {
+                            if (!dev) { doBan(target, kind, days, false); return; }
+                            new AlertDialog.Builder(AdminReports.this).setMessage("تأكيد أخير: حظر الحساب والجهاز لا يُفكّ إلا بإلغاء الحظر عن الحساب. متابعة؟")
+                                .setPositiveButton("حظر نهائي", new DialogInterface.OnClickListener() {
+                                    @Override public void onClick(DialogInterface di2, int w2) { doBan(target, kind, days, true); }
+                                }).setNegativeButton("إلغاء", null).show();
+                        }
                     }).setNegativeButton("إلغاء", null).show();
             }
         });
@@ -437,7 +448,7 @@ abstract class AdminReports extends Boost {
         b.addView(o, lp);
     }
 
-    protected void doBan(final String target, final String kind, final int days) {
+    protected void doBan(final String target, final String kind, final int days, final boolean dev) {
         pool.execute(new Runnable() {
             @Override public void run() {
                 try {
@@ -445,9 +456,10 @@ abstract class AdminReports extends Boost {
                     b.put("p_user_id", target);
                     b.put("p_kind", kind);
                     if (days > 0) b.put("p_days", days); else b.put("p_days", JSONObject.NULL);
-                    b.put("p_reason", "admin");
+                    b.put("p_reason", dev ? "admin:fraud" : ("full".equals(kind) ? "admin:serious" : "admin:post"));
+                    b.put("p_ban_device", dev);
                     rpc("admin_ban_user", b.toString());
-                    runOnUiThread(new Runnable() { @Override public void run() { toast("تم الحظر"); admLoad(); } });
+                    runOnUiThread(new Runnable() { @Override public void run() { toast(dev ? "تم حظر الحساب والجهاز" : "تم الحظر"); try { if (admTabs != null && admTabs[0] != null && admTabs[0].isAttachedToWindow()) admLoad(); } catch (Exception ignore) {} } });
                 } catch (final Exception e) {
                     runOnUiThread(new Runnable() { @Override public void run() { toast("تعذّر: " + e.getMessage()); } });
                 }
@@ -463,7 +475,7 @@ abstract class AdminReports extends Boost {
         card.addView(n);
         TextView m = tv(MUTED, 13, false);
         m.setPadding(0, dp(8), 0, dp(8));
-        if ("full".equals(b.optString("kind"))) m.setText("🚫 حظر الحساب (دائم)");
+        if ("full".equals(b.optString("kind"))) m.setText((("admin:fraud".equals(b.optString("reason")) || "banned_device".equals(b.optString("reason"))) ? "🚫 تلاعب/اختراق: حظر الحساب + الجهاز" : "🚫 حظر الحساب (دائم)"));
         else m.setText("✍️ حظر من النشر حتى " + (b.isNull("banned_until") ? "" : b.optString("banned_until", "").replace("T", " ").replaceAll("\\..*$", "")));
         card.addView(m);
         TextView un2 = admBtn("إلغاء الحظر", Color.WHITE, 0x00000000, 0x30FFFFFF);
