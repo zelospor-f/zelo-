@@ -220,12 +220,29 @@ abstract class Settings extends ShareCard {
     protected void stBg(final Runnable work) { pool.execute(work); }
 
     // ---------- الشاشة الرئيسية ----------
+    protected int stIconType(String e) {
+        if (e == null) return -1;
+        e = e.replace("\uFE0F", "");
+        if (e.equals("👤")) return 18; if (e.equals("⭐")) return 26; if (e.equals("🌍") || e.equals("🌐")) return 15;
+        if (e.equals("🚫")) return 6; if (e.equals("🔒")) return 12; if (e.equals("❓")) return 35; if (e.equals("🚩")) return 14;
+        if (e.equals("✉")) return 19; if (e.equals("📱")) return 40;
+        return -1;
+    }
+    protected String appBuildSuffix() {
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            long vc = android.os.Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+            return " (" + vc + ")";
+        } catch (Exception e) { return ""; }
+    }
     protected View stRow(String icon, String label, String val, View.OnClickListener ck) {
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(dp(14), dp(13), dp(14), dp(13));
-        TextView ic = txt(icon, GOLD, 18, false);
+        int lt = stIconType(icon);
+        TextView ic = txt(lt >= 0 ? "" : icon, GOLD, 18, false);
         ic.setGravity(Gravity.CENTER);
+        if (lt >= 0) iconOnly(ic, lt, GOLD, 20, 38);
         ic.setBackground(rbg(0x1AF5C35A, 0x40F5C35A, 12));
         r.addView(ic, new LinearLayout.LayoutParams(dp(38), dp(38)));
         LinearLayout t = new LinearLayout(this);
@@ -257,7 +274,7 @@ abstract class Settings extends ShareCard {
             openLangPicker(new LangPick() { @Override public void on(String code) { zeloSetLang(code); } });
         } }));
         c2.addView(stRow("🚫", L("المحظورون", "Blocked users"), L("إدارة من حظرتهم", "Manage people you blocked"), new View.OnClickListener() { @Override public void onClick(View v) { stBlocked(); } }));
-        c2.addView(stRow("🔒", L("الأجهزة المسجّلة", "Signed-in devices"), L("الأجهزة التي دخلت منها إلى حسابك", "Devices signed in to your account"), new View.OnClickListener() { @Override public void onClick(View v) { openDevicesScreen(); } }));
+        c2.addView(stRow("📱", L("الأجهزة المسجّلة", "Signed-in devices"), L("الأجهزة التي دخلت منها إلى حسابك", "Devices signed in to your account"), new View.OnClickListener() { @Override public void onClick(View v) { openDevicesScreen(); } }));
         b.addView(c2);
 
         b.addView(txt(L("المساعدة", "Help"), MUTED, 12, true), lpm(4, 18, 4, 8));
@@ -288,7 +305,7 @@ abstract class Settings extends ShareCard {
         invLp.setMargins(0, dp(16), 0, 0);
         b.addView(inv, invLp);
 
-        TextView ver = txt("ZELO Sport v" + APP_VERSION, 0xFF5B6697, 12, false);
+        TextView ver = txt("ZELO Sport v" + APP_VERSION + appBuildSuffix(), 0xFF5B6697, 12, false);
         ver.setGravity(Gravity.CENTER);
         b.addView(ver, lpm(0, 16, 0, 0));
         stShow(stPage(L("الإعدادات", "Settings"), null, new Runnable() { @Override public void run() { if (stDlg != null) stDlg.dismiss(); } }, true, b, null));
@@ -313,7 +330,7 @@ abstract class Settings extends ShareCard {
         del.setGravity(Gravity.CENTER_VERTICAL);
         del.setPadding(dp(14), dp(12), dp(14), dp(12));
         del.setBackground(rbg(0x0FFF4D5E, 0x4DFF6B6B, 18));
-        TextView dic = txt("🗑️", 0xFFFF7B86, 18, false); dic.setGravity(Gravity.CENTER);
+        TextView dic = txt("", 0xFFFF7B86, 18, false); dic.setGravity(Gravity.CENTER); iconOnly(dic, 32, 0xFFFF7B86, 20, 38);
         del.addView(dic, new LinearLayout.LayoutParams(dp(38), dp(38)));
         LinearLayout dt = new LinearLayout(this);
         dt.setOrientation(LinearLayout.VERTICAL);
@@ -1023,7 +1040,7 @@ abstract class Settings extends ShareCard {
             r.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openExternal(SITE + l[0] + (isAr() ? ".html" : "-en.html")); } });
             b.addView(r, lpm(0, 0, 0, 8));
         }
-        TextView ft = txt("ZELO Sport v" + APP_VERSION, 0xFF5B6697, 12, false);
+        TextView ft = txt("ZELO Sport v" + APP_VERSION + appBuildSuffix(), 0xFF5B6697, 12, false);
         ft.setGravity(Gravity.CENTER);
         b.addView(ft, lpm(0, 18, 0, 0));
         ScrollView sc = new ScrollView(this);

@@ -587,7 +587,7 @@ public class Home extends Stories {
         who.addView(av, new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout nmCol = new LinearLayout(this);
         nmCol.setOrientation(LinearLayout.VERTICAL);
-        nmCol.setPadding(dp(10), 0, 0, 0);
+        nmCol.setPaddingRelative(dp(10), 0, 0, 0);
         vName = tv(Color.WHITE, 16, true);
         nmCol.addView(vName);
         vUser = tv(0xFFB9C2F0, 12, false);
@@ -617,12 +617,12 @@ public class Home extends Stories {
         vPlay.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { vTogglePause(); } });
         ctl.addView(vPlay, new LinearLayout.LayoutParams(dp(34), dp(34)));
         vMute = tv(Color.WHITE, 20, false);
-        vMute.setText("🔊");
+        vMuteIcon(false);
         vMute.setGravity(Gravity.CENTER);
         vMute.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 vMuted = !vMuted;
-                vMute.setText(vMuted ? "🔇" : "🔊");
+                vMuteIcon(vMuted);
                 if (vMp != null) { try { vMp.setVolume(vMuted ? 0f : 1f, vMuted ? 0f : 1f); } catch (Exception ignore) {} }
             }
         });
@@ -1752,6 +1752,8 @@ public class Home extends Stories {
 
 
     // مصدر واحد لسطر الكاتب في كل مكان (الرئيسية، صفحة المنشور، الردود): الاسم + علامة التوثيق + @المستخدم + الوقت
+    protected void vMuteIcon(boolean muted) { if (vMute != null) iconOnly(vMute, muted ? 38 : 37, Color.WHITE, 24, 34); }
+
     protected void bindAuthor(TextView nameV, TextView metaV, JSONObject o, boolean withTime) {
         String au = o.optString("user_id", "");
         String liveNick = nicks.get(au);
@@ -3492,10 +3494,24 @@ public class Home extends Stories {
         } });
         lv.setAdapter(adapter);
         feedLv = lv;
+        final TextView[] fabRef = new TextView[1];
+        final int[] sc = { 0, 0 };
         lv.setOnScrollListener(new AbsListView.OnScrollListener() {
             @Override public void onScrollStateChanged(AbsListView v, int st) {}
             @Override public void onScroll(AbsListView v, int first, int visible, int total) {
                 if (total > 0 && first + visible >= total - 4) loadPage();
+                try {
+                    View c0 = v.getChildAt(0);
+                    int top = c0 == null ? 0 : c0.getTop();
+                    int dy = first == sc[0] ? sc[1] - top : (first > sc[0] ? 20 : -20);
+                    sc[0] = first; sc[1] = top;
+                    TextView fb = fabRef[0];
+                    if (fb != null) {
+                        if (first == 0 && top >= 0) fb.animate().translationX(0).alpha(1f).setDuration(160).start();
+                        else if (dy > 10) fb.animate().translationX(-dp(100)).alpha(0f).setDuration(160).start();
+                        else if (dy < -10) fb.animate().translationX(0).alpha(1f).setDuration(160).start();
+                    }
+                } catch (Exception ignore) {}
             }
         });
         FrameLayout listBox = new FrameLayout(this);
@@ -3519,6 +3535,7 @@ public class Home extends Stories {
         FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(dp(58), dp(58), Gravity.BOTTOM | Gravity.LEFT);
         flp.setMargins(dp(18), 0, 0, dp(18));
         listBox.addView(fab, flp);
+        fabRef[0] = fab;
         newPill = new LinearLayout(this);
         newPill.setOrientation(LinearLayout.HORIZONTAL);
         newPill.setGravity(Gravity.CENTER_VERTICAL);

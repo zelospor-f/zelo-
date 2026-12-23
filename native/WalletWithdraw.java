@@ -450,8 +450,8 @@ abstract class WalletWithdraw extends Ads {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(12), dp(10), dp(12), dp(10));
             row.setBackground(rbg(0xB30A1033, 0x1AFFFFFF, 14));
-            TextView ai = txt("👛", GOLD, 16, false);
-            ai.setGravity(Gravity.CENTER);
+            TextView ai = txt("", GOLD, 16, false);
+            iconOnly(ai, 39, GOLD, 22, 34);
             ai.setBackground(rbg(0x1AF5C35A, 0x47F5C35A, 11));
             row.addView(ai, new LinearLayout.LayoutParams(dp(34), dp(34)));
             LinearLayout at = new LinearLayout(this);
@@ -463,8 +463,8 @@ abstract class WalletWithdraw extends Ads {
             code.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             at.addView(code);
             row.addView(at, lpw(1f));
-            TextView ed = txt("✎", MUTED, 18, true);
-            ed.setPadding(dp(6), dp(6), dp(6), dp(6));
+            TextView ed = txt("", MUTED, 18, true);
+            iconOnly(ed, 34, MUTED, 22, 34);
             ed.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { wwEditAddr = true; wwRender(); } });
             row.addView(ed);
             wc.addView(row, lpm(0, 12, 0, 0));
@@ -597,7 +597,9 @@ abstract class WalletWithdraw extends Ads {
             row.setPadding(0, dp(10), 0, dp(10));
             TextView a = txt("USDT " + String.format(java.util.Locale.US, "%.2f", w.optDouble("amount_usdt", 0)), Color.WHITE, 14, true);
             a.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            a.setGravity(Gravity.RIGHT);
             row.addView(a, lpw(1f));
+
             String st = w.optString("status");
             String label = st;
             for (String[] s : WW_STATUS) if (s[0].equals(st)) label = L(s[1], s[2]);

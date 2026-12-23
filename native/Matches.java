@@ -750,9 +750,9 @@ abstract class Matches extends Leaderboard {
     }
 
     protected String memberName(JSONObject m) {
-        String a = m.optString("name_ar", ""), e = m.optString("name_en", "");
+        String a = m.isNull("name_ar") ? "" : m.optString("name_ar", ""), e = m.isNull("name_en") ? "" : m.optString("name_en", "");
         String n = isAr() ? (a.length() > 0 ? a : e) : (e.length() > 0 ? e : a);
-        return n.length() > 0 ? n : m.optString("username", "");
+        return n.length() > 0 ? n : (m.isNull("username") ? "" : m.optString("username", ""));
     }
 
     protected View fcCard(final JSONObject c) {

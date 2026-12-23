@@ -495,10 +495,23 @@ abstract class Base extends Activity {
                 case 34: { Path q = poly(4, 20, 5, 15, 16, 4, 20, 8, 9, 19); q.close(); c.drawPath(q, p); c.drawLine(14, 6, 18, 10, p); break; }
                 case 35: { c.drawCircle(12, 12, 9, p); Path a = new Path(); a.moveTo(9, 9.5f); a.cubicTo(9, 6, 15, 6, 15, 9.5f); a.cubicTo(15, 12, 12, 12, 12, 14.5f); c.drawPath(a, p); c.drawLine(12, 17.5f, 12, 17.6f, p); break; }
                 case 36: { Path q = poly(12, 3, 14, 10, 21, 12, 14, 14, 12, 21, 10, 14, 3, 12, 10, 10); q.close(); c.drawPath(q, p); break; }
+                case 37: { Path q = poly(4, 9, 8, 9, 13, 5, 13, 19, 8, 15, 4, 15); q.close(); c.drawPath(q, p); Path a = new Path(); a.moveTo(16, 9); a.cubicTo(17.5f, 10.5f, 17.5f, 13.5f, 16, 15); c.drawPath(a, p); Path b = new Path(); b.moveTo(18.5f, 6.5f); b.cubicTo(21.5f, 9.5f, 21.5f, 14.5f, 18.5f, 17.5f); c.drawPath(b, p); break; }
+                case 38: { Path q = poly(4, 9, 8, 9, 13, 5, 13, 19, 8, 15, 4, 15); q.close(); c.drawPath(q, p); c.drawLine(16.5f, 9.5f, 21, 14.5f, p); c.drawLine(21, 9.5f, 16.5f, 14.5f, p); break; }
+                case 39: c.drawRoundRect(new RectF(3, 6, 21, 19), 3, 3, p); c.drawLine(3, 10, 21, 10, p); c.drawCircle(16.5f, 14.5f, 1.2f, p); break;
+                case 40: c.drawRoundRect(new RectF(7, 3, 17, 21), 2.5f, 2.5f, p); c.drawLine(11, 18, 13, 18, p); break;
                 default: c.drawCircle(12, 12, 9, p); c.drawLine(3, 12, 21, 12, p); c.drawOval(new RectF(8.5f, 3, 15.5f, 21), p); break;
             }
             c.restore();
         }
+    }
+
+    // يضع أيقونة خطية وحدها (بدون نص) في منتصف TextView
+    protected void iconOnly(TextView t, int type, int color, int iconDp, int boxDp) {
+        t.setText("");
+        LineIc ic = new LineIc(type, color, dp(iconDp));
+        t.setCompoundDrawablesWithIntrinsicBounds(null, ic, null, null);
+        t.setPadding(0, dp(Math.max(0, (boxDp - iconDp) / 2)), 0, 0);
+        t.setGravity(Gravity.CENTER_HORIZONTAL);
     }
 
     // إن بدأ النص بإيموجي معروف يليه فراغ: نستبدله بأيقونة خطية داخل النص

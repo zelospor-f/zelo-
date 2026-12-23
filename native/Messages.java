@@ -313,8 +313,8 @@ abstract class Messages extends Login {
         sc.addView(wrap);
         FrameLayout fr = new FrameLayout(this);
         fr.addView(sc, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        TextView fab = txt("✉️", NAVY, 24, false);
-        fab.setGravity(Gravity.CENTER);
+        TextView fab = txt("", NAVY, 24, false);
+        iconOnly(fab, 19, NAVY, 26, 56);
         GradientDrawable fg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFFFFE7AD, 0xFFF5C35A });
         fg.setShape(GradientDrawable.OVAL);
         fab.setBackground(fg);

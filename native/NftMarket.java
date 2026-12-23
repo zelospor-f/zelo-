@@ -76,8 +76,8 @@ abstract class NftMarket extends Messages {
         }
     }
     protected static final String[][] NFT_CATS = {
-        { "all", "الكل", "All" }, { "mythic", "خرافية ✨", "Mythic ✨" }, { "evolve", "متطورة 🧬", "Evolving 🧬" },
-        { "limited", "محدودة ⏳", "Limited ⏳" }, { "arab", "عربي", "Arab" }, { "europe", "أوروبي", "European" },
+        { "all", "الكل", "All" }, { "mythic", "خرافية", "Mythic" }, { "evolve", "متطورة", "Evolving" },
+        { "limited", "محدودة", "Limited" }, { "arab", "عربي", "Arab" }, { "europe", "أوروبي", "European" },
         { "german", "ألماني", "German" }, { "world", "عالمي", "World" } };
     protected static final Nft[] NFTS = {
         new Nft("nft_ar_falcon", "arab", "الصقر الأخضر", "Green Falcon", "LEGENDARY", 25, 1.5, "🇸🇦", 10, "#0a7a3d", "#04210f", false, null),
@@ -433,14 +433,14 @@ abstract class NftMarket extends Messages {
         if (n.evolves) {
             if (owned) {
                 int ti = tierIdx();
-                TextView t = txt("🧬 " + (isAr() ? TIERS[ti][2] : TIERS[ti][3]), colorOf(TIERS[ti][4]), 11, true);
+                TextView t = txt("" + (isAr() ? TIERS[ti][2] : TIERS[ti][3]), colorOf(TIERS[ti][4]), 11, true);
                 t.setGravity(Gravity.CENTER);
                 card.addView(t, lpm(0, 6, 0, 0));
                 int pct = 100;
                 if (ti + 1 < TIERS.length) { long a = Long.parseLong(TIERS[ti][1]), b = Long.parseLong(TIERS[ti + 1][1]); pct = (int) Math.max(0, Math.min(100, (nftScore - a) * 100 / (b - a))); }
                 card.addView(bar(pct, colorOf(TIERS[ti][4])));
             } else {
-                TextView t = txt("🧬 " + L("تتطور مع نشاطك", "Evolves with your activity"), 0xFF94A3B8, 11, true);
+                TextView t = txt("" + L("تتطور مع نشاطك", "Evolves with your activity"), 0xFF94A3B8, 11, true);
                 t.setGravity(Gravity.CENTER);
                 card.addView(t, lpm(0, 6, 0, 0));
             }
