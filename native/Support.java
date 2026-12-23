@@ -721,6 +721,217 @@ abstract class Support extends Base {
             }
         });
     }
+
+    // ================= شاشة «الداعمون» لمستخدم (كل الوقت / آخر 30 يومًا) =================
+    private GradientDrawable usBg(int fill, int stroke, int rDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill); g.setCornerRadius(dp(rDp));
+        if (stroke != 0) g.setStroke(dp(1), stroke);
+        return g;
+    }
+    protected Drawable supChev(final int color, final int px, final boolean left) {
+        return new Drawable() {
+            final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override public int getIntrinsicWidth() { return px; }
+            @Override public int getIntrinsicHeight() { return px; }
+            @Override public void setAlpha(int a) {}
+            @Override public void setColorFilter(ColorFilter f) {}
+            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+            @Override public void draw(Canvas c) {
+                c.save(); c.translate(getBounds().left, getBounds().top); float sc = px / 24f; c.scale(sc, sc);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.6f); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); p.setColor(color);
+                Path q = new Path();
+                if (left) { q.moveTo(15, 5); q.lineTo(8, 12); q.lineTo(15, 19); } else { q.moveTo(9, 5); q.lineTo(16, 12); q.lineTo(9, 19); }
+                c.drawPath(q, p); c.restore();
+            }
+        };
+    }
+
+    private int usDays = 0, usOffset = 0;
+    private boolean usLoading = false, usDone = false;
+    private final List<String[]> usRows = new ArrayList<String[]>();
+
+    protected void openUserSupporters(final String target) {
+        final Dialog d = new Dialog(this, android.R.style.Theme_Material_NoActionBar);
+        d.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        d.getWindow().setBackgroundDrawable(new ColorDrawable(NAVY));
+        d.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        final LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), statusH() + dp(8), dp(16), 0);
+        root.setBackgroundColor(NAVY);
+        LinearLayout hd = new LinearLayout(this);
+        hd.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView back = new ImageView(this);
+        back.setImageDrawable(supChev(Color.WHITE, dp(24), false));
+        back.setPadding(dp(6), dp(6), dp(6), dp(6));
+        back.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { d.dismiss(); } });
+        hd.addView(back, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        TextView ttl = tv(Color.WHITE, 20, true);
+        ttl.setText(L("الداعمون", "Supporters"));
+        ttl.setPadding(dp(8), 0, 0, 0);
+        hd.addView(ttl);
+        root.addView(hd);
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setPadding(0, dp(10), 0, dp(12));
+        final TextView[] tb = new TextView[2];
+        final String[] tn = { L("كل الوقت", "All time"), L("آخر 30 يومًا", "Last 30 days") };
+        final ScrollView sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
+        final LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(0, 0, 0, navH() + dp(24));
+        sv.addView(body);
+        final Runnable[] load = new Runnable[1];
+        final Runnable[] paint = new Runnable[1];
+        paint[0] = new Runnable() { @Override public void run() {
+            for (int i = 0; i < 2; i++) {
+                boolean on = (i == 0) == (usDays == 0);
+                tb[i].setTextColor(on ? NAVY : Color.WHITE);
+                tb[i].setBackground(usBg(on ? GOLD : 0x14FFFFFF, on ? GOLD : 0x4DFFFFFF, 18));
+            }
+        } };
+        for (int i = 0; i < 2; i++) {
+            final int days = i == 0 ? 0 : 30;
+            tb[i] = tv(Color.WHITE, 14, true);
+            tb[i].setText(tn[i]);
+            tb[i].setPadding(dp(16), dp(7), dp(16), dp(7));
+            tb[i].setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+                if (usDays == days && !usRows.isEmpty()) return;
+                usDays = days; usOffset = 0; usDone = false; usRows.clear();
+                body.removeAllViews(); paint[0].run(); load[0].run();
+            } });
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i > 0) tp.setMarginStart(dp(8));
+            tabs.addView(tb[i], tp);
+        }
+        root.addView(tabs);
+        root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        usDays = 0; usOffset = 0; usDone = false; usLoading = false; usRows.clear();
+        paint[0].run();
+        sv.getViewTreeObserver().addOnScrollChangedListener(new android.view.ViewTreeObserver.OnScrollChangedListener() { @Override public void onScrollChanged() {
+            View c = sv.getChildAt(0);
+            if (c != null && !usLoading && !usDone && c.getBottom() - (sv.getHeight() + sv.getScrollY()) < dp(240)) load[0].run();
+        } });
+        load[0] = new Runnable() { @Override public void run() {
+            if (usLoading || usDone) return;
+            usLoading = true;
+            final int days = usDays, off = usOffset;
+            pool.execute(new Runnable() { @Override public void run() {
+                final List<String[]> got = new ArrayList<String[]>();
+                boolean fail = false;
+                try {
+                    JSONArray a = new JSONArray(rpc("user_supporters", new JSONObject().put("p_user", target).put("p_days", days).put("p_limit", 50).put("p_offset", off).toString()));
+                    for (int i = 0; i < a.length(); i++) {
+                        JSONObject r = a.getJSONObject(i);
+                        got.add(new String[] { r.isNull("from_name") ? "" : r.optString("from_name", ""), String.valueOf(r.optLong("total_amount")), String.valueOf(r.optInt("times")),
+                            r.isNull("photo_url") ? "" : r.optString("photo_url", ""), r.isNull("username") ? "" : r.optString("username", ""), r.optString("from_user_id", "") });
+                    }
+                } catch (Exception e) { fail = true; }
+                final boolean bad = fail;
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    if (days != usDays || off != usOffset) { usLoading = false; return; }
+                    usLoading = false;
+                    if (bad) { if (usRows.isEmpty()) { body.removeAllViews(); TextView e1 = tv(MUTED, 14, false); e1.setText(T("تعذّر التحميل")); e1.setGravity(Gravity.CENTER); e1.setPadding(0, dp(40), 0, 0); body.addView(e1); } return; }
+                    usRows.addAll(got);
+                    usOffset += got.size();
+                    if (got.size() < 50) usDone = true;
+                    usRender(body);
+                } });
+            } });
+        } };
+        d.setContentView(root);
+        d.show();
+        load[0].run();
+    }
+
+    private void usRender(LinearLayout body) {
+        body.removeAllViews();
+        if (usRows.isEmpty()) {
+            TextView e1 = tv(MUTED, 14, false);
+            e1.setText(L("لا يوجد داعمون بعد", "No supporters yet"));
+            e1.setGravity(Gravity.CENTER);
+            e1.setPadding(0, dp(40), 0, 0);
+            body.addView(e1);
+            return;
+        }
+        // المنصّة: الثلاثة الأوائل (الأول في الوسط)
+        int pn = Math.min(3, usRows.size());
+        int[] order = pn == 1 ? new int[] { 0 } : pn == 2 ? new int[] { 1, 0 } : new int[] { 1, 0, 2 };
+        LinearLayout pod = new LinearLayout(this);
+        pod.setGravity(Gravity.BOTTOM);
+        pod.setPadding(0, 0, 0, dp(12));
+        for (int q = 0; q < order.length; q++) {
+            final int idx = order[q];
+            final String[] r = usRows.get(idx);
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER_HORIZONTAL);
+            card.setPadding(dp(4), dp(10), dp(4), dp(idx == 0 ? 16 : 10));
+            card.setBackground(usBg(0x24FFFFFF, idx == 0 ? 0xFFF5C35A : 0x40FFFFFF, 18));
+            View av = rpAvatar(r[0], r[3].length() > 4 ? r[3] : null, 50);
+            card.addView(av, new LinearLayout.LayoutParams(dp(50), dp(50)));
+            TextView nm = tv(Color.WHITE, 13, true);
+            nm.setText(r[0]); nm.setSingleLine(true); nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            nm.setGravity(Gravity.CENTER); nm.setPadding(dp(4), dp(6), dp(4), 0);
+            nm.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);
+            card.addView(nm, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            TextView kv = tv(GOLD, 14, true);
+            kv.setText(nfmt(Long.parseLong(r[1])) + L(" كورة", " Kora"));
+            kv.setGravity(Gravity.CENTER);
+            card.addView(kv);
+            card.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (r[5].length() > 0) openProfile(r[5]); } });
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (q > 0) cp.setMarginStart(dp(8));
+            pod.addView(card, cp);
+        }
+        body.addView(pod);
+        for (int i = 3; i < usRows.size(); i++) {
+            final String[] r = usRows.get(i);
+            LinearLayout line = new LinearLayout(this);
+            line.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setPadding(dp(12), dp(9), dp(12), dp(9));
+            line.setBackground(usBg(0x14FFFFFF, 0x24FFFFFF, 16));
+            TextView rank = tv(MUTED, 13, true);
+            rank.setText(String.valueOf(i + 1));
+            rank.setGravity(Gravity.CENTER);
+            line.addView(rank, new LinearLayout.LayoutParams(dp(28), ViewGroup.LayoutParams.WRAP_CONTENT));
+            View av = rpAvatar(r[0], r[3].length() > 4 ? r[3] : null, 40);
+            LinearLayout.LayoutParams avp = new LinearLayout.LayoutParams(dp(40), dp(40));
+            avp.setMargins(dp(8), 0, dp(10), 0);
+            line.addView(av, avp);
+            LinearLayout mid = new LinearLayout(this);
+            mid.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            mid.setOrientation(LinearLayout.VERTICAL);
+            TextView nm = tv(Color.WHITE, 15, true);
+            nm.setText(r[0]); nm.setSingleLine(true); nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            nm.setGravity(Gravity.LEFT); nm.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);
+            mid.addView(nm);
+            if (r[4].length() > 0) {
+                TextView un = tv(MUTED, 12, false);
+                un.setText("@" + r[4]); un.setSingleLine(true); un.setGravity(Gravity.LEFT); un.setTextDirection(View.TEXT_DIRECTION_LTR);
+                mid.addView(un);
+            }
+            line.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView sb = tv(GOLD, 14, true);
+            sb.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+            sb.setTextDirection(View.TEXT_DIRECTION_RTL);
+            sb.setText(nfmt(Long.parseLong(r[1])) + L(" كورة", " Kora"));
+            line.addView(sb);
+            line.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (r[5].length() > 0) openProfile(r[5]); } });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, 0, dp(8));
+            body.addView(line, lp);
+        }
+        if (!usDone) {
+            TextView mo = tv(MUTED, 12, false);
+            mo.setText(L("جارٍ تحميل المزيد...", "Loading more..."));
+            mo.setGravity(Gravity.CENTER);
+            mo.setPadding(0, dp(8), 0, dp(8));
+            body.addView(mo);
+        }
+    }
     protected Context this_() { return this; }
 
 }

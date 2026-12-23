@@ -790,15 +790,26 @@ abstract class Profile extends WeeklyMatchRankings {
 
         final TextView topSupV = tv(GOLD, 13, true);
         topSupV.setVisibility(View.GONE);
-        topSupV.setPadding(0, dp(8), 0, 0);
-        idb.addView(topSupV);
+        topSupV.setPadding(dp(14), dp(8), dp(14), dp(8));
+        topSupV.setBackground(rbg(0x1AF5C35A, 0x80F5C35A, 16));
+        topSupV.setCompoundDrawablePadding(dp(8));
+        topSupV.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, supChev(GOLD, dp(16), true), null);
+        topSupV.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openUserSupporters(target); } });
+        LinearLayout.LayoutParams tsl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tsl.topMargin = dp(8);
+        idb.addView(topSupV, tsl);
+        final TextView topSupHint = tv(MUTED, 11, false);
+        topSupHint.setText(L("اضغط لعرض كل الداعمين", "Tap to see all supporters"));
+        topSupHint.setVisibility(View.GONE);
+        topSupHint.setPadding(0, dp(4), 0, 0);
+        idb.addView(topSupHint);
         pool.execute(new Runnable() { @Override public void run() {
             try {
                 String r = rpc("top_supporter", new JSONObject().put("p_user", target).toString()).trim();
                 if (r.startsWith("\"")) r = r.substring(1, r.length() - 1);
                 final String nm = r;
                 if (nm.length() > 0 && !nm.equals("null"))
-                    runOnUiThread(new Runnable() { @Override public void run() { topSupV.setText("\uD83D\uDC51 " + L("داعمه الأول: ", "Top supporter: ") + nm); topSupV.setVisibility(View.VISIBLE); } });
+                    runOnUiThread(new Runnable() { @Override public void run() { topSupV.setText("\uD83D\uDC51 " + L("داعمه الأول: ", "Top supporter: ") + nm); topSupV.setVisibility(View.VISIBLE); topSupHint.setVisibility(View.VISIBLE); } });
             } catch (Exception ignore) {}
         } });
         if (!mine) fetchTierOf(target, new TierCb() { @Override public void on(int tier) { tierV[0] = tier; refreshVer.run(); } });
