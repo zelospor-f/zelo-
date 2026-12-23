@@ -309,5 +309,6 @@ abstract class Notifications extends NftMarket {
         else if (kind.equals("challenge")) openFriendChallenges(arg);
         else if (kind.equals("followers")) openFollowList("followers");
         else if (kind.equals("admin_reports")) openReportsPanel();
+        else if (kind.equals("login")) openLoginAlert(arg);
     }
 }

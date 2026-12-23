@@ -257,6 +257,7 @@ abstract class Settings extends ShareCard {
             openLangPicker(new LangPick() { @Override public void on(String code) { zeloSetLang(code); } });
         } }));
         c2.addView(stRow("🚫", L("المحظورون", "Blocked users"), L("إدارة من حظرتهم", "Manage people you blocked"), new View.OnClickListener() { @Override public void onClick(View v) { stBlocked(); } }));
+        c2.addView(stRow("🔒", L("الأجهزة المسجّلة", "Signed-in devices"), L("الأجهزة التي دخلت منها إلى حسابك", "Devices signed in to your account"), new View.OnClickListener() { @Override public void onClick(View v) { openDevicesScreen(); } }));
         b.addView(c2);
 
         b.addView(txt(L("المساعدة", "Help"), MUTED, 12, true), lpm(4, 18, 4, 8));

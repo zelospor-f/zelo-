@@ -139,6 +139,10 @@ abstract class AdminReports extends Boost {
                 case 7: c.drawRoundRect(new RectF(7, 2, 17, 22), 2.5f, 2.5f, p); c.drawLine(11, 18, 13, 18, p); break;
                 case 8: c.drawPath(poly(9, 14, 4, 9, 9, 4), p); { Path q = new Path(); q.moveTo(4, 9); q.lineTo(14, 9); q.quadTo(20, 9, 20, 15); q.quadTo(20, 21, 14, 21); q.lineTo(11, 21); c.drawPath(q, p); } break;
                 case 9: c.drawRoundRect(new RectF(3, 5, 21, 19), 2.5f, 2.5f, p); c.drawPath(poly(10, 9, 15, 12, 10, 15, 10, 9), p); break;
+                case 11: { Path q = new Path(); q.moveTo(12, 21); q.cubicTo(12, 21, 19, 15, 19, 10); q.cubicTo(19, 6, 16, 3, 12, 3); q.cubicTo(8, 3, 5, 6, 5, 10); q.cubicTo(5, 15, 12, 21, 12, 21); c.drawPath(q, p); c.drawCircle(12, 10, 2.5f, p); break; }
+                case 12: c.drawCircle(12, 12, 9, p); c.drawPath(poly(12, 7, 12, 12, 15, 14), p); break;
+                case 13: c.drawPath(poly(10, 4, 5, 4, 5, 20, 10, 20), p); c.drawPath(poly(15, 8, 19, 12, 15, 16), p); c.drawLine(19, 12, 9, 12, p); break;
+                case 14: c.drawRoundRect(new RectF(5, 11, 19, 20), 2.5f, 2.5f, p); { Path q = new Path(); q.moveTo(8, 11); q.lineTo(8, 8); q.cubicTo(8, 2.5f, 16, 2.5f, 16, 8); q.lineTo(16, 11); c.drawPath(q, p); } break;
                 default: c.drawPath(poly(5, 12, 10, 17, 19, 7), p); break;
             }
             c.restore();
@@ -741,6 +745,214 @@ abstract class AdminReports extends Boost {
                     }
                 } });
             } catch (Exception ignore) {}
+        } });
+    }
+
+    // ---------------- تنبيه الدخول الجديد + الأجهزة المسجّلة ----------------
+    protected String adFmtTime(String iso) {
+        try {
+            SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss");
+            f.setTimeZone(TimeZone.getTimeZone("UTC"));
+            java.util.Date dt = f.parse(iso.substring(0, 19));
+            return new SimpleDateFormat("d MMM · HH:mm", java.util.Locale.getDefault()).format(dt);
+        } catch (Exception e) { return ""; }
+    }
+
+    protected String adPlace(JSONObject r) {
+        String c = r.isNull("country") ? "" : r.optString("country", "");
+        if (c.length() == 0) return L("موقع غير معروف", "Unknown location");
+        String car = r.isNull("country_ar") ? c : r.optString("country_ar", c);
+        String ci = r.isNull("city") ? "" : r.optString("city", "");
+        return ci.length() == 0 ? L(car, c) : L(car + " · قرب " + ci, c + " · near " + ci);
+    }
+
+    protected LinearLayout adInfoRow(int icon, String text) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(8), 0, dp(8));
+        ImageView iv = new ImageView(this);
+        iv.setImageDrawable(new AdIc(icon, GOLD, dp(22)));
+        row.addView(iv, new LinearLayout.LayoutParams(dp(22), dp(22)));
+        TextView t = tv(Color.WHITE, 15, false);
+        t.setText(text);
+        t.setPadding(dp(12), 0, 0, 0);
+        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return row;
+    }
+
+    protected void openLoginAlert(final String id) {
+        final Dialog d = sheetDialog(false);
+        final LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.setPadding(dp(18), dp(18), dp(18), navH() + dp(12));
+        b.setBackground(box(0xFF0F1A5C, 0, 22));
+        TextView t = tv(GOLD, 20, true);
+        t.setText(adTxt(0, GOLD, 20, L("هل هذا أنت؟", "Was this you?")));
+        b.addView(t);
+        TextView s1 = tv(MUTED, 13, false);
+        s1.setText(L("سُجّل الدخول إلى حسابك من جهاز جديد", "Your account was signed in from a new device"));
+        s1.setPadding(0, dp(4), 0, dp(10));
+        b.addView(s1);
+        final LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        TextView ld = tv(MUTED, 14, false);
+        ld.setText(L("جارٍ التحميل…", "Loading…"));
+        info.addView(ld);
+        b.addView(info);
+        final TextView yes = admBtnI(L("نعم، هذا أنا", "Yes, it was me"), 10, NAVY, GOLD, 0);
+        final TextView no = admBtnI(L("ليس أنا، أمّن حسابي", "Not me, secure my account"), 14, 0xFFFF9B9B, 0x2EFF4D4D, 0x80FF4D4D);
+        yes.setPadding(dp(6), dp(15), dp(6), dp(15)); no.setPadding(dp(6), dp(15), dp(6), dp(15));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bl.setMargins(0, dp(14), 0, 0);
+        b.addView(yes, bl);
+        LinearLayout.LayoutParams bl2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bl2.setMargins(0, dp(8), 0, 0);
+        b.addView(no, bl2);
+        TextView hint = tv(MUTED, 12, false);
+        hint.setText(L("«ليس أنا» يُخرج حسابك من كل الأجهزة الأخرى فورًا. بعدها غيّر كلمة السر من الإعدادات.", "“Not me” signs your account out of all other devices right away. Then change your password in Settings."));
+        hint.setPadding(0, dp(12), 0, 0);
+        b.addView(hint);
+        d.setContentView(b);
+        d.show();
+        yes.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { adAnswerLogin(d, id, true); } });
+        no.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { adAnswerLogin(d, id, false); } });
+        pool.execute(new Runnable() { @Override public void run() {
+            JSONArray a = null;
+            try { a = new JSONArray(rpc("my_login_event", new JSONObject().put("p_id", Long.parseLong(id)).toString())); } catch (Exception ignore) {}
+            final JSONArray fa = a;
+            runOnUiThread(new Runnable() { @Override public void run() {
+                info.removeAllViews();
+                JSONObject r = fa == null ? null : fa.optJSONObject(0);
+                if (r == null) { TextView e = tv(MUTED, 14, false); e.setText(L("تعذّر تحميل التفاصيل", "Could not load the details")); info.addView(e); return; }
+                String dn = r.isNull("device_name") ? "" : r.optString("device_name", "");
+                info.addView(adInfoRow(7, dn.length() > 0 ? dn : L("جهاز جديد", "New device")));
+                info.addView(adInfoRow(11, adPlace(r)));
+                TextView note = tv(MUTED, 11, false);
+                note.setText(L("الموقع تقريبي ومن عنوان الشبكة", "Location is approximate, from the network address"));
+                note.setPadding(dp(34), 0, 0, dp(4));
+                info.addView(note);
+                info.addView(adInfoRow(12, adFmtTime(r.optString("created_at", ""))));
+            } });
+        } });
+    }
+
+    protected void adAnswerLogin(final Dialog d, final String id, final boolean mine) {
+        pool.execute(new Runnable() { @Override public void run() {
+            String err = null; int n = 0;
+            try { n = Integer.parseInt(rpc("login_event_answer", new JSONObject().put("p_id", Long.parseLong(id)).put("p_mine", mine).toString()).trim()); }
+            catch (Exception e) { err = String.valueOf(e.getMessage()); }
+            final String fe = err; final int fn = n;
+            runOnUiThread(new Runnable() { @Override public void run() {
+                if (fe != null) { toast(L("تعذّر: ", "Failed: ") + fe); return; }
+                d.dismiss();
+                toast(mine ? L("شكرًا، تم التأكيد", "Thanks, confirmed") : L("تم إخراج حسابك من الأجهزة الأخرى (" + fn + ")، غيّر كلمة السر الآن", "Signed out of other devices (" + fn + "). Please change your password now"));
+            } });
+        } });
+    }
+
+    protected void openDevicesScreen() {
+        final Dialog d = sheetDialog(true);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(14), statusH() + dp(8), dp(14), dp(12));
+        bar.addView(backBtn(new Runnable() { @Override public void run() { d.dismiss(); } }));
+        View bsp = new View(this);
+        bar.addView(bsp, new LinearLayout.LayoutParams(dp(12), 1));
+        TextView title = tv(GOLD, 18, true);
+        title.setText(L("الأجهزة المسجّلة", "Signed-in devices"));
+        bar.addView(title);
+        root.addView(bar);
+        ScrollView sc = new ScrollView(this);
+        final LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(14), dp(4), dp(14), navH() + dp(20));
+        sc.addView(body);
+        root.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        d.setContentView(root);
+        d.show();
+        adLoadDevices(d, body);
+    }
+
+    protected void adLoadDevices(final Dialog d, final LinearLayout body) {
+        body.removeAllViews();
+        TextView ld = tv(MUTED, 14, false);
+        ld.setText(L("جارٍ التحميل…", "Loading…"));
+        ld.setPadding(0, dp(30), 0, dp(30));
+        ld.setGravity(Gravity.CENTER);
+        body.addView(ld);
+        pool.execute(new Runnable() { @Override public void run() {
+            JSONArray a = null;
+            try { a = new JSONArray(rpc("my_sessions", "{}")); } catch (Exception ignore) {}
+            final JSONArray fa = a;
+            runOnUiThread(new Runnable() { @Override public void run() {
+                body.removeAllViews();
+                if (fa == null) { TextView e = tv(MUTED, 14, false); e.setText(L("تعذّر التحميل", "Could not load")); e.setGravity(Gravity.CENTER); e.setPadding(0, dp(30), 0, dp(30)); body.addView(e); return; }
+                TextView h = tv(MUTED, 13, false);
+                h.setText(L("الأجهزة التي دخلت منها إلى حسابك", "Devices signed in to your account"));
+                h.setPadding(dp(4), 0, 0, dp(8));
+                body.addView(h);
+                int others = 0;
+                for (int i = 0; i < fa.length(); i++) {
+                    JSONObject r = fa.optJSONObject(i);
+                    if (r == null) continue;
+                    final String sid = r.optString("session_id", "");
+                    boolean cur = r.optBoolean("is_current", false);
+                    if (!cur) others++;
+                    LinearLayout c = new LinearLayout(AdminReports.this);
+                    c.setGravity(Gravity.CENTER_VERTICAL);
+                    c.setPadding(dp(16), dp(14), dp(16), dp(14));
+                    GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0x2BFFFFFF, 0x0FFFFFFF });
+                    cg.setCornerRadius(dp(20)); cg.setStroke(dp(1), 0x2EFFFFFF);
+                    c.setBackground(cg);
+                    LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    clp.setMargins(0, 0, 0, dp(10));
+                    body.addView(c, clp);
+                    ImageView ic = new ImageView(AdminReports.this);
+                    ic.setImageDrawable(new AdIc(7, cur ? GOLD : 0xFFCBD5E1, dp(26)));
+                    c.addView(ic, new LinearLayout.LayoutParams(dp(26), dp(26)));
+                    LinearLayout mid = new LinearLayout(AdminReports.this);
+                    mid.setOrientation(LinearLayout.VERTICAL);
+                    mid.setPadding(dp(12), 0, dp(8), 0);
+                    String dn = r.isNull("device_name") ? "" : r.optString("device_name", "");
+                    TextView n1 = tv(Color.WHITE, 15, true);
+                    n1.setText((dn.length() > 0 ? dn : L("جهاز", "Device")) + (cur ? "  ·  " + L("هذا الجهاز", "This device") : ""));
+                    mid.addView(n1);
+                    TextView n2 = tv(MUTED, 12, false);
+                    String pl = r.isNull("country") ? "" : adPlace(r);
+                    n2.setText((pl.length() > 0 ? pl + " · " : "") + adFmtTime(r.optString("last_active", "")));
+                    mid.addView(n2);
+                    c.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                    if (!cur) {
+                        TextView out = admBtnI(L("خروج", "Sign out"), 13, 0xFFCBD5E1, 0x00000000, 0x40FFFFFF);
+                        out.setPadding(dp(12), dp(8), dp(12), dp(8));
+                        out.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+                            pool.execute(new Runnable() { @Override public void run() {
+                                try { rpc("signout_session", new JSONObject().put("p_id", sid).toString()); } catch (Exception ignore) {}
+                                runOnUiThread(new Runnable() { @Override public void run() { adLoadDevices(d, body); } });
+                            } });
+                        } });
+                        c.addView(out);
+                    }
+                }
+                if (others > 0) {
+                    TextView all = admBtnI(L("تسجيل الخروج من كل الأجهزة الأخرى", "Sign out of all other devices"), 13, 0xFFFF9B9B, 0x2EFF4D4D, 0x80FF4D4D);
+                    all.setPadding(dp(6), dp(15), dp(6), dp(15));
+                    LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    al.setMargins(0, dp(10), 0, 0);
+                    body.addView(all, al);
+                    all.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+                        new AlertDialog.Builder(AdminReports.this).setMessage(L("تسجيل الخروج من كل الأجهزة الأخرى؟", "Sign out of all other devices?"))
+                            .setPositiveButton(L("نعم", "Yes"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface di, int w) {
+                                pool.execute(new Runnable() { @Override public void run() {
+                                    try { rpc("signout_other_sessions", "{}"); } catch (Exception ignore) {}
+                                    runOnUiThread(new Runnable() { @Override public void run() { adLoadDevices(d, body); } });
+                                } });
+                            } }).setNegativeButton(L("إلغاء", "Cancel"), null).show();
+                    } });
+                }
+            } });
         } });
     }
 
