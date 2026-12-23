@@ -115,6 +115,79 @@ abstract class AdminReports extends Boost {
         return b;
     }
 
+    // أيقونات خطية للوحة الإدارة: 0 درع، 1 حذف، 2 إغلاق، 3 حظر، 4 علم، 5 قلم، 6 مستخدم، 7 جهاز، 8 تراجع، 9 فيديو، 10 صح
+    protected static class AdIc extends Drawable {
+        final int t, color, px; final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        AdIc(int t, int color, int px) { this.t = t; this.color = color; this.px = px; }
+        @Override public int getIntrinsicWidth() { return px; }
+        @Override public int getIntrinsicHeight() { return px; }
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(ColorFilter f) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        private Path poly(float... v) { Path q = new Path(); q.moveTo(v[0], v[1]); for (int i = 2; i < v.length; i += 2) q.lineTo(v[i], v[i + 1]); return q; }
+        @Override public void draw(Canvas c) {
+            c.save(); c.translate(getBounds().left, getBounds().top); float sc = px / 24f; c.scale(sc, sc);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.8f); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); p.setColor(color);
+            switch (t) {
+                case 0: { Path q = new Path(); q.moveTo(12, 3); q.lineTo(20, 6); q.lineTo(20, 12); q.cubicTo(20, 17, 16.5f, 20, 12, 21); q.cubicTo(7.5f, 20, 4, 17, 4, 12); q.lineTo(4, 6); q.close(); c.drawPath(q, p); break; }
+                case 1: c.drawLine(4, 7, 20, 7, p); c.drawPath(poly(9, 7, 9, 4, 15, 4, 15, 7), p); c.drawPath(poly(6, 7, 7, 20, 17, 20, 18, 7), p); break;
+                case 2: c.drawLine(6, 6, 18, 18, p); c.drawLine(18, 6, 6, 18, p); break;
+                case 3: c.drawCircle(12, 12, 9, p); c.drawLine(5.6f, 5.6f, 18.4f, 18.4f, p); break;
+                case 4: c.drawLine(5, 21, 5, 4, p); c.drawPath(poly(5, 4, 16, 4, 14, 8, 16, 12, 5, 12), p); break;
+                case 5: c.drawPath(poly(4, 20, 5, 15, 16, 4, 20, 8, 9, 19, 4, 20), p); c.drawLine(14, 6, 18, 10, p); break;
+                case 6: c.drawCircle(12, 8, 4, p); { Path q = new Path(); q.moveTo(4, 21); q.quadTo(5, 15, 12, 15); q.quadTo(19, 15, 20, 21); c.drawPath(q, p); } break;
+                case 7: c.drawRoundRect(new RectF(7, 2, 17, 22), 2.5f, 2.5f, p); c.drawLine(11, 18, 13, 18, p); break;
+                case 8: c.drawPath(poly(9, 14, 4, 9, 9, 4), p); { Path q = new Path(); q.moveTo(4, 9); q.lineTo(14, 9); q.quadTo(20, 9, 20, 15); q.quadTo(20, 21, 14, 21); q.lineTo(11, 21); c.drawPath(q, p); } break;
+                case 9: c.drawRoundRect(new RectF(3, 5, 21, 19), 2.5f, 2.5f, p); c.drawPath(poly(10, 9, 15, 12, 10, 15, 10, 9), p); break;
+                default: c.drawPath(poly(5, 12, 10, 17, 19, 7), p); break;
+            }
+            c.restore();
+        }
+    }
+
+    protected CharSequence adTxt(int icon, int color, int sizeSp, String text) {
+        int px = (int) (sizeSp * getResources().getDisplayMetrics().scaledDensity * 1.2f);
+        AdIc ic = new AdIc(icon, color, px);
+        ic.setBounds(0, -(int) (px * 0.82f), px, (int) (px * 0.18f));
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder("\uFFFC  " + text);
+        sb.setSpan(new android.text.style.ImageSpan(ic, android.text.style.ImageSpan.ALIGN_BASELINE), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sb;
+    }
+
+    protected TextView admBtnI(String text, int icon, int fg, int bg, int stroke) {
+        TextView b = admBtn(text, fg, bg, stroke);
+        b.setTextSize(13);
+        b.setText(adTxt(icon, fg, 13, text));
+        return b;
+    }
+
+    protected TextView adChip(String text, int icon, int fg, int bg, int stroke) {
+        TextView c = tv(fg, 12, true);
+        c.setText(adTxt(icon, fg, 12, text));
+        c.setBackground(box(bg, stroke, 12));
+        c.setPadding(dp(10), dp(4), dp(10), dp(4));
+        return c;
+    }
+
+    protected int[] admCnt = new int[7];
+    protected static final String[] ADM_TN = { "البلاغات", "الغرف", "المحظورون", "الطعون", "السحب", "المستخدمون", "السجل" };
+    protected void admBadges() {
+        pool.execute(new Runnable() { @Override public void run() {
+            final int[] n = new int[7];
+            String[] fns = { "admin_list_reports", "admin_list_room_reports", null, "admin_list_appeals", null, null, null };
+            for (int q = 0; q < 7; q++) {
+                if (fns[q] == null) continue;
+                try { n[q] = new JSONArray(rpc(fns[q], "{}")).length(); } catch (Exception ignore) {}
+            }
+            runOnUiThread(new Runnable() { @Override public void run() {
+                try {
+                    if (admTabs == null) return;
+                    for (int q = 0; q < 7; q++) { admCnt[q] = n[q]; if (admTabs[q] != null) admTabs[q].setText(ADM_TN[q] + (n[q] > 0 ? "  " + n[q] : "")); }
+                } catch (Exception ignore) {}
+            } });
+        } });
+    }
+
     // ---------------- لوحة الإدارة ----------------
     protected void openReportsPanel() {
         if (!isAdmin()) return;
@@ -129,28 +202,31 @@ abstract class AdminReports extends Boost {
         View bsp = new View(this);
         bar.addView(bsp, new LinearLayout.LayoutParams(dp(12), 1));
         TextView title = tv(GOLD, 18, true);
-        title.setText("🚩 الإدارة");
+        title.setText(adTxt(0, GOLD, 18, "الإدارة"));
         bar.addView(title);
         root.addView(bar);
+        HorizontalScrollView tabsSv = new HorizontalScrollView(this);
+        tabsSv.setHorizontalScrollBarEnabled(false);
         LinearLayout tabs = new LinearLayout(this);
         tabs.setPadding(dp(10), 0, dp(10), dp(8));
-        String[] tn = { "البلاغات", "الغرف", "المحظورون", "الطعون", "السحب" };
-        admTabs = new TextView[5];
-        for (int q = 0; q < 5; q++) {
+        String[] tn = ADM_TN;
+        admTabs = new TextView[tn.length];
+        for (int q = 0; q < tn.length; q++) {
             final int qi = q;
-            TextView t = tv(0xFFCBD5E1, 12, true);
+            TextView t = tv(0xFFCBD5E1, 13, true);
             t.setText(tn[q]);
             t.setGravity(Gravity.CENTER);
-            t.setPadding(dp(4), dp(10), dp(4), dp(10));
+            t.setPadding(dp(16), dp(10), dp(16), dp(10));
             t.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { admTab = qi; admLoad(); }
             });
             admTabs[q] = t;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMargins(dp(3), 0, dp(3), 0);
             tabs.addView(t, lp);
         }
-        root.addView(tabs);
+        tabsSv.addView(tabs);
+        root.addView(tabsSv);
         ScrollView sc = new ScrollView(this);
         admBody = new LinearLayout(this);
         admBody.setOrientation(LinearLayout.VERTICAL);
@@ -161,6 +237,7 @@ abstract class AdminReports extends Boost {
         d.show();
         admTab = 0;
         admLoad();
+        admBadges();
     }
 
     protected void admMsg(String text) {
@@ -174,12 +251,13 @@ abstract class AdminReports extends Boost {
 
     protected void admLoad() {
         final int tab = admTab;
-        for (int q = 0; q < 5; q++) {
-            admTabs[q].setBackground(q == tab ? box(GOLD, 0, 20) : box(0x00000000, 0x30FFFFFF, 20));
+        for (int q = 0; q < admTabs.length; q++) {
+            admTabs[q].setBackground(q == tab ? box(GOLD, 0, 16) : box(0x0DFFFFFF, 0x30FFFFFF, 16));
             admTabs[q].setTextColor(q == tab ? NAVY : 0xFFCBD5E1);
         }
+        if (tab == 5) { admUsersTab(); return; }
         admMsg("");
-        final String fn = tab == 0 ? "admin_list_reports" : tab == 1 ? "admin_list_room_reports" : tab == 2 ? "admin_list_bans" : tab == 3 ? "admin_list_appeals" : "admin_list_usdt_withdrawals";
+        final String fn = tab == 6 ? "admin_recent_log" : tab == 0 ? "admin_list_reports" : tab == 1 ? "admin_list_room_reports" : tab == 2 ? "admin_list_bans" : tab == 3 ? "admin_list_appeals" : "admin_list_usdt_withdrawals";
         pool.execute(new Runnable() {
             @Override public void run() {
                 try {
@@ -216,8 +294,10 @@ abstract class AdminReports extends Boost {
     protected LinearLayout admCard() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setPadding(dp(14), dp(14), dp(14), dp(14));
-        c.setBackground(box(0xB3111A4A, 0x40F5C35A, 18));
+        c.setPadding(dp(16), dp(16), dp(16), dp(16));
+        GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0x2BFFFFFF, 0x0FFFFFFF });
+        cg.setCornerRadius(dp(22)); cg.setStroke(dp(1), 0x2EFFFFFF);
+        c.setBackground(cg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, 0, 0, dp(12));
         admBody.addView(c, lp);
@@ -227,7 +307,7 @@ abstract class AdminReports extends Boost {
     protected void admRender(final int tab, JSONArray a, Map<String, String> photos) {
         admBody.removeAllViews();
         if (a.length() == 0) {
-            admMsg(tab == 0 ? "✅ لا توجد بلاغات جديدة" : tab == 1 ? "✅ لا توجد بلاغات على رسائل الغرف" : tab == 2 ? "لا توجد حسابات محظورة" : tab == 3 ? "لا توجد طعون" : "لا توجد طلبات سحب");
+            admMsg(tab == 0 ? "لا توجد بلاغات جديدة" : tab == 1 ? "لا توجد بلاغات على رسائل الغرف" : tab == 2 ? "لا توجد حسابات محظورة" : tab == 3 ? "لا توجد طعون" : tab == 6 ? "السجل فارغ" : "لا توجد طلبات سحب");
             return;
         }
         for (int i = 0; i < a.length(); i++) {
@@ -237,6 +317,7 @@ abstract class AdminReports extends Boost {
             if (tab <= 1) admReportCard(tab, card, r, photos);
             else if (tab == 2) admBanCard(card, r);
             else if (tab == 3) admAppealCard(card, r);
+            else if (tab == 6) admLogCard(card, r);
             else admWithdrawCard(card, r);
         }
     }
@@ -257,28 +338,28 @@ abstract class AdminReports extends Boost {
             head.addView(bd);
         }
         card.addView(head);
-        TextView rs = tv(GOLD, 15, true);
-        rs.setText("🚩 " + reasonText(r.optString("reason", "")));
-        rs.setPadding(0, dp(8), 0, dp(8));
-        card.addView(rs);
+        TextView rs = adChip(reasonText(r.optString("reason", "")), 4, GOLD, 0x26F5C35A, 0x80F5C35A);
+        LinearLayout.LayoutParams rsl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rsl.setMargins(0, dp(10), 0, dp(10));
+        card.addView(rs, rsl);
         String dt = r.isNull("details") ? "" : r.optString("details", "");
         if (dt.length() > 0) {
             TextView dtv = tv(0xFFCBD5E1, 13, false);
-            dtv.setText("📝 " + dt);
+            dtv.setText("ملاحظة المبلِّغ: " + dt);
             dtv.setPadding(0, 0, 0, dp(8));
             card.addView(dtv);
         }
         LinearLayout cb = new LinearLayout(this);
         cb.setOrientation(LinearLayout.VERTICAL);
         cb.setPadding(dp(12), dp(10), dp(12), dp(10));
-        cb.setBackground(box(0x0DFFFFFF, 0, 12));
+        cb.setBackground(box(0x40000000, 0, 14));
         String content = r.isNull("content") ? "" : r.optString("content", "");
         JSONObject sn = r.isNull("snapshot") ? null : r.optJSONObject("snapshot");
         boolean fromSnap = false;
         if (content.length() == 0 && sn != null && sn.optString("content", "").length() > 0) { content = sn.optString("content", ""); fromSnap = true; }
         if (fromSnap) {
             TextView sl = tv(MUTED, 11, false);
-            sl.setText("🗂 نسخة محفوظة وقت البلاغ (المحتوى حُذف أو غُيّر)");
+            sl.setText("نسخة محفوظة وقت البلاغ (المحتوى حُذف أو غُيّر)");
             sl.setPadding(0, 0, 0, dp(6));
             cb.addView(sl);
         }
@@ -290,7 +371,7 @@ abstract class AdminReports extends Boost {
         final String vu = sn != null ? sn.optString("video_url", "") : "";
         if (vu.startsWith("http")) {
             TextView vt = tv(GOLD, 13, true);
-            vt.setText("🎬 فيديو مرفق (اضغط للتشغيل)");
+            vt.setText(adTxt(9, GOLD, 13, "فيديو مرفق (اضغط للتشغيل)"));
             vt.setPadding(0, dp(8), 0, 0);
             vt.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { playVideo(vu); } });
             cb.addView(vt);
@@ -347,14 +428,14 @@ abstract class AdminReports extends Boost {
         rep.setPadding(0, dp(4), 0, dp(6));
         card.addView(rep);
         LinearLayout btns = new LinearLayout(this);
-        TextView del = admBtn("حذف", 0xFFFF9B9B, 0x2EFF4D4D, 0x80FF4D4D);
-        TextView ban = admBtn("حظر الكاتب", GOLD, 0x26F5C35A, 0x80F5C35A);
-        TextView dis = admBtn("تجاهل", Color.WHITE, 0x00000000, 0x30FFFFFF);
+        TextView del = admBtnI("حذف المحتوى", 1, NAVY, GOLD, 0);
+        TextView ban = admBtnI("حظر", 3, 0xFFFF9B9B, 0x2EFF4D4D, 0x80FF4D4D);
+        TextView dis = admBtnI("تجاهل", 2, Color.WHITE, 0x00000000, 0x30FFFFFF);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         bl.setMargins(dp(3), 0, dp(3), 0);
         btns.addView(del, bl);
-        btns.addView(ban, bl);
         btns.addView(dis, bl);
+        btns.addView(ban, bl);
         card.addView(btns);
         del.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -383,7 +464,7 @@ abstract class AdminReports extends Boost {
                     b.put("p_report_id", rid);
                     b.put("p_action", act);
                     rpc(tab == 0 ? "admin_resolve_report" : "admin_resolve_room_report", b.toString());
-                    runOnUiThread(new Runnable() { @Override public void run() { admLoad(); } });
+                    runOnUiThread(new Runnable() { @Override public void run() { admLoad(); admBadges(); } });
                 } catch (final Exception e) {
                     runOnUiThread(new Runnable() { @Override public void run() { toast("تعذّر: " + e.getMessage()); } });
                 }
@@ -473,19 +554,34 @@ abstract class AdminReports extends Boost {
         String un = b.isNull("username") ? "" : b.optString("username", "");
         n.setText(b.optString("name", "") + (un.length() > 0 ? "  @" + un : ""));
         card.addView(n);
-        TextView m = tv(MUTED, 13, false);
-        m.setPadding(0, dp(8), 0, dp(8));
-        if ("full".equals(b.optString("kind"))) m.setText((("admin:fraud".equals(b.optString("reason")) || "banned_device".equals(b.optString("reason"))) ? "🚫 تلاعب/اختراق: حظر الحساب + الجهاز" : "🚫 حظر الحساب (دائم)"));
-        else m.setText("✍️ حظر من النشر حتى " + (b.isNull("banned_until") ? "" : b.optString("banned_until", "").replace("T", " ").replaceAll("\\..*$", "")));
-        card.addView(m);
-        TextView un2 = admBtn("إلغاء الحظر", Color.WHITE, 0x00000000, 0x30FFFFFF);
+        String rsn = b.optString("reason", "");
+        boolean fraud = "admin:fraud".equals(rsn) || "banned_device".equals(rsn);
+        TextView chip;
+        String sub = "";
+        if ("full".equals(b.optString("kind"))) {
+            chip = fraud ? adChip("حساب + جهاز", 7, 0xFFFFB4B4, 0x2EFF4D4D, 0x99FF6B6B) : adChip("حساب (دائم)", 6, 0xFFFFB4B4, 0x2EFF4D4D, 0x99FF6B6B);
+            sub = fraud ? "السبب: تلاعب أو اختراق" : ("admin:serious".equals(rsn) ? "السبب: مخالفة جسيمة" : "");
+        } else {
+            chip = adChip("منع نشر", 5, 0xFFA9C6FF, 0x263C78FF, 0x996AA0FF);
+            sub = "حتى " + (b.isNull("banned_until") ? "" : b.optString("banned_until", "").replace("T", " ").replaceAll("\\..*$", ""));
+        }
+        LinearLayout.LayoutParams chl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        chl.setMargins(0, dp(10), 0, dp(6));
+        card.addView(chip, chl);
+        if (sub.length() > 0) {
+            TextView m = tv(MUTED, 13, false);
+            m.setPadding(0, 0, 0, dp(8));
+            m.setText(sub);
+            card.addView(m);
+        }
+        TextView un2 = admBtnI("إلغاء الحظر", 8, Color.WHITE, 0x00000000, 0x30FFFFFF);
         un2.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 pool.execute(new Runnable() {
                     @Override public void run() {
                         try {
                             rpc("admin_unban_user", new JSONObject().put("p_user_id", target).toString());
-                            runOnUiThread(new Runnable() { @Override public void run() { admLoad(); } });
+                            runOnUiThread(new Runnable() { @Override public void run() { admLoad(); admBadges(); } });
                         } catch (final Exception e) {
                             runOnUiThread(new Runnable() { @Override public void run() { toast("تعذّر: " + e.getMessage()); } });
                         }
@@ -494,6 +590,158 @@ abstract class AdminReports extends Boost {
             }
         });
         card.addView(un2);
+    }
+
+    // ---------------- المستخدمون والأجهزة المشبوهة والسجل ----------------
+    protected String admActLabel(String a) {
+        if ("ban_post".equals(a)) return "منع نشر";
+        if ("ban_account".equals(a)) return "حظر حساب";
+        if ("ban_account_device".equals(a)) return "حظر حساب + جهاز";
+        if ("unban".equals(a)) return "إلغاء حظر";
+        if ("delete_post".equals(a)) return "حذف منشور";
+        if ("delete_comment".equals(a)) return "حذف رد";
+        if ("delete_story".equals(a)) return "حذف قصة";
+        if (a != null && a.startsWith("dismiss_")) return "تجاهل بلاغ";
+        return a == null ? "" : a;
+    }
+
+    protected void admLogCard(LinearLayout card, JSONObject r) {
+        String act = r.optString("action", "");
+        boolean danger = act.startsWith("ban") || act.startsWith("delete");
+        TextView chip = danger ? adChip(admActLabel(act), act.startsWith("delete") ? 1 : 3, 0xFFFFB4B4, 0x2EFF4D4D, 0x99FF6B6B) : adChip(admActLabel(act), act.equals("unban") ? 8 : 10, 0xFFA9C6FF, 0x263C78FF, 0x996AA0FF);
+        card.addView(chip, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView n = tv(Color.WHITE, 15, true);
+        n.setText(r.optString("target_name", "—"));
+        n.setPadding(0, dp(8), 0, 0);
+        card.addView(n);
+        String dt = r.isNull("details") ? "" : r.optString("details", "");
+        TextView m = tv(MUTED, 12, false);
+        m.setText((dt.length() > 0 ? dt + " · " : "") + r.optString("created_at", "").replace("T", " ").replaceAll("\\..*$", ""));
+        card.addView(m);
+    }
+
+    protected void admUsersTab() {
+        admBody.removeAllViews();
+        final EditText q = new EditText(this);
+        q.setHint("ابحث باسم المستخدم (حرفان على الأقل)");
+        q.setHintTextColor(MUTED);
+        q.setTextColor(Color.WHITE);
+        q.setSingleLine(true);
+        q.setBackground(box(0x40000000, 0x40FFFFFF, 14));
+        q.setPadding(dp(14), dp(12), dp(14), dp(12));
+        admBody.addView(q, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView go = admBtn("بحث", NAVY, GOLD, 0);
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gl.setMargins(0, dp(8), 0, dp(12));
+        admBody.addView(go, gl);
+        final LinearLayout res = new LinearLayout(this);
+        res.setOrientation(LinearLayout.VERTICAL);
+        admBody.addView(res, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        go.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+            final String t = q.getText().toString().trim();
+            if (t.length() < 2) { toast("اكتب حرفين على الأقل"); return; }
+            pool.execute(new Runnable() { @Override public void run() {
+                try {
+                    final JSONArray a = new JSONArray(rpc("admin_user_search", new JSONObject().put("p_q", t).toString()));
+                    runOnUiThread(new Runnable() { @Override public void run() { admUserResults(res, a); } });
+                } catch (final Exception e) { runOnUiThread(new Runnable() { @Override public void run() { toast("تعذّر: " + e.getMessage()); } }); }
+            } });
+        } });
+        admSuspicious(res);
+    }
+
+    protected LinearLayout admSubCard(LinearLayout parent) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(16), dp(16), dp(16), dp(16));
+        GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0x2BFFFFFF, 0x0FFFFFFF });
+        cg.setCornerRadius(dp(22)); cg.setStroke(dp(1), 0x2EFFFFFF);
+        c.setBackground(cg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, 0, dp(12));
+        parent.addView(c, lp);
+        return c;
+    }
+
+    protected void admUserResults(LinearLayout res, JSONArray a) {
+        res.removeAllViews();
+        if (a.length() == 0) { TextView e = tv(MUTED, 14, false); e.setText("لا توجد نتائج"); e.setGravity(Gravity.CENTER); e.setPadding(0, dp(20), 0, dp(20)); res.addView(e); return; }
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject r = a.optJSONObject(i);
+            if (r == null) continue;
+            final String uid2 = r.optString("user_id", "");
+            final String nm = r.optString("name", "");
+            LinearLayout c = admSubCard(res);
+            TextView n = tv(GOLD, 16, true);
+            String un = r.isNull("username") ? "" : r.optString("username", "");
+            n.setText(nm + (un.length() > 0 ? "  @" + un : ""));
+            c.addView(n);
+            LinearLayout chips = new LinearLayout(this);
+            chips.setPadding(0, dp(8), 0, dp(8));
+            int st = r.optInt("strikes", 0);
+            String bk = r.isNull("ban_kind") ? "" : r.optString("ban_kind", "");
+            if (bk.length() > 0) addChip(chips, adChip("full".equals(bk) ? "محظور" : "منع نشر", 3, 0xFFFFB4B4, 0x2EFF4D4D, 0x99FF6B6B));
+            addChip(chips, adChip("إنذارات " + st, 4, st > 0 ? GOLD : MUTED, 0x1AFFFFFF, 0x40FFFFFF));
+            addChip(chips, adChip("أجهزة " + r.optInt("devices", 0), 7, MUTED, 0x1AFFFFFF, 0x40FFFFFF));
+            if (r.optInt("shared_accounts", 0) > 0) addChip(chips, adChip("يشارك جهازه " + r.optInt("shared_accounts", 0) + " حساب", 6, 0xFFFFB4B4, 0x2EFF4D4D, 0x99FF6B6B));
+            c.addView(chips);
+            LinearLayout btns = new LinearLayout(this);
+            TextView pf = admBtnI("الملف", 6, Color.WHITE, 0x00000000, 0x30FFFFFF);
+            TextView bn = admBtnI("حظر", 3, 0xFFFF9B9B, 0x2EFF4D4D, 0x80FF4D4D);
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            bl.setMargins(dp(3), 0, dp(3), 0);
+            btns.addView(pf, bl); btns.addView(bn, bl);
+            c.addView(btns);
+            pf.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openProfile(uid2); } });
+            bn.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { pickBan(uid2, nm); } });
+        }
+    }
+
+    protected void addChip(LinearLayout row, TextView chip) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, dp(6), 0);
+        row.addView(chip, lp);
+    }
+
+    protected void admSuspicious(final LinearLayout res) {
+        pool.execute(new Runnable() { @Override public void run() {
+            try {
+                final JSONArray a = new JSONArray(rpc("admin_suspicious_devices", "{}"));
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    if (a.length() == 0) return;
+                    TextView h = tv(MUTED, 13, false);
+                    h.setText("أجهزة مشبوهة: جهاز واحد دخلت منه 3 حسابات أو أكثر");
+                    h.setPadding(dp(4), 0, 0, dp(8));
+                    res.addView(h);
+                    for (int i = 0; i < a.length(); i++) {
+                        JSONObject r = a.optJSONObject(i);
+                        if (r == null) continue;
+                        LinearLayout c = admSubCard(res);
+                        TextView chip = adChip(r.optInt("accounts", 0) + " حسابات على جهاز واحد", 7, 0xFFFFB4B4, 0x2EFF4D4D, 0x99FF6B6B);
+                        c.addView(chip, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                        JSONArray pe = r.optJSONArray("people");
+                        if (pe == null) continue;
+                        for (int k = 0; k < pe.length() && k < 6; k++) {
+                            JSONObject po = pe.optJSONObject(k);
+                            if (po == null) continue;
+                            final String pid2 = po.optString("id", "");
+                            final String pn = po.optString("name", "");
+                            LinearLayout line = new LinearLayout(AdminReports.this);
+                            line.setGravity(Gravity.CENTER_VERTICAL);
+                            line.setPadding(0, dp(8), 0, 0);
+                            TextView nm = tv(Color.WHITE, 14, false);
+                            nm.setText(pn);
+                            line.addView(nm, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                            TextView bn = admBtnI("حظر", 3, 0xFFFF9B9B, 0x2EFF4D4D, 0x80FF4D4D);
+                            bn.setPadding(dp(14), dp(7), dp(14), dp(7));
+                            bn.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { pickBan(pid2, pn); } });
+                            line.addView(bn);
+                            c.addView(line);
+                        }
+                    }
+                } });
+            } catch (Exception ignore) {}
+        } });
     }
 
     // ---------------- طلبات سحب USDT ----------------
@@ -1125,10 +1373,9 @@ abstract class AdminReports extends Boost {
         b.setOrientation(LinearLayout.VERTICAL);
         b.setGravity(Gravity.CENTER);
         b.setPadding(dp(30), dp(30), dp(30), dp(30));
-        TextView ic = tv(Color.WHITE, 60, false);
-        ic.setText("🚫");
-        ic.setGravity(Gravity.CENTER);
-        b.addView(ic);
+        ImageView ic = new ImageView(this);
+        ic.setImageDrawable(new AdIc(3, 0xFFFF6B6B, dp(72)));
+        b.addView(ic, new LinearLayout.LayoutParams(dp(72), dp(72)));
         TextView t = tv(GOLD, 22, true);
         t.setText("تم إيقاف حسابك");
         t.setGravity(Gravity.CENTER);
@@ -1199,7 +1446,7 @@ abstract class AdminReports extends Boost {
                             rpc("submit_ban_appeal", new JSONObject().put("p_message", txt).toString());
                             try { sendUrl("POST", url + "/functions/v1/notify-appeal", "{}"); } catch (Exception ignore) {}
                             runOnUiThread(new Runnable() {
-                                @Override public void run() { d.dismiss(); toast("تم إرسال طعنك ✅ سنراجعه ونرد عليك"); checkMyBan(); }
+                                @Override public void run() { d.dismiss(); toast("تم إرسال طعنك. سنراجعه ونرد عليك"); checkMyBan(); }
                             });
                         } catch (final Exception e) {
                             final String em = String.valueOf(e.getMessage());
@@ -1225,7 +1472,7 @@ abstract class AdminReports extends Boost {
         c.setPadding(dp(14), dp(14), dp(14), dp(14));
         c.setBackground(box(0x59781F1F, 0x73FF6B6B, 16));
         TextView t = tv(0xFFFF9B9B, 15, true);
-        t.setText("⛔ حسابك موقوف عن النشر والتفاعل");
+        t.setText(adTxt(3, 0xFFFF9B9B, 15, "حسابك موقوف عن النشر والتفاعل"));
         c.addView(t);
         TextView m = tv(Color.WHITE, 13, false);
         m.setPadding(0, dp(6), 0, dp(6));
