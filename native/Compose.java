@@ -11,7 +11,9 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Shader;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.PixelFormat;
@@ -181,11 +183,55 @@ abstract class Compose extends Profile {
         tt.setText(L("نوع المنشور", "Post type"));
         tt.setPadding(0, dp(14), 0, dp(6));
         box.addView(tt);
-        HorizontalScrollView hs = new HorizontalScrollView(this);
+        final HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
+        hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
         cmChips = new LinearLayout(this);
+        cmChips.setPadding(0, dp(8), dp(40), 0);
         hs.addView(cmChips);
-        box.addView(hs);
+        FrameLayout chipFrame = new FrameLayout(this);
+        chipFrame.addView(hs, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final View edge = new View(this) {
+            @Override protected void onDraw(Canvas c) {
+                boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                int w = getWidth(), h = getHeight();
+                Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
+                float fw = dp(64);
+                pt.setShader(new LinearGradient(rtl ? 0 : w, 0, rtl ? fw : w - fw, 0, NAVY, 0x000A1033, Shader.TileMode.CLAMP));
+                c.drawRect(rtl ? 0 : w - fw, 0, rtl ? fw : w, h, pt);
+                float r = dp(14), cx = rtl ? dp(18) : w - dp(18), cy = h / 2f + dp(4);
+                pt.setShader(null); pt.setColor(GOLD);
+                c.drawCircle(cx, cy, r, pt);
+                pt.setColor(NAVY); pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(dp(2.4f)); pt.setStrokeCap(Paint.Cap.ROUND); pt.setStrokeJoin(Paint.Join.ROUND);
+                float d = rtl ? -1 : 1, a = dp(4);
+                Path ph = new Path();
+                ph.moveTo(cx - d * a * 0.6f, cy - a * 1.2f); ph.lineTo(cx + d * a * 0.6f, cy); ph.lineTo(cx - d * a * 0.6f, cy + a * 1.2f);
+                c.drawPath(ph, pt);
+            }
+        };
+        edge.setClickable(true);
+        edge.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { hs.smoothScrollBy(dp(160), 0); } });
+        chipFrame.addView(edge, new FrameLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END));
+        final Runnable edgeCheck = new Runnable() { @Override public void run() {
+            View ch = hs.getChildAt(0);
+            if (ch == null) return;
+            int max = ch.getWidth() - hs.getWidth();
+            edge.setVisibility(max > dp(6) && hs.getScrollX() < max - dp(6) ? View.VISIBLE : View.GONE);
+        } };
+        hs.setOnScrollChangeListener(new View.OnScrollChangeListener() { @Override public void onScrollChange(View v, int x, int y, int ox, int oy) { edgeCheck.run(); } });
+        hs.addOnLayoutChangeListener(new View.OnLayoutChangeListener() { @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) { edgeCheck.run(); } });
+        box.addView(chipFrame);
+        // تلميح حركة مرة واحدة فقط
+        try {
+            final android.content.SharedPreferences sp0 = getSharedPreferences("zn_cmhint", MODE_PRIVATE);
+            if (!sp0.getBoolean("done", false)) {
+                hs.postDelayed(new Runnable() { @Override public void run() {
+                    hs.smoothScrollBy(dp(90), 0);
+                    hs.postDelayed(new Runnable() { @Override public void run() { hs.smoothScrollTo(0, 0); } }, 650);
+                    sp0.edit().putBoolean("done", true).apply();
+                } }, 900);
+            }
+        } catch (Exception ignore) {}
         cmTopicFields = new LinearLayout(this);
         cmTopicFields.setOrientation(LinearLayout.VERTICAL);
         box.addView(cmTopicFields);
@@ -252,15 +298,43 @@ abstract class Compose extends Profile {
         cmChips.addView(cmChip(L("رأي عام", "General"), cmTopicType == null && !cmPred, new View.OnClickListener() {
             @Override public void onClick(View v) { cmPickTopic(null); }
         }));
-        for (final String[] t : CM_TOPICS) {
-            if ("prediction".equals(t[0])) continue;
-            cmChips.addView(cmChip(cmTopicTitle(t), t[0].equals(cmTopicType), new View.OnClickListener() {
-                @Override public void onClick(View v) { cmPickTopic(t[0]); }
-            }));
+        cmChips.addView(cmBadged(cmChip(L("توقع", "Prediction"), cmPred, new View.OnClickListener() {
+            @Override public void onClick(View v) { cmSeen("prediction"); cmPickPred(); }
+        }), "prediction"));
+        String[] first = { "referee", "player", "match", "coach", "transfer", "compare", "club", "league", "national" };
+        for (final String id : first) {
+            for (final String[] t : CM_TOPICS) {
+                if (!t[0].equals(id)) continue;
+                cmChips.addView(cmBadged(cmChip(cmTopicTitle(t), t[0].equals(cmTopicType), new View.OnClickListener() {
+                    @Override public void onClick(View v) { cmSeen(t[0]); cmPickTopic(t[0]); }
+                }), t[0]));
+            }
         }
-        cmChips.addView(cmChip("⚽ " + L("توقع", "Prediction"), cmPred, new View.OnClickListener() {
-            @Override public void onClick(View v) { cmPickPred(); }
-        }));
+    }
+
+    private boolean cmIsNew(String id) {
+        if (!"prediction".equals(id) && !"referee".equals(id)) return false;
+        try { return !getSharedPreferences("zn_cmhint", MODE_PRIVATE).getBoolean("seen_" + id, false); } catch (Exception e) { return false; }
+    }
+    private void cmSeen(String id) {
+        try { getSharedPreferences("zn_cmhint", MODE_PRIVATE).edit().putBoolean("seen_" + id, true).apply(); } catch (Exception ignore) {}
+    }
+    // يلفّ الشريحة ويضع عليها شارة «جديد» صغيرة
+    private View cmBadged(View chip, String id) {
+        if (!cmIsNew(id)) return chip;
+        LinearLayout.LayoutParams cp = (LinearLayout.LayoutParams) chip.getLayoutParams();
+        FrameLayout f = new FrameLayout(this);
+        chip.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        f.addView(chip);
+        TextView b = tv(NAVY, 9, true);
+        b.setText(L("جديد", "NEW"));
+        b.setPadding(dp(6), dp(1), dp(6), dp(1));
+        b.setBackground(rbg(0xFFFFD27A, 0xFF0A1033, 8));
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+        bp.setMargins(0, -dp(8), dp(2), 0);
+        f.addView(b, bp);
+        f.setLayoutParams(cp);
+        return f;
     }
 
     private View cmChip(String label, boolean on, View.OnClickListener l) {
