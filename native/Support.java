@@ -676,6 +676,7 @@ abstract class Support extends Base {
                         for (int i = 0; i < rows.size(); i++) {
                             String[] r = rows.get(i);
                             LinearLayout line = new LinearLayout(this_());
+                            line.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
                             line.setGravity(Gravity.CENTER_VERTICAL);
                             line.setPadding(0, dp(10), 0, dp(10));
                             TextView rank = tv(i < 3 ? NAVY : MUTED, 12, true);
@@ -685,28 +686,34 @@ abstract class Support extends Base {
                             line.addView(rank, new LinearLayout.LayoutParams(dp(24), dp(24)));
                             View av = rpAvatar(r[0], r[3], 40);
                             LinearLayout.LayoutParams avp = new LinearLayout.LayoutParams(dp(40), dp(40));
-                            avp.setMargins(dp(10), 0, 0, 0);
+                            avp.setMargins(dp(10), 0, dp(10), 0);
                             line.addView(av, avp);
                             LinearLayout mid = new LinearLayout(this_());
+                            mid.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
                             mid.setOrientation(LinearLayout.VERTICAL);
-                            mid.setPadding(dp(10), 0, dp(10), 0);
                             TextView nm = tv(Color.WHITE, 15, true);
                             nm.setText(r[0]);
                             nm.setSingleLine(true);
-                            nm.setGravity(Gravity.START);
+                            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                            nm.setGravity(Gravity.LEFT);
+                            nm.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);
                             mid.addView(nm);
                             if (r[4].length() > 0) {
                                 TextView un = tv(MUTED, 12, false);
                                 un.setText("@" + r[4]);
                                 un.setSingleLine(true);
-                                un.setGravity(Gravity.START);
+                                un.setGravity(Gravity.LEFT);
+                                un.setTextDirection(View.TEXT_DIRECTION_LTR);
                                 mid.addView(un);
                             }
-                            TextView sb = tv(MUTED, 12, false);
-                            sb.setGravity(Gravity.START);
-                            sb.setText(nfmt(Long.parseLong(r[1])) + L(" كورة", " Kora") + " · " + r[2] + L(" مرة", " times"));
-                            mid.addView(sb);
                             line.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                            TextView sb = tv(GOLD, 13, true);
+                            sb.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+                            sb.setTextDirection(View.TEXT_DIRECTION_RTL);
+                            sb.setText(nfmt(Long.parseLong(r[1])) + L(" كورة", " Kora") + " · " + r[2] + L(" مرة", " times"));
+                            LinearLayout.LayoutParams sbp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                            sbp.setMargins(dp(8), 0, 0, 0);
+                            line.addView(sb, sbp);
                             list.addView(line);
                         }
                     }
