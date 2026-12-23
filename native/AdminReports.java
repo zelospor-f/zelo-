@@ -173,6 +173,37 @@ abstract class AdminReports extends Boost {
         return c;
     }
 
+    // زر الدرع في أعلى الملف الشخصي (للأدمن فقط): عدّاد أحمر بما يحتاج مراجعة
+    protected View adminShieldButton() {
+        FrameLayout f = new FrameLayout(this);
+        f.setContentDescription(L("لوحة الإدارة", "Admin panel"));
+        ImageView iv = new ImageView(this);
+        iv.setImageDrawable(new AdIc(0, GOLD, dp(20)));
+        iv.setBackground(oval(0x99000000, GOLD));
+        iv.setPadding(dp(11), dp(11), dp(11), dp(11));
+        f.addView(iv, new FrameLayout.LayoutParams(dp(42), dp(42)));
+        final TextView bd = tv(Color.WHITE, 10, true);
+        bd.setGravity(Gravity.CENTER);
+        bd.setMinWidth(dp(18));
+        bd.setPadding(dp(4), 0, dp(4), 0);
+        bd.setBackground(box(0xFFE5383B, 0xFF0A1033, 9));
+        bd.setVisibility(View.GONE);
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(18), Gravity.TOP | Gravity.END);
+        f.addView(bd, bp);
+        f.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openReportsPanel(); } });
+        pool.execute(new Runnable() { @Override public void run() {
+            int tot = 0;
+            try { tot += new JSONArray(rpc("admin_list_reports", "{}")).length(); } catch (Exception ignore) {}
+            try { tot += new JSONArray(rpc("admin_list_appeals", "{}")).length(); } catch (Exception ignore) {}
+            try { tot += new JSONArray(rpc("admin_list_room_reports", "{}")).length(); } catch (Exception ignore) {}
+            final int n = tot;
+            runOnUiThread(new Runnable() { @Override public void run() {
+                if (n > 0) { bd.setText(n > 99 ? "99+" : String.valueOf(n)); bd.setVisibility(View.VISIBLE); }
+            } });
+        } });
+        return f;
+    }
+
     protected int[] admCnt = new int[7];
     protected static final String[] ADM_TN = { "البلاغات", "الغرف", "المحظورون", "الطعون", "السحب", "المستخدمون", "السجل" };
     protected void admBadges() {

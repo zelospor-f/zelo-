@@ -344,9 +344,9 @@ abstract class Profile extends WeeklyMatchRankings {
             gl.setMarginStart(dp(12));
             cov.addView(gear, gl);
             if (everBoosted) {
-                TextView bx = tv(GOLD, 20, true);
-                bx.setText("\u26A1");
-                bx.setGravity(Gravity.CENTER);
+                TextView bx = new TextView(this);
+                bx.setCompoundDrawablesWithIntrinsicBounds(new LineIc(10, GOLD, dp(20)), null, null, null);
+                bx.setPadding(dp(11), dp(11), dp(11), dp(11));
                 bx.setBackground(oval(0x99000000, GOLD));
                 bx.setContentDescription(T("إحصائيات التعزيز"));
                 bx.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openBoostStats(); } });
@@ -368,6 +368,11 @@ abstract class Profile extends WeeklyMatchRankings {
         FrameLayout.LayoutParams l2 = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP | Gravity.END);
         l2.setMargins(dp(12), statusH() + dp(8), dp(12), 0);
         cov.addView(cRight, l2);
+        if (mine && isAdmin()) {
+            FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP | Gravity.END);
+            sl.setMargins(dp(12), statusH() + dp(8) + dp(48), dp(12), 0);
+            cov.addView(adminShieldButton(), sl);
+        }
         View fade = new View(this);
         fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x000A1033 & 0x00FFFFFF, NAVY }));
         cov.addView(fade, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(140), Gravity.TOP));
@@ -472,7 +477,7 @@ abstract class Profile extends WeeklyMatchRankings {
         btns.setPadding(dp(14), dp(12), dp(14), dp(4));
         if (mine) {
             TextView edit = tv(NAVY, 15, true);
-            edit.setText(L("✎  تعديل الملف", "✎  Edit profile"));
+            edit.setText(L("✍ تعديل الملف", "✍ Edit profile"));
             edit.setGravity(Gravity.CENTER);
             GradientDrawable eg = new GradientDrawable();
             eg.setColor(GOLD);
@@ -734,7 +739,7 @@ abstract class Profile extends WeeklyMatchRankings {
         if (bio0.length() > 0) { bioV.setText(bio0); bioV.setVisibility(View.VISIBLE); }
         String dob0 = P.optString("dob", "");
         if (mine && dob0.length() > 0) {
-            dobV.setText("🎂 " + dob0 + (P.optBoolean("dobVisible", false) ? "" : L("  ·  🔒 مخفي عن الآخرين", "  ·  🔒 Hidden from others")));
+            dobV.setText("📅 " + dob0 + (P.optBoolean("dobVisible", false) ? "" : L("  ·  مخفي عن الآخرين", "  ·  Hidden from others")));
             dobV.setVisibility(View.VISIBLE);
         }
         String ph0 = P.optString("photoUrl", "");
