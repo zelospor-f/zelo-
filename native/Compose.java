@@ -202,7 +202,7 @@ abstract class Compose extends Profile {
                 float r = dp(14), cx = rtl ? dp(18) : w - dp(18), cy = h / 2f + dp(4);
                 pt.setShader(null); pt.setColor(GOLD);
                 c.drawCircle(cx, cy, r, pt);
-                pt.setColor(NAVY); pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(dp(2.4f)); pt.setStrokeCap(Paint.Cap.ROUND); pt.setStrokeJoin(Paint.Join.ROUND);
+                pt.setColor(NAVY); pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(dp(2)); pt.setStrokeCap(Paint.Cap.ROUND); pt.setStrokeJoin(Paint.Join.ROUND);
                 float d = rtl ? -1 : 1, a = dp(4);
                 Path ph = new Path();
                 ph.moveTo(cx - d * a * 0.6f, cy - a * 1.2f); ph.lineTo(cx + d * a * 0.6f, cy); ph.lineTo(cx - d * a * 0.6f, cy + a * 1.2f);
