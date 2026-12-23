@@ -187,7 +187,9 @@ abstract class Compose extends Profile {
         hs.setHorizontalScrollBarEnabled(false);
         hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
         cmChips = new LinearLayout(this);
-        cmChips.setPadding(0, dp(8), dp(40), 0);
+        cmChips.setPadding(0, dp(12), dp(40), 0);
+        cmChips.setClipChildren(false);
+        cmChips.setClipToPadding(false);
         hs.addView(cmChips);
         FrameLayout chipFrame = new FrameLayout(this);
         chipFrame.addView(hs, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -210,13 +212,15 @@ abstract class Compose extends Profile {
             }
         };
         edge.setClickable(true);
-        edge.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { hs.smoothScrollBy(dp(160), 0); } });
+        edge.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { hs.smoothScrollBy(hs.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -dp(160) : dp(160), 0); } });
         chipFrame.addView(edge, new FrameLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END));
         final Runnable edgeCheck = new Runnable() { @Override public void run() {
             View ch = hs.getChildAt(0);
             if (ch == null) return;
             int max = ch.getWidth() - hs.getWidth();
-            edge.setVisibility(max > dp(6) && hs.getScrollX() < max - dp(6) ? View.VISIBLE : View.GONE);
+            boolean rtl2 = hs.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            boolean more = rtl2 ? hs.getScrollX() > dp(6) : hs.getScrollX() < max - dp(6);
+            edge.setVisibility(max > dp(6) && more ? View.VISIBLE : View.GONE);
         } };
         hs.setOnScrollChangeListener(new View.OnScrollChangeListener() { @Override public void onScrollChange(View v, int x, int y, int ox, int oy) { edgeCheck.run(); } });
         hs.addOnLayoutChangeListener(new View.OnLayoutChangeListener() { @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) { edgeCheck.run(); } });
@@ -226,8 +230,9 @@ abstract class Compose extends Profile {
             final android.content.SharedPreferences sp0 = getSharedPreferences("zn_cmhint", MODE_PRIVATE);
             if (!sp0.getBoolean("done", false)) {
                 hs.postDelayed(new Runnable() { @Override public void run() {
-                    hs.smoothScrollBy(dp(90), 0);
-                    hs.postDelayed(new Runnable() { @Override public void run() { hs.smoothScrollTo(0, 0); } }, 650);
+                    final int dd = hs.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -dp(90) : dp(90);
+                    hs.smoothScrollBy(dd, 0);
+                    hs.postDelayed(new Runnable() { @Override public void run() { hs.smoothScrollBy(-dd, 0); } }, 650);
                     sp0.edit().putBoolean("done", true).apply();
                 } }, 900);
             }
@@ -313,6 +318,7 @@ abstract class Compose extends Profile {
     }
 
     private boolean cmIsNew(String id) {
+        if (true) return false; // شارة «جديد» أُلغيت بطلب المالك
         if (!"prediction".equals(id) && !"referee".equals(id)) return false;
         try { return !getSharedPreferences("zn_cmhint", MODE_PRIVATE).getBoolean("seen_" + id, false); } catch (Exception e) { return false; }
     }
@@ -324,6 +330,8 @@ abstract class Compose extends Profile {
         if (!cmIsNew(id)) return chip;
         LinearLayout.LayoutParams cp = (LinearLayout.LayoutParams) chip.getLayoutParams();
         FrameLayout f = new FrameLayout(this);
+        f.setClipChildren(false);
+        f.setClipToPadding(false);
         chip.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         f.addView(chip);
         TextView b = tv(NAVY, 9, true);
