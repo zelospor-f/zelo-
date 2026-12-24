@@ -505,6 +505,11 @@ abstract class Base extends Activity {
         }
     }
 
+    // إعلان بيني عند نقطة انتقال طبيعية (يُعاد تعريفه في Ads؛ هنا افتراضي فارغ)
+    protected void adInterstitial() {}
+    // إعلان بيني (فيديو بملء الشاشة) ثم يُنفَّذ done مرة واحدة دائمًا (حتى لو لم يتوفر إعلان)
+    protected void adInterstitialThen(Runnable done) { if (done != null) done.run(); }
+
     // يضع أيقونة خطية وحدها (بدون نص) في منتصف TextView
     protected void iconOnly(TextView t, int type, int color, int iconDp, int boxDp) {
         t.setText("");

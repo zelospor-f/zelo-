@@ -892,7 +892,9 @@ abstract class Rooms extends Stats {
     }
 
     // ---------- فتح / إغلاق الغرفة ----------
+    protected boolean rmNoAd = false;
     protected void closeRoom() {
+        final boolean wasOpen = rmDlg != null && !rmNoAd;
         rmH.removeCallbacks(rmPoll);
         rmH.removeCallbacks(rmTick);
         rmStopAudio();
@@ -904,11 +906,12 @@ abstract class Rooms extends Stats {
         rmList = null; rmScroll = null; rmInput = null; rmSubTv = null; rmCountTv = null; rmBarNormal = null; rmBarRec = null;
         if (d != null) { try { d.dismiss(); } catch (Exception ignore) {} }
         rmHubLoad();
+        if (wasOpen) adInterstitial();
     }
 
     protected void rmOpen(final String roomId, String title, String sub, JSONObject custom, JSONObject matchCtx) {
         if (uid == null || token == null) { toast(L("سجّل الدخول أولاً", "Please sign in first")); return; }
-        if (rmDlg != null) closeRoom();
+        if (rmDlg != null) { rmNoAd = true; try { closeRoom(); } finally { rmNoAd = false; } }
         rmRoomId = roomId;
         rmCustom = custom;
         rmMatchCtx = matchCtx;

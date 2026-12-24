@@ -893,7 +893,7 @@ abstract class Compose extends Profile {
                 final String fe = error;
                 runOnUiThread(new Runnable() { @Override public void run() {
                     cmPosting = false;
-                    if (fe == null) { cmDlg.dismiss(); toast(L("تم النشر", "Posted")); refresh(); return; }
+                    if (fe == null) { cmDlg.dismiss(); toast(L("تم النشر", "Posted")); refresh(); adInterstitial(); return; }
                     cmPost.setAlpha(1f);
                     cmPost.setText(L("نشر", "Post"));
                     if (fe.indexOf("premium_required") >= 0) { openSubscriptions(); return; }

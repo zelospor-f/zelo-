@@ -485,13 +485,90 @@ public class Home extends Stories {
         if (vcf.exists() && vcf.length() > 0) vPrefetch();
     }
 
+    // ---------- صفحة إعلان بين الفيديوهات (هادئة: تمرير لتجاوزها) ----------
+    // true = إعلان فيديو بيني بين الفيديوهات (كل 8 فيديوهات)، false = صفحة بانر قابلة للتمرير
+    protected static final boolean VIDEO_INTERSTITIAL = true;
+    protected int vSinceAd = 0;
+    protected boolean vAdOk = false, vAdOn = false;
+    protected long vAdAt = 0;
+    protected FrameLayout vFl, vAdLayer;
+    protected View vBackV;
+    protected void vSwipeNext() {
+        vSinceAd++;
+        if (VIDEO_INTERSTITIAL && vAdOk && !vAdOn && vSinceAd >= 8 && System.currentTimeMillis() - vAdAt > 90000L) {
+            // إعلان فيديو (بيني) بين الفيديوهات ثم ننتقل للتالي
+            final int target = vPos + 1;
+            vAdOn = true; vSinceAd = 0; vAdAt = System.currentTimeMillis();
+            try { if (vVv != null) vVv.pause(); } catch (Exception ignore) {}
+            adInterstitialThen(new Runnable() { @Override public void run() { vAdOn = false; if (vDlg != null) vGo(target); } });
+        }
+        else if (!VIDEO_INTERSTITIAL && vAdOk && !vAdOn && vSinceAd >= 6 && System.currentTimeMillis() - vAdAt > 90000L && vFl != null) { vShowAdPage(vPos + 1); }
+        else vGo(vPos + 1);
+    }
+    protected void vAdClose(boolean toNext, int target) {
+        if (!vAdOn) return;
+        vAdOn = false;
+        try { if (vAdLayer != null && vFl != null) vFl.removeView(vAdLayer); } catch (Exception ignore) {}
+        vAdLayer = null;
+        if (toNext) vGo(target);
+        else { try { if (vVv != null) vVv.start(); } catch (Exception ignore) {} }
+    }
+    protected void vShowAdPage(final int target) {
+        try {
+            vAdOn = true; vSinceAd = 0; vAdAt = System.currentTimeMillis();
+            try { if (vVv != null) vVv.pause(); } catch (Exception ignore) {}
+            final FrameLayout lay = new FrameLayout(this);
+            lay.setBackgroundColor(0xFF05081F);
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER);
+            col.addView(txt(L("إعلان", "Ad"), MUTED, 13, true));
+            final View av = adBannerView();
+            col.addView(av, adBannerLp(av));
+            TextView hint = txt(L("اسحب للأعلى للمتابعة", "Swipe up to continue"), GOLD, 14, true);
+            hint.setGravity(Gravity.CENTER);
+            col.addView(hint, lpm(0, 40, 0, 0));
+            TextView sub = txt(L("اشترك لإزالة الإعلانات", "Subscribe to remove ads"), MUTED, 12, false);
+            sub.setGravity(Gravity.CENTER);
+            col.addView(sub, lpm(0, 8, 0, 0));
+            lay.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            final float[] ay = new float[1];
+            lay.setOnTouchListener(new View.OnTouchListener() {
+                @Override public boolean onTouch(View v, android.view.MotionEvent e) {
+                    if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) { ay[0] = e.getY(); return true; }
+                    if (e.getAction() == android.view.MotionEvent.ACTION_UP) {
+                        float dy = e.getY() - ay[0];
+                        if (dy < -dp(45)) vAdClose(true, target);
+                        else if (dy > dp(45)) vAdClose(false, target);
+                    }
+                    return true;
+                }
+            });
+            vAdLayer = lay;
+            vFl.addView(lay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            if (vBackV != null) vBackV.bringToFront();
+            // إن لم يُحمَّل إعلان خلال 3 ثوانٍ نتجاوز الصفحة تلقائيًا
+            vH.postDelayed(new Runnable() { @Override public void run() {
+                try {
+                    if (vAdOn && vAdLayer == lay && av instanceof ViewGroup && ((ViewGroup) av).getChildCount() == 0) vAdClose(true, target);
+                } catch (Exception ignore) {}
+            } }, 3000);
+        } catch (Throwable t) {
+            vAdOn = false;
+            vGo(target);
+        }
+    }
+
     protected void openViewer(List<JSONObject> list, int start) {
         vList = list;
         vPos = start;
         vMuted = false;
         final Dialog d = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         vDlg = d;
+        vAdOn = false; vSinceAd = 0; vAdOk = false; vAdLayer = null;
+        if (uid != null) fetchTier(new TierCb() { @Override public void on(int tier) { vAdOk = tier < 1; } });
         FrameLayout fl = new FrameLayout(this);
+        vFl = fl;
         fl.setBackgroundColor(Color.BLACK);
         fl.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         vPv = vNewVv();
@@ -513,7 +590,7 @@ public class Home extends Stories {
                 if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) { y0[0] = e.getY(); return true; }
                 if (e.getAction() == android.view.MotionEvent.ACTION_UP) {
                     float dy = e.getY() - y0[0];
-                    if (dy < -dp(45) && vPos < vList.size() - 1) { vGo(vPos + 1); }
+                    if (dy < -dp(45) && vPos < vList.size() - 1) { vSwipeNext(); }
                     else if (dy > dp(45) && vPos > 0) { vGo(vPos - 1); }
                     else if (Math.abs(dy) < dp(12)) {
                         long nowT = System.currentTimeMillis();
@@ -537,6 +614,7 @@ public class Home extends Stories {
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(40), dp(40), Gravity.TOP | Gravity.LEFT);
         bl.setMargins(dp(14), statusH() + dp(8), 0, 0);
         fl.addView(back, bl);
+        vBackV = back;
         TextView more = tv(Color.WHITE, 22, true);
         more.setText("⋮");
         more.setGravity(Gravity.CENTER);
@@ -3581,6 +3659,7 @@ public class Home extends Stories {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        try { adDestroyAll(); } catch (Throwable ignore) {}
         pool.shutdownNow();
     }
 

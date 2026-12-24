@@ -84,15 +84,21 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import com.unity3d.ads.IUnityAdsInitializationListener;
-import com.unity3d.ads.IUnityAdsLoadListener;
-import com.unity3d.ads.IUnityAdsShowListener;
-import com.unity3d.ads.UnityAds;
-import com.unity3d.ads.UnityAdsShowOptions;
-import com.unity3d.ads.metadata.MetaData;
-import com.unity3d.ads.metadata.PlayerMetaData;
-import com.unity3d.services.banners.BannerView;
-import com.unity3d.services.banners.UnityBannerSize;
+import com.unity3d.mediation.LevelPlay;
+import com.unity3d.mediation.LevelPlayAdError;
+import com.unity3d.mediation.LevelPlayAdInfo;
+import com.unity3d.mediation.LevelPlayAdSize;
+import com.unity3d.mediation.LevelPlayConfiguration;
+import com.unity3d.mediation.LevelPlayInitError;
+import com.unity3d.mediation.LevelPlayInitListener;
+import com.unity3d.mediation.LevelPlayInitRequest;
+import com.unity3d.mediation.banner.LevelPlayBannerAdView;
+import com.unity3d.mediation.banner.LevelPlayBannerAdViewListener;
+import com.unity3d.mediation.interstitial.LevelPlayInterstitialAd;
+import com.unity3d.mediation.interstitial.LevelPlayInterstitialAdListener;
+import com.unity3d.mediation.rewarded.LevelPlayReward;
+import com.unity3d.mediation.rewarded.LevelPlayRewardedAd;
+import com.unity3d.mediation.rewarded.LevelPlayRewardedAdListener;
 
 
 // ============================================================
@@ -108,64 +114,90 @@ abstract class Ads extends Store {
     protected final List<NativeAd> adNativeList = new ArrayList<NativeAd>();
     protected static final long AD_COOLDOWN_MS = 30 * 1000L;
 
-    // ---------- Unity Ads (بديل AdMob المعلّق) ----------
-    protected static final boolean USE_UNITY = true;          // true = إعلانات Unity بدل AdMob
-    protected static final boolean UNITY_TEST = false;        // false = إعلانات حقيقية (سجّل هاتفك في Unity: Settings > Test device)
-    protected static final boolean UNITY_REWARD_ON = true;   // لا تجعلها true قبل نشر دالة ad-reward-unity ووصول سرّ Unity
-    protected static final String UNITY_GAME_ID = "800543232";
-    protected static final String UNITY_REWARDED = "BP_Rewarded_Android";
-    protected static final String UNITY_INTERSTITIAL = "BP_Interstitial_Android";
-    protected static final String UNITY_BANNER = "BP_Banner_Android";
+    // ---------- LevelPlay (وساطة Unity) — يحل محل Unity Ads المباشر ----------
+    protected static final boolean USE_UNITY = true;          // true = LevelPlay بدل AdMob
+    protected static final boolean UNITY_TEST = false;
+    protected static final boolean UNITY_REWARD_ON = true;
+    protected static final String LP_APP_KEY = "2aefe1c1d";
+    protected static final String UNITY_REWARDED = "vi6uzjxb0fru10g8";
+    protected static final String UNITY_INTERSTITIAL = "2n2uzfekfro3xv1z";
+    protected static final String UNITY_BANNER = "sqtsimfxb9p96re7";
+    protected static final String UNITY_NATIVE = "412qetkgp7xt5zs7";   // للمرحلة التالية
+    protected static boolean lpInitDone = false, lpIniting = false;
+    protected static final List<Runnable> unityWaiters = new ArrayList<Runnable>();
     protected boolean unityIniting = false;
-    protected final List<Runnable> unityWaiters = new ArrayList<Runnable>();
     protected long unityInterAt = 0;
+    protected final List<LevelPlayBannerAdView> lpBanners = new ArrayList<LevelPlayBannerAdView>();
+    protected LevelPlayRewardedAd lpRew;
+    protected LevelPlayInterstitialAd lpInter;
 
-    protected void unityApplyPrivacy() {
-        try {
-            MetaData md = new MetaData(this);
-            md.set("user.nonbehavioral", Boolean.FALSE.equals(myAdult));
-            md.commit();
-        } catch (Throwable ignore) {}
+    protected void unityApplyPrivacy() { }
+
+    // معرّف المستخدم للمكافأة: أحرف وأرقام فقط (1-64) كما يشترط LevelPlay، أي UUID بلا شرطات
+    protected String lpUserId() {
+        return uid == null ? "" : String.valueOf(uid).replace("-", "");
     }
 
     protected void unityInit(final Runnable then) {
-        if (adInit) { then.run(); return; }
-        unityWaiters.add(then);
-        if (unityIniting) return;
-        unityIniting = true;
+        if (lpInitDone) { adInit = true; then.run(); return; }
+        synchronized (unityWaiters) { unityWaiters.add(then); }
+        if (lpIniting) return;
+        lpIniting = true;
         try {
-            unityApplyPrivacy();
-            UnityAds.initialize(getApplicationContext(), UNITY_GAME_ID, UNITY_TEST, new IUnityAdsInitializationListener() {
-                @Override public void onInitializationComplete() {
+            LevelPlayInitRequest.Builder rb = new LevelPlayInitRequest.Builder(LP_APP_KEY);
+            if (uid != null) rb.withUserId(lpUserId());
+            LevelPlay.init(getApplicationContext(), rb.build(), new LevelPlayInitListener() {
+                @Override public void onInitSuccess(LevelPlayConfiguration configuration) {
                     runOnUiThread(new Runnable() { @Override public void run() {
-                        adInit = true; unityIniting = false;
-                        List<Runnable> w = new ArrayList<Runnable>(unityWaiters);
-                        unityWaiters.clear();
+                        lpInitDone = true; lpIniting = false; adInit = true;
+                        List<Runnable> w;
+                        synchronized (unityWaiters) { w = new ArrayList<Runnable>(unityWaiters); unityWaiters.clear(); }
                         for (Runnable r : w) { try { r.run(); } catch (Throwable ignore) {} }
                     } });
                 }
-                @Override public void onInitializationFailed(UnityAds.UnityAdsInitializationError error, String message) {
+                @Override public void onInitFailed(LevelPlayInitError error) {
                     runOnUiThread(new Runnable() { @Override public void run() {
-                        unityIniting = false; unityWaiters.clear();
+                        lpIniting = false;
+                        synchronized (unityWaiters) { unityWaiters.clear(); }
                         adStatus(L("تعذّر تهيئة الإعلانات", "Could not start ads"), true);
                         adEnd();
                     } });
                 }
             });
         } catch (Throwable e) {
-            unityIniting = false; unityWaiters.clear();
+            lpIniting = false;
+            synchronized (unityWaiters) { unityWaiters.clear(); }
             adStatus(L("تعذّر تهيئة الإعلانات", "Could not start ads"), true);
             adEnd();
         }
     }
 
-    // بانر: يرجع View جاهزاً (Unity أو AdMob حسب USE_UNITY) ويبدأ تحميله
+    // بانر: يرجع حاوية ثابتة 320x50 فورًا، ويُنشأ البانر الحقيقي داخلها بعد نجاح التهيئة
     protected View adBannerView() {
         if (USE_UNITY) {
-            BannerView bv = new BannerView(this, UNITY_BANNER, new UnityBannerSize(320, 50));
-            bv.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-            bv.load();
-            return bv;
+            final FrameLayout holder = new FrameLayout(this);
+            holder.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            unityInit(new Runnable() { @Override public void run() {
+                try {
+                    if (isFinishing()) return;
+                    LevelPlayBannerAdView.Config cfg = new LevelPlayBannerAdView.Config.Builder().setAdSize(LevelPlayAdSize.BANNER).build();
+                    LevelPlayBannerAdView bv = new LevelPlayBannerAdView(Ads.this, UNITY_BANNER, cfg);
+                    bv.setBannerListener(new LevelPlayBannerAdViewListener() {
+                        @Override public void onAdLoaded(LevelPlayAdInfo adInfo) {}
+                        @Override public void onAdLoadFailed(LevelPlayAdError error) {}
+                        @Override public void onAdDisplayed(LevelPlayAdInfo adInfo) {}
+                        @Override public void onAdDisplayFailed(LevelPlayAdInfo adInfo, LevelPlayAdError error) {}
+                        @Override public void onAdClicked(LevelPlayAdInfo adInfo) {}
+                        @Override public void onAdExpanded(LevelPlayAdInfo adInfo) {}
+                        @Override public void onAdCollapsed(LevelPlayAdInfo adInfo) {}
+                        @Override public void onAdLeftApplication(LevelPlayAdInfo adInfo) {}
+                    });
+                    lpBanners.add(bv);
+                    holder.addView(bv, new FrameLayout.LayoutParams(dp(320), dp(50), Gravity.CENTER));
+                    bv.loadAd();
+                } catch (Throwable ignore) {}
+            } });
+            return holder;
         }
         AdView av = new AdView(this);
         av.setAdSize(AdSize.BANNER);
@@ -174,7 +206,12 @@ abstract class Ads extends Store {
         return av;
     }
 
-    // مقاس ثابت وتوسيط لبانر Unity (320x50) كي لا ينزاح أو ينقطع
+    protected void adDestroyAll() {
+        for (LevelPlayBannerAdView b : lpBanners) { try { b.destroy(); } catch (Throwable ignore) {} }
+        lpBanners.clear();
+    }
+
+    // مقاس ثابت وتوسيط للبانر (320x50)
     protected LinearLayout.LayoutParams adBannerLp(View av) {
         LinearLayout.LayoutParams lp;
         if (USE_UNITY) lp = new LinearLayout.LayoutParams(dp(320), dp(50));
@@ -183,78 +220,93 @@ abstract class Ads extends Store {
         return lp;
     }
 
-    // مكافأة: يُرسَل معرّف المستخدم (sid) ليتحقق الخادم من المشاهدة عبر ad-reward-unity
+    // مكافأة: يُرسَل معرّف المستخدم (dynamicUserId) ليتحقق الخادم من المشاهدة عبر الاستدعاء من الخادم إلى الخادم
     protected void unityRewarded() {
         adStatus(L("جارٍ تحميل الإعلان...", "Loading ad..."), false);
         adRewardEarned = false;
-        try {
-            PlayerMetaData pm = new PlayerMetaData(this);
-            pm.setServerId(String.valueOf(uid));
-            pm.commit();
-            UnityAds.load(UNITY_REWARDED, new IUnityAdsLoadListener() {
-                @Override public void onUnityAdsAdLoaded(String placementId) {
-                    runOnUiThread(new Runnable() { @Override public void run() {
-                        try {
-                            UnityAds.show(Ads.this, UNITY_REWARDED, new UnityAdsShowOptions(), new IUnityAdsShowListener() {
-                                @Override public void onUnityAdsShowFailure(String id, UnityAds.UnityAdsShowError error, String message) {
-                                    runOnUiThread(new Runnable() { @Override public void run() {
-                                        adStatus(L("لا توجد إعلانات متاحة حاليًا، عُد بعد قليل.", "No ads are available right now. Please check back soon."), true);
-                                        adEnd();
-                                    } });
-                                }
-                                @Override public void onUnityAdsShowStart(String id) {}
-                                @Override public void onUnityAdsShowClick(String id) {}
-                                @Override public void onUnityAdsShowComplete(String id, final UnityAds.UnityAdsShowCompletionState state) {
-                                    runOnUiThread(new Runnable() { @Override public void run() {
-                                        adRewardEarned = state == UnityAds.UnityAdsShowCompletionState.COMPLETED;
-                                        adFinished();
-                                    } });
-                                }
-                            });
-                        } catch (Throwable t) {
-                            adStatus(L("لا توجد إعلانات متاحة حاليًا، عُد بعد قليل.", "No ads are available right now. Please check back soon."), true);
-                            adEnd();
-                        }
-                    } });
-                }
-                @Override public void onUnityAdsFailedToLoad(String placementId, UnityAds.UnityAdsLoadError error, String message) {
-                    runOnUiThread(new Runnable() { @Override public void run() {
-                        adStatus(L("لا توجد إعلانات متاحة حاليًا، عُد بعد قليل.", "No ads are available right now. Please check back soon."), true);
-                        adEnd();
-                    } });
-                }
-            });
-        } catch (Throwable t) {
+        final int[] st = { 0 };   // 0 = بانتظار، 1 = عُرض، 2 = انتهى
+        final Runnable fail = new Runnable() { @Override public void run() {
+            if (st[0] == 2) return;
+            st[0] = 2;
             adStatus(L("لا توجد إعلانات متاحة حاليًا، عُد بعد قليل.", "No ads are available right now. Please check back soon."), true);
             adEnd();
-        }
+        } };
+        try {
+            LevelPlay.setDynamicUserId(lpUserId());
+            lpRew = new LevelPlayRewardedAd(UNITY_REWARDED);
+            lpRew.setListener(new LevelPlayRewardedAdListener() {
+                @Override public void onAdLoaded(LevelPlayAdInfo adInfo) {
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        if (st[0] != 0 || isFinishing()) return;
+                        try {
+                            if (lpRew != null && lpRew.isAdReady()) { st[0] = 1; lpRew.showAd(Ads.this); }
+                            else fail.run();
+                        } catch (Throwable t) { fail.run(); }
+                    } });
+                }
+                @Override public void onAdLoadFailed(LevelPlayAdError error) { runOnUiThread(fail); }
+                @Override public void onAdDisplayed(LevelPlayAdInfo adInfo) {}
+                @Override public void onAdDisplayFailed(LevelPlayAdError error, LevelPlayAdInfo adInfo) { runOnUiThread(fail); }
+                @Override public void onAdClicked(LevelPlayAdInfo adInfo) {}
+                @Override public void onAdInfoChanged(LevelPlayAdInfo adInfo) {}
+                @Override public void onAdRewarded(LevelPlayReward reward, LevelPlayAdInfo adInfo) { adRewardEarned = true; }
+                @Override public void onAdClosed(LevelPlayAdInfo adInfo) {
+                    // قد تصل المكافأة بعد الإغلاق مباشرة؛ نمهل لحظة قبل الحكم
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { @Override public void run() {
+                        if (st[0] == 2) return;
+                        st[0] = 2;
+                        adFinished();
+                    } }, 900);
+                }
+            });
+            lpRew.loadAd();
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { @Override public void run() {
+                if (st[0] == 0) fail.run();
+            } }, 20000);
+        } catch (Throwable t) { fail.run(); }
     }
 
-    // إعلان بيني: لا يظهر للمشترك، وبفاصل 5 دقائق على الأقل. استدعِه عند نقطة انتقال طبيعية (لا أثناء كتابة أو مباراة).
-    protected void adInterstitial() {
-        if (!USE_UNITY || uid == null || isFinishing()) return;
-        if (System.currentTimeMillis() - unityInterAt < 5 * 60 * 1000L) return;
+    // مفتاح الإعلان البيني (ملء الشاشة): مغلق في البداية لتجميع الجمهور. غيّره إلى true لاحقًا.
+    protected static final boolean INTERSTITIAL_ON = false;
+    @Override protected void adInterstitial() {
+        if (!INTERSTITIAL_ON) return;
+        adInterstitialThen(null);
+    }
+
+    // بيني: يعمل مستقلًا عن INTERSTITIAL_ON. يُستدعى done (إن وُجد) دائمًا مرة واحدة.
+    @Override protected void adInterstitialThen(final Runnable done) {
+        final boolean[] fin = { false };
+        final boolean[] shown = { false };
+        final Runnable once = new Runnable() { @Override public void run() {
+            synchronized (fin) { if (fin[0]) return; fin[0] = true; }
+            if (done != null) runOnUiThread(done);
+        } };
+        if (!USE_UNITY || uid == null || isFinishing() || System.currentTimeMillis() - unityInterAt < 5 * 60 * 1000L) { once.run(); return; }
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { @Override public void run() { if (!shown[0]) once.run(); } }, 4000);
         fetchTier(new TierCb() { @Override public void on(int tier) {
-            if (tier >= 1) return;
+            if (tier >= 1) { once.run(); return; }
             unityInit(new Runnable() { @Override public void run() {
                 try {
-                    UnityAds.load(UNITY_INTERSTITIAL, new IUnityAdsLoadListener() {
-                        @Override public void onUnityAdsAdLoaded(String placementId) {
+                    lpInter = new LevelPlayInterstitialAd(UNITY_INTERSTITIAL);
+                    lpInter.setListener(new LevelPlayInterstitialAdListener() {
+                        @Override public void onAdLoaded(LevelPlayAdInfo adInfo) {
                             runOnUiThread(new Runnable() { @Override public void run() {
-                                if (isFinishing()) return;
+                                if (isFinishing()) { once.run(); return; }
                                 try {
-                                    UnityAds.show(Ads.this, UNITY_INTERSTITIAL, new UnityAdsShowOptions(), new IUnityAdsShowListener() {
-                                        @Override public void onUnityAdsShowFailure(String id, UnityAds.UnityAdsShowError error, String message) {}
-                                        @Override public void onUnityAdsShowStart(String id) { unityInterAt = System.currentTimeMillis(); }
-                                        @Override public void onUnityAdsShowClick(String id) {}
-                                        @Override public void onUnityAdsShowComplete(String id, UnityAds.UnityAdsShowCompletionState state) {}
-                                    });
-                                } catch (Throwable ignore) {}
+                                    if (lpInter != null && lpInter.isAdReady()) { shown[0] = true; unityInterAt = System.currentTimeMillis(); lpInter.showAd(Ads.this); }
+                                    else once.run();
+                                } catch (Throwable t) { once.run(); }
                             } });
                         }
-                        @Override public void onUnityAdsFailedToLoad(String placementId, UnityAds.UnityAdsLoadError error, String message) {}
+                        @Override public void onAdLoadFailed(LevelPlayAdError error) { once.run(); }
+                        @Override public void onAdDisplayed(LevelPlayAdInfo adInfo) {}
+                        @Override public void onAdDisplayFailed(LevelPlayAdError error, LevelPlayAdInfo adInfo) { once.run(); }
+                        @Override public void onAdClicked(LevelPlayAdInfo adInfo) {}
+                        @Override public void onAdClosed(LevelPlayAdInfo adInfo) { once.run(); }
+                        @Override public void onAdInfoChanged(LevelPlayAdInfo adInfo) {}
                     });
-                } catch (Throwable ignore) {}
+                    lpInter.loadAd();
+                } catch (Throwable t) { once.run(); }
             } });
         } });
     }
@@ -891,6 +943,7 @@ abstract class Ads extends Store {
         if (adSlot != null && adSlot.getParent() instanceof ViewGroup) ((ViewGroup) adSlot.getParent()).removeView(adSlot);
         adSlot = null;
         adBannerOn = false;
+        adDestroyAll();
         adFabShift();
     }
 }
