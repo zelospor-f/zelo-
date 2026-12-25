@@ -300,11 +300,11 @@ public class Home extends Stories {
         int d = dp(22);
         vIc[0].setImageDrawable(new Ic(11, NAVY, false, dp(20)));
         vCt[0].setText(sp == null ? "0" : kfmt(sp[0]));
-        vIc[1].setImageDrawable(new Ic(2, lk ? 0xFF14F195 : GOLD, lk, d));
+        vIc[1].setImageDrawable(new Ic(2, GOLD, lk, d));
         vCt[1].setText(String.valueOf(s[0]));
         vIc[2].setImageDrawable(new Ic(0, GOLD, false, d));
         vCt[2].setText(String.valueOf(s[1]));
-        vIc[3].setImageDrawable(new Ic(1, rp ? 0xFF14F195 : GOLD, false, d));
+        vIc[3].setImageDrawable(new Ic(1, rp ? 0xFFFFE9A8 : GOLD, false, d));
         vCt[3].setText(String.valueOf(s[2]));
         vIc[4].setImageDrawable(new Ic(4, GOLD, sv, d));
         vCt[4].setText(""); vCt[4].setVisibility(View.GONE);
@@ -1991,8 +1991,11 @@ public class Home extends Stories {
         String liveNick = nicks.get(au);
         setNameSeal(nameV, liveNick != null && liveNick.length() > 0 ? liveNick : o.optString("author_name", ""), au);
         String un = unames.get(au);
-        if (withTime) metaV.setText((un != null ? "@" + un + " · " : "") + ago(o.optString("created_at", "")));
-        else metaV.setText(un != null ? "@" + un : "");
+        String hd = un != null ? "@" + un : "";
+        String full = withTime ? (un != null ? hd + " · " : "") + ago(o.optString("created_at", "")) : hd;
+        android.text.SpannableString ss = new android.text.SpannableString(full);
+        if (hd.length() > 0) ss.setSpan(new android.text.style.ForegroundColorSpan(GOLD), 0, hd.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        metaV.setText(ss);
     }
 
     protected void bindPost(View cv, int i) { bindPost(cv, items.get(i)); }
@@ -2022,27 +2025,27 @@ public class Home extends Stories {
         if (s == null) s = new int[] { 0, 0, 0, 0 };
         boolean lk = liked.contains(String.valueOf(o.optLong("id")));
         h.heart.setText(String.valueOf(s[0]));
-        setIc(h.heart, 2, lk ? 0xFF14F195 : MUTED, lk);
+        setIc(h.heart, 2, GOLD, lk);
         Object ti = o;
         h.heart.setTag(ti);
         h.more.setTag(ti);
         h.video.setTag(ti);
         h.cm.setTag(ti);
         h.cm.setText(String.valueOf(s[1]));
-        setIc(h.cm, 0, MUTED, false);
+        setIc(h.cm, 0, GOLD, false);
         String pk2 = String.valueOf(o.optLong("id"));
         boolean rpd = reposted.contains(pk2);
         h.rp.setText(String.valueOf(s[2]));
-        setIc(h.rp, 1, rpd ? 0xFF14F195 : MUTED, false);
+        setIc(h.rp, 1, rpd ? 0xFFFFE9A8 : GOLD, false);
         h.rp.setTag(ti);
         h.vw.setText(String.valueOf(s[3]));
-        setIc(h.vw, 3, MUTED, false);
+        setIc(h.vw, 3, GOLD, false);
         boolean svd = saved.contains(pk2);
         h.sv.setText("");
-        setIc(h.sv, 4, svd ? 0xFF14F195 : MUTED, svd);
+        setIc(h.sv, 4, GOLD, svd);
         h.sv.setTag(ti);
         h.sh.setText("");
-        setIc(h.sh, 5, MUTED, false);
+        setIc(h.sh, 5, GOLD, false);
         h.sh.setTag(ti);
         bindRope(h, o);
         bindPred(h, o);
@@ -2263,14 +2266,14 @@ public class Home extends Stories {
                 final long cid = o.optLong("id");
                 Integer kc = cKids.get(cid), lcn = cLikes.get(cid);
                 boolean clk = cMine.contains(cid);
-                h.acm.setText(String.valueOf(kc == null ? 0 : kc)); setIc(h.acm, 0, MUTED, false);
-                h.alk.setText(String.valueOf(lcn == null ? 0 : lcn)); setIc(h.alk, 2, clk ? 0xFF14F195 : MUTED, clk);
+                h.acm.setText(String.valueOf(kc == null ? 0 : kc)); setIc(h.acm, 0, GOLD, false);
+                h.alk.setText(String.valueOf(lcn == null ? 0 : lcn)); setIc(h.alk, 2, GOLD, clk);
                 Integer rcn = cReps.get(cid), vcn = cViews.get(cid);
                 boolean rpm = cRepMine.contains(cid), svm = cSaveMine.contains(cid);
-                h.arp.setText(String.valueOf(rcn == null ? 0 : rcn)); setIc(h.arp, 1, rpm ? 0xFF14F195 : MUTED, false);
-                h.avw.setText(String.valueOf(vcn == null ? 0 : vcn)); setIc(h.avw, 3, MUTED, false);
-                h.asv.setText(""); setIc(h.asv, 4, svm ? 0xFF14F195 : MUTED, svm);
-                h.ash.setText(""); setIc(h.ash, 5, MUTED, false);
+                h.arp.setText(String.valueOf(rcn == null ? 0 : rcn)); setIc(h.arp, 1, rpm ? 0xFFFFE9A8 : GOLD, false);
+                h.avw.setText(String.valueOf(vcn == null ? 0 : vcn)); setIc(h.avw, 3, GOLD, false);
+                h.asv.setText(""); setIc(h.asv, 4, GOLD, svm);
+                h.ash.setText(""); setIc(h.ash, 5, GOLD, false);
                 h.arp.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
                     rpToggleReact(o, "repost", cReps, cRepMine, redraw);
                 } });
