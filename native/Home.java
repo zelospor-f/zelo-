@@ -566,7 +566,7 @@ public class Home extends Stories {
             if (nat) {
                 av = lpNativeCard(new Runnable() { @Override public void run() {
                     try { if (vAdOn && vAdLayer == lay) vAdClose(true, target); } catch (Exception ignore) {}
-                } }, 4500);
+                } }, 9000);
                 col.addView(av, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             } else {
                 av = adBannerView();
@@ -600,7 +600,7 @@ public class Home extends Stories {
                     if (nat && vAdOn && vAdLayer == lay && av.getVisibility() != View.VISIBLE) vAdClose(true, target);
                     if (!nat && vAdOn && vAdLayer == lay && av instanceof ViewGroup && ((ViewGroup) av).getChildCount() == 0) vAdClose(true, target);
                 } catch (Exception ignore) {}
-            } }, nat ? 6500 : 3000);
+            } }, nat ? 11000 : 3000);
         } catch (Throwable t) {
             vAdOn = false;
             vGo(target);

@@ -875,7 +875,8 @@ abstract class Ads extends Store {
         slot.setPadding(dp(14), dp(12), dp(14), dp(8));
         slot.setVisibility(View.GONE);
         final boolean[] ended = { false };
-        final Runnable fail = new Runnable() { @Override public void run() {
+        final boolean[] fb = { false };
+        final Runnable finalFail = new Runnable() { @Override public void run() {
             if (ended[0]) return;
             ended[0] = true;
             lpNativeFails++;
@@ -883,8 +884,14 @@ abstract class Ads extends Store {
             if (LP_DEBUG) { try { Toast.makeText(Ads.this, "Native: " + lpNativeErr, Toast.LENGTH_LONG).show(); } catch (Throwable ignore) {} }
             if (onFail != null) onFail.run();
         } };
+        // عند فشل الإعلان الأصلي: نجرّب إعلان مربّع كبير (للصفحة الكاملة فقط) ثم بانر عادي، ثم نفشل نهائيًا
+        final Runnable fail = new Runnable() { @Override public void run() {
+            if (ended[0]) return;
+            if (!fb[0]) { fb[0] = true; lpBannerFallback(slot, finalFail, ended, onFail != null ? 1 : 2); }
+            else finalFail.run();
+        } };
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { @Override public void run() {
-            if (!ended[0] && slot.getVisibility() != View.VISIBLE) fail.run();
+            if (!ended[0] && slot.getVisibility() != View.VISIBLE) finalFail.run();
         } }, timeoutMs);
         fetchTier(new TierCb() { @Override public void on(int tier) {
             if (tier >= 1) { ended[0] = true; if (LP_DEBUG) lpNativeErr = "tier>=1 (subscriber)"; if (onFail != null) runOnUiThread(onFail); return; }
@@ -895,6 +902,56 @@ abstract class Ads extends Store {
             } });
         } });
         return slot;
+    }
+
+    // step 1 = مربّع كبير 300x250 ثم 2 = بانر 320x50 ثم فشل نهائي
+    protected void lpBannerFallback(final LinearLayout slot, final Runnable finalFail, final boolean[] ended, final int step) {
+        if (ended[0]) return;
+        try {
+            Object size = LevelPlayAdSize.BANNER;
+            int wd = 320, ht = 50;
+            if (step == 1) {
+                try { size = LevelPlayAdSize.class.getField("MEDIUM_RECTANGLE").get(null); wd = 300; ht = 250; } catch (Throwable t) { size = LevelPlayAdSize.BANNER; }
+            }
+            if (wd == 320 && step == 1) { lpBannerFallback(slot, finalFail, ended, 2); return; }
+            LevelPlayBannerAdView.Config cfg = new LevelPlayBannerAdView.Config.Builder().setAdSize((LevelPlayAdSize) size).build();
+            final LevelPlayBannerAdView bv = new LevelPlayBannerAdView(Ads.this, UNITY_BANNER, cfg);
+            lpBanners.add(bv);
+            slot.removeAllViews();
+            slot.setPadding(dp(14), dp(12), dp(14), dp(8));
+            slot.setGravity(Gravity.CENTER_HORIZONTAL);
+            slot.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            slot.addView(bv, new LinearLayout.LayoutParams(dp(wd), dp(ht)));
+            slot.setAlpha(0f);
+            slot.setVisibility(View.VISIBLE);
+            bv.setBannerListener(new LevelPlayBannerAdViewListener() {
+                @Override public void onAdLoaded(LevelPlayAdInfo adInfo) {
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        if (ended[0]) return;
+                        ended[0] = true; lpNativeFails = 0;
+                        slot.setAlpha(1f);
+                    } });
+                }
+                @Override public void onAdLoadFailed(LevelPlayAdError error) {
+                    if (LP_DEBUG) lpNativeErr = "fallback" + step + " failed " + String.valueOf(error);
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        if (ended[0]) return;
+                        try { slot.removeAllViews(); slot.setAlpha(1f); slot.setVisibility(View.GONE); } catch (Throwable ignore) {}
+                        if (step == 1) lpBannerFallback(slot, finalFail, ended, 2); else finalFail.run();
+                    } });
+                }
+                @Override public void onAdDisplayed(LevelPlayAdInfo adInfo) {}
+                @Override public void onAdDisplayFailed(LevelPlayAdInfo adInfo, LevelPlayAdError error) {}
+                @Override public void onAdClicked(LevelPlayAdInfo adInfo) {}
+                @Override public void onAdExpanded(LevelPlayAdInfo adInfo) {}
+                @Override public void onAdCollapsed(LevelPlayAdInfo adInfo) {}
+                @Override public void onAdLeftApplication(LevelPlayAdInfo adInfo) {}
+            });
+            bv.loadAd();
+        } catch (Throwable t) {
+            lpNativeErr = "fallback exc " + t;
+            if (step == 1) lpBannerFallback(slot, finalFail, ended, 2); else finalFail.run();
+        }
     }
 
     protected void lpNativeLoad(final LinearLayout slot, final Runnable fail, final boolean[] ended) throws Exception {
