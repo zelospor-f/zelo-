@@ -343,6 +343,8 @@ jobs:
       - name: Generate App Icon
         run: |
           res=$APP_DIR/app/src/main/res
+          mkdir -p $res/drawable-nodpi
+          convert king-logo.jpg -resize 512x512! $res/drawable-nodpi/zelo_logo.png
           gen() { # dir legacySize foregroundSize
             mkdir -p $res/mipmap-$1
             convert king-logo.jpg -resize ${2}x${2}! $res/mipmap-$1/ic_launcher.png
