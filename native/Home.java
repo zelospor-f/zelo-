@@ -307,10 +307,10 @@ public class Home extends Stories {
         vIc[3].setImageDrawable(new Ic(1, rp ? 0xFF14F195 : GOLD, false, d));
         vCt[3].setText(String.valueOf(s[2]));
         vIc[4].setImageDrawable(new Ic(4, GOLD, sv, d));
-        vCt[4].setText("");
-        vIc[5].setImageDrawable(new Ic(5, Color.WHITE, false, d));
+        vCt[4].setText(""); vCt[4].setVisibility(View.GONE);
+        vIc[5].setImageDrawable(new Ic(5, GOLD, false, d));
         long[] ev = vEv.get(k);
-        vCt[5].setText(ev == null ? "" : kfmt(ev[0]));
+        vCt[5].setText(ev == null ? "0" : kfmt(ev[0]));
         if (ev == null) vEvLoad(k);
     }
 
