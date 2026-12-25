@@ -276,9 +276,9 @@ public class Home extends Stories {
         c.setPadding(0, dp(slot == 0 ? 0 : 4), 0, dp(slot == 0 ? 4 : 2));
         ImageView iv = new ImageView(this);
         iv.setScaleType(ImageView.ScaleType.CENTER);
-        if (slot == 0) iv.setBackground(oval(GOLD, 0x00000000));
-        c.addView(iv, new LinearLayout.LayoutParams(dp(slot == 0 ? 42 : 40), dp(slot == 0 ? 42 : 40)));
-        TextView t = tv(slot == 0 ? GOLD : Color.WHITE, 11, true);
+        if (slot == 0) { iv.setScaleType(ImageView.ScaleType.FIT_CENTER); loadImage(LB_COIN_URL, iv); }
+        c.addView(iv, new LinearLayout.LayoutParams(dp(slot == 0 ? 44 : 40), dp(slot == 0 ? 44 : 40)));
+        TextView t = tv(GOLD, 11, true);
         t.setGravity(Gravity.CENTER);
         c.addView(t);
         vIc[slot] = iv;
@@ -298,7 +298,6 @@ public class Home extends Stories {
         long[] sp = sup.get(k);
         boolean lk = liked.contains(k), rp = reposted.contains(k), sv = saved.contains(k);
         int d = dp(22);
-        vIc[0].setImageDrawable(new Ic(11, NAVY, false, dp(20)));
         vCt[0].setText(sp == null ? "0" : kfmt(sp[0]));
         vIc[1].setImageDrawable(new Ic(2, GOLD, lk, d));
         vCt[1].setText(String.valueOf(s[0]));
@@ -653,7 +652,7 @@ public class Home extends Stories {
         fl.addView(touch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         vBurst = new ImageView(this);
         vBurst.setScaleType(ImageView.ScaleType.CENTER);
-        vBurst.setImageDrawable(new Ic(2, 0xFF14F195, true, dp(90)));
+        vBurst.setImageDrawable(new Ic(2, GOLD, true, dp(90)));
         vBurst.setVisibility(View.GONE);
         fl.addView(vBurst, new FrameLayout.LayoutParams(dp(120), dp(120), Gravity.CENTER));
 
