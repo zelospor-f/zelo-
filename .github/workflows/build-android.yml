@@ -152,6 +152,9 @@ jobs:
               implementation 'com.android.billingclient:billing:8.0.0'
               implementation 'com.google.android.play:integrity:1.4.0'
               implementation 'com.android.installreferrer:installreferrer:2.2'
+              implementation 'androidx.media3:media3-common:1.5.1'
+              implementation 'androidx.media3:media3-effect:1.5.1'
+              implementation 'androidx.media3:media3-transformer:1.5.1'
               if (hasFirebase) {
                   implementation platform('com.google.firebase:firebase-bom:33.5.1')
                   implementation 'com.google.firebase:firebase-messaging'
@@ -173,6 +176,7 @@ jobs:
           -dontwarn com.google.android.gms.**
           -dontwarn com.unity3d.**
           -dontwarn com.ironsource.**
+          -dontwarn androidx.media3.**
           -dontwarn com.iab.omid.**
           -keep class com.unity3d.mediation.** { *; }
           -keep class com.ironsource.** { *; }
