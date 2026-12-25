@@ -273,12 +273,12 @@ public class Home extends Stories {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
-        c.setPadding(0, dp(5), 0, dp(5));
+        c.setPadding(0, dp(slot == 0 ? 0 : 4), 0, dp(slot == 0 ? 4 : 2));
         ImageView iv = new ImageView(this);
         iv.setScaleType(ImageView.ScaleType.CENTER);
-        iv.setBackground(oval(slot == 0 ? GOLD : 0xD91E2846, 0x00000000));
-        c.addView(iv, new LinearLayout.LayoutParams(dp(slot == 0 ? 52 : 46), dp(slot == 0 ? 52 : 46)));
-        TextView t = tv(slot == 0 ? GOLD : Color.WHITE, 13, true);
+        if (slot == 0) iv.setBackground(oval(GOLD, 0x00000000));
+        c.addView(iv, new LinearLayout.LayoutParams(dp(slot == 0 ? 42 : 40), dp(slot == 0 ? 42 : 40)));
+        TextView t = tv(slot == 0 ? GOLD : Color.WHITE, 11, true);
         t.setGravity(Gravity.CENTER);
         c.addView(t);
         vIc[slot] = iv;
@@ -298,15 +298,15 @@ public class Home extends Stories {
         long[] sp = sup.get(k);
         boolean lk = liked.contains(k), rp = reposted.contains(k), sv = saved.contains(k);
         int d = dp(22);
-        vIc[0].setImageDrawable(new Ic(11, NAVY, false, d));
+        vIc[0].setImageDrawable(new Ic(11, NAVY, false, dp(20)));
         vCt[0].setText(sp == null ? "0" : kfmt(sp[0]));
-        vIc[1].setImageDrawable(new Ic(2, lk ? 0xFF14F195 : Color.WHITE, lk, d));
+        vIc[1].setImageDrawable(new Ic(2, lk ? 0xFF14F195 : GOLD, lk, d));
         vCt[1].setText(String.valueOf(s[0]));
-        vIc[2].setImageDrawable(new Ic(0, Color.WHITE, false, d));
+        vIc[2].setImageDrawable(new Ic(0, GOLD, false, d));
         vCt[2].setText(String.valueOf(s[1]));
-        vIc[3].setImageDrawable(new Ic(1, rp ? 0xFF14F195 : Color.WHITE, false, d));
+        vIc[3].setImageDrawable(new Ic(1, rp ? 0xFF14F195 : GOLD, false, d));
         vCt[3].setText(String.valueOf(s[2]));
-        vIc[4].setImageDrawable(new Ic(4, sv ? GOLD : Color.WHITE, sv, d));
+        vIc[4].setImageDrawable(new Ic(4, GOLD, sv, d));
         vCt[4].setText("");
         vIc[5].setImageDrawable(new Ic(5, Color.WHITE, false, d));
         long[] ev = vEv.get(k);
@@ -683,13 +683,19 @@ public class Home extends Stories {
             if (ow.equals(uid)) { long[] sp = sup.get(pk); if (sp != null && sp[1] > 0) openSupporters(pk, ow); else toast("لا يوجد دعم بعد"); }
             else openSupportSheet(pk, ow);
         } }));
-        side.addView(sideBtn(1, 2, new Runnable() { public void run() { toggleLike(vList.get(vPos)); } }));
-        side.addView(sideBtn(2, 0, new Runnable() { public void run() { openComments(vList.get(vPos)); } }));
-        side.addView(sideBtn(3, 1, new Runnable() { public void run() { toggleRepost(vList.get(vPos)); } }));
-        side.addView(sideBtn(4, 4, new Runnable() { public void run() { toggleSave(vList.get(vPos)); } }));
-        side.addView(sideBtn(5, 5, new Runnable() { public void run() { videoShareSheet(vList.get(vPos)); } }));
-        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM);
-        sl.setMargins(dp(6), 0, 0, navH() + dp(60));
+        final LinearLayout rail = new LinearLayout(this);
+        rail.setOrientation(LinearLayout.VERTICAL);
+        rail.setGravity(Gravity.CENTER_HORIZONTAL);
+        rail.setPadding(0, dp(6), 0, dp(6));
+        rail.setBackground(rbg(0x960A1033, 0x5AF5C35A, 28));
+        side.addView(rail, lpm(0, 8, 0, 0));
+        rail.addView(sideBtn(1, 2, new Runnable() { public void run() { toggleLike(vList.get(vPos)); } }));
+        rail.addView(sideBtn(2, 0, new Runnable() { public void run() { openComments(vList.get(vPos)); } }));
+        rail.addView(sideBtn(3, 1, new Runnable() { public void run() { toggleRepost(vList.get(vPos)); } }));
+        rail.addView(sideBtn(4, 4, new Runnable() { public void run() { toggleSave(vList.get(vPos)); } }));
+        rail.addView(sideBtn(5, 5, new Runnable() { public void run() { videoShareSheet(vList.get(vPos)); } }));
+        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(dp(52), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM);
+        sl.setMargins(dp(8), 0, 0, navH() + dp(60));
         fl.addView(side, sl);
 
         // الأسفل: الناشر والوصف
