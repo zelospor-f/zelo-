@@ -142,8 +142,22 @@ final class VideoSaver {
 
     private static Bitmap logoBitmap(Context ctx) {
         try {
+            int id = ctx.getResources().getIdentifier("zelo_logo", "drawable", ctx.getPackageName());
+            if (id != 0) {
+                Bitmap b = BitmapFactory.decodeResource(ctx.getResources(), id);
+                if (b != null) return b;
+            }
+        } catch (Throwable ignore) {}
+        try {
             int id = ctx.getResources().getIdentifier("ic_launcher", "mipmap", ctx.getPackageName());
-            if (id != 0) return BitmapFactory.decodeResource(ctx.getResources(), id);
+            if (id != 0) {
+                android.graphics.drawable.Drawable d = ctx.getResources().getDrawable(id);
+                Bitmap b = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(b);
+                d.setBounds(0, 0, 256, 256);
+                d.draw(c);
+                return b;
+            }
         } catch (Throwable ignore) {}
         return null;
     }
@@ -184,15 +198,13 @@ final class VideoSaver {
         p.setColor(Color.WHITE); c.drawText("ZELO ", tx, ty, p);
         p.setColor(GOLD); c.drawText("Sport", tx + w1, ty, p);
         p.clearShadowLayer();
-        p.setTextSize(30);
-        String hnd = handle;
-        if (hnd.length() > 26) hnd = hnd.substring(0, 25) + "...";
-        float hw = p.measureText(hnd);
-        float bx = 30, bh = 58, by = H - 150;
-        p.setColor(0xB80A1033);
-        c.drawRoundRect(new RectF(bx, by, bx + hw + 44, by + bh), 20, 20, p);
+        p.setTextSize(27);
+        String hnd = handle.length() > 22 ? handle.substring(0, 21) + "..." : handle;
+        p.setShadowLayer(5, 0, 2, 0xCC000000);
         p.setColor(Color.WHITE);
-        c.drawText(hnd, bx + 22, by + 39, p);
+        float hw = p.measureText(hnd);
+        c.drawText(hnd, lx + ls / 2 - hw / 2, ty + 38, p);
+        p.clearShadowLayer();
         return b;
     }
 
