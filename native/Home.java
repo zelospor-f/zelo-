@@ -651,7 +651,7 @@ public class Home extends Stories {
         side.addView(sideBtn(2, 0, new Runnable() { public void run() { openComments(vList.get(vPos)); } }));
         side.addView(sideBtn(3, 1, new Runnable() { public void run() { toggleRepost(vList.get(vPos)); } }));
         side.addView(sideBtn(4, 4, new Runnable() { public void run() { toggleSave(vList.get(vPos)); } }));
-        side.addView(sideBtn(5, 5, new Runnable() { public void run() { shareLink(vList.get(vPos)); } }));
+        side.addView(sideBtn(5, 5, new Runnable() { public void run() { videoShareSheet(vList.get(vPos)); } }));
         FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM);
         sl.setMargins(dp(6), 0, 0, navH() + dp(60));
         fl.addView(side, sl);
@@ -1195,6 +1195,102 @@ public class Home extends Stories {
         sc.addView(box);
         d.setContentView(sc);
         d.show();
+    }
+
+    // ---------- حفظ الفيديو في المعرض ----------
+    protected boolean vSaving = false;
+    protected VideoSaver.Ring vRing;
+
+    protected void videoShareSheet(final JSONObject o) {
+        final String owner = o.optString("user_id", "");
+        final String vurl = o.optString("video_url", "");
+        if (owner.length() == 0 || vurl.length() == 0 || !vurl.startsWith("http")) { shareLink(o); return; }
+        if (owner.equals(uid)) { videoShareShow(o, true); return; }
+        new Thread(new Runnable() { @Override public void run() {
+            boolean ok = false;
+            try {
+                JSONArray a = new JSONArray(get("video_download_prefs?select=allow&user_id=eq." + owner));
+                ok = a.length() == 0 || a.getJSONObject(0).optBoolean("allow", true);
+            } catch (Throwable t) { ok = false; }
+            final boolean fok = ok;
+            runOnUiThread(new Runnable() { @Override public void run() { videoShareShow(o, fok); } });
+        } }).start();
+    }
+
+    protected void videoShareShow(final JSONObject o, boolean canSave) {
+        final Dialog d = sheetDialog(false);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(8), dp(10), dp(8), navH() + dp(6));
+        GradientDrawable pbg = new GradientDrawable();
+        pbg.setColor(0xFF111A4A);
+        pbg.setCornerRadii(new float[] { dp(24), dp(24), dp(24), dp(24), 0, 0, 0, 0 });
+        pbg.setStroke(dp(1), 0x33F5C35A);
+        box.setBackground(pbg);
+        GradientDrawable grg = new GradientDrawable();
+        grg.setColor(0x33FFFFFF); grg.setCornerRadius(dp(3));
+        View gr = new View(this);
+        gr.setBackground(grg);
+        LinearLayout.LayoutParams grl = new LinearLayout.LayoutParams(dp(40), dp(5));
+        grl.gravity = Gravity.CENTER_HORIZONTAL;
+        grl.setMargins(0, 0, 0, dp(8));
+        box.addView(gr, grl);
+        if (canSave) box.addView(vShareRow(60, L("حفظ في المعرض", "Save to gallery"), L("بشعار ZELO Sport واسم صاحب الفيديو", "With ZELO Sport logo and creator name"), new Runnable() { public void run() { d.dismiss(); videoSaveStart(o); } }));
+        box.addView(vShareRow(61, L("نسخ الرابط", "Copy link"), "", new Runnable() { public void run() {
+            d.dismiss();
+            String link = postLink(String.valueOf(o.optLong("id")));
+            if (link.length() > 0) {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("link", link));
+                toast(L("تم نسخ الرابط", "Link copied"));
+            }
+        } }));
+        box.addView(vShareRow(5, L("مشاركة عبر التطبيقات", "Share via apps"), "", new Runnable() { public void run() { d.dismiss(); shareLink(o); } }));
+        d.setContentView(box);
+        d.show();
+    }
+
+    protected View vShareRow(int icon, String label, String sub, final Runnable act) {
+        LinearLayout rw = new LinearLayout(this);
+        rw.setGravity(Gravity.CENTER_VERTICAL);
+        rw.setPadding(dp(14), dp(13), dp(14), dp(13));
+        ImageView ic = new ImageView(this);
+        ic.setImageDrawable(new Ic(icon, GOLD, false, dp(22)));
+        rw.addView(ic, new LinearLayout.LayoutParams(dp(22), dp(22)));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(14), 0, 0, 0);
+        TextView t = tv(Color.WHITE, 16, true);
+        t.setText(label);
+        col.addView(t);
+        if (sub.length() > 0) { TextView s = tv(0xFF9AA3CC, 12, false); s.setText(sub); col.addView(s); }
+        rw.addView(col);
+        rw.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { act.run(); } });
+        return rw;
+    }
+
+    protected void videoSaveStart(JSONObject o) {
+        if (vSaving) { toast(L("جارٍ الحفظ…", "Saving…")); return; }
+        if (vFl == null) return;
+        vSaving = true;
+        String un = unames.get(o.optString("user_id", ""));
+        String handle = un != null && un.length() > 0 ? "@" + un : "@" + o.optString("author_name", "zelo").replace(" ", "");
+        vRing = new VideoSaver.Ring(this);
+        FrameLayout.LayoutParams rl = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.LEFT | Gravity.TOP);
+        rl.setMargins(dp(14), dp(110), 0, 0);
+        vFl.addView(vRing, rl);
+        vRing.set(0);
+        VideoSaver.start(this, o.optString("video_url", ""), handle, new VideoSaver.Cb() {
+            @Override public void progress(int pct) { if (vRing != null) vRing.set(pct); }
+            @Override public void done(String where) { vSaveEnd(); toast(L("تم الحفظ في المعرض", "Saved to gallery")); }
+            @Override public void fail(String why) { vSaveEnd(); toast(L("تعذّر حفظ الفيديو: ", "Could not save: ") + why); }
+        });
+    }
+
+    protected void vSaveEnd() {
+        vSaving = false;
+        try { if (vRing != null && vRing.getParent() != null) ((ViewGroup) vRing.getParent()).removeView(vRing); } catch (Throwable ignore) {}
+        vRing = null;
     }
 
     protected void shareLink(JSONObject o) {

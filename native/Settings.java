@@ -225,7 +225,7 @@ abstract class Settings extends ShareCard {
         e = e.replace("\uFE0F", "");
         if (e.equals("👤")) return 18; if (e.equals("⭐")) return 26; if (e.equals("🌍") || e.equals("🌐")) return 15;
         if (e.equals("🚫")) return 6; if (e.equals("🔒")) return 12; if (e.equals("❓")) return 35; if (e.equals("🚩")) return 14;
-        if (e.equals("✉")) return 19; if (e.equals("📱")) return 40;
+        if (e.equals("✉")) return 19; if (e.equals("📱")) return 40; if (e.equals("⬇")) return 60;
         return -1;
     }
     protected String appBuildSuffix() {
@@ -271,6 +271,27 @@ abstract class Settings extends ShareCard {
         } }));
         c2.addView(stRow("🚫", L("المحظورون", "Blocked users"), L("إدارة من حظرتهم", "Manage people you blocked"), new View.OnClickListener() { @Override public void onClick(View v) { stBlocked(); } }));
         c2.addView(stRow("📱", L("الأجهزة المسجّلة", "Signed-in devices"), L("الأجهزة التي دخلت منها إلى حسابك", "Devices signed in to your account"), new View.OnClickListener() { @Override public void onClick(View v) { openDevicesScreen(); } }));
+        final LinearLayout dlRow = (LinearLayout) stRow("⬇", L("السماح بتنزيل فيديوهاتي", "Allow downloads of my videos"), L("…", "…"), null);
+        final TextView dlSub = (TextView) ((LinearLayout) dlRow.getChildAt(1)).getChildAt(1);
+        final boolean[] dlOn = { true };
+        dlSub.setText(L("يظهر اسمك وشعار التطبيق على الفيديو المحفوظ", "Your name and the app logo appear on saved videos") + " — " + L("مفعّل", "On"));
+        new Thread(new Runnable() { @Override public void run() {
+            try {
+                org.json.JSONArray a = new org.json.JSONArray(get("video_download_prefs?select=allow&user_id=eq." + uid));
+                if (a.length() > 0) dlOn[0] = a.getJSONObject(0).optBoolean("allow", true);
+                runOnUiThread(new Runnable() { @Override public void run() { dlSub.setText(dlOn[0] ? L("مفعّل: يستطيع الآخرون حفظ فيديوهاتك باسمك", "On: others can save your videos with your name") : L("متوقف: لا يظهر زر الحفظ لفيديوهاتك", "Off: no save button on your videos")); } });
+            } catch (Throwable ignore) {}
+        } }).start();
+        dlRow.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+            final boolean nv = !dlOn[0];
+            dlOn[0] = nv;
+            dlSub.setText(nv ? L("مفعّل: يستطيع الآخرون حفظ فيديوهاتك باسمك", "On: others can save your videos with your name") : L("متوقف: لا يظهر زر الحفظ لفيديوهاتك", "Off: no save button on your videos"));
+            new Thread(new Runnable() { @Override public void run() {
+                try { rpc("set_allow_download", "{\"p_allow\":" + nv + "}"); }
+                catch (Throwable t) { runOnUiThread(new Runnable() { @Override public void run() { toast(L("تعذّر الحفظ", "Could not save")); } }); }
+            } }).start();
+        } });
+        c2.addView(dlRow);
         b.addView(c2);
 
         b.addView(txt(L("المساعدة", "Help"), MUTED, 12, true), lpm(4, 18, 4, 8));

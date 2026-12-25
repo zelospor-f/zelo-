@@ -656,6 +656,14 @@ abstract class Base extends Activity {
                 a.moveTo(4, 9); a.lineTo(8, 9); a.lineTo(13, 5); a.lineTo(13, 19); a.lineTo(8, 15); a.lineTo(4, 15); a.close();
                 c.drawPath(a, p);
                 c.drawLine(17, 9, 22, 15, p); c.drawLine(22, 9, 17, 15, p);
+            } else if (type == 60) {
+                c.drawLine(12, 4, 12, 15, p); c.drawLine(7.5f, 10.8f, 12, 15.2f, p); c.drawLine(16.5f, 10.8f, 12, 15.2f, p);
+                a.moveTo(4.5f, 15.5f); a.lineTo(4.5f, 19); a.quadTo(4.5f, 20, 5.5f, 20); a.lineTo(18.5f, 20); a.quadTo(19.5f, 20, 19.5f, 19); a.lineTo(19.5f, 15.5f);
+                c.drawPath(a, p);
+            } else if (type == 61) {
+                c.drawRoundRect(new RectF(3, 9, 12, 15), 3, 3, p);
+                c.drawRoundRect(new RectF(12, 9, 21, 15), 3, 3, p);
+                c.drawLine(9, 12, 15, 12, p);
             } else if (type == 21) {
                 c.drawCircle(12, 12, 9, p);
                 c.drawLine(5.6f, 5.6f, 18.4f, 18.4f, p);
