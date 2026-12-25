@@ -169,7 +169,9 @@ final class VideoSaver {
             Path clip = new Path();
             clip.addRoundRect(rr, radius, radius, Path.Direction.CW);
             c.clipPath(clip);
-            c.drawBitmap(logo, null, rr, p);
+            Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            bp.setAlpha(255);
+            c.drawBitmap(logo, null, rr, bp);
             c.restore();
         } else {
             p.setStyle(Paint.Style.FILL); p.setColor(GOLD);
@@ -187,14 +189,12 @@ final class VideoSaver {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         Bitmap logo = logoBitmap(ctx);
         float lx = 30, ly = 96, ls = 84;
-        p.setStyle(Paint.Style.FILL); p.setColor(0x66000000);
-        c.drawRoundRect(new RectF(lx - 6, ly - 6, lx + ls + 6, ly + ls + 6), 26, 26, p);
         drawLogo(c, logo, lx, ly, ls, 22, p);
         p.setTypeface(Typeface.DEFAULT_BOLD);
         p.setTextSize(26);
         p.setShadowLayer(5, 0, 2, 0xCC000000);
         float w1 = p.measureText("ZELO "), w2 = p.measureText("Sport");
-        float tx = lx + ls / 2 - (w1 + w2) / 2, ty = ly + ls + 34;
+        float tx = lx, ty = ly + ls + 34;
         p.setColor(Color.WHITE); c.drawText("ZELO ", tx, ty, p);
         p.setColor(GOLD); c.drawText("Sport", tx + w1, ty, p);
         p.clearShadowLayer();
@@ -203,7 +203,7 @@ final class VideoSaver {
         p.setShadowLayer(5, 0, 2, 0xCC000000);
         p.setColor(Color.WHITE);
         float hw = p.measureText(hnd);
-        c.drawText(hnd, lx + ls / 2 - hw / 2, ty + 38, p);
+        c.drawText(hnd, lx, ty + 38, p);
         p.clearShadowLayer();
         return b;
     }
