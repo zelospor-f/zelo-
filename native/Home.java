@@ -348,8 +348,18 @@ public class Home extends Stories {
     }
 
     // ---- تمرير فوري: مشغّل احتياطي جاهز للفيديو التالي ----
+    protected View vCover;
+    protected void vCoverHide() { try { if (vCover != null) vCover.setVisibility(View.GONE); } catch (Throwable ignore) {} }
+    protected void vCoverShow() { try { if (vCover != null) vCover.setVisibility(View.VISIBLE); } catch (Throwable ignore) {} }
+
     protected VideoView vNewVv() {
         final VideoView v = new VideoView(this);
+        v.setOnInfoListener(new android.media.MediaPlayer.OnInfoListener() {
+            @Override public boolean onInfo(android.media.MediaPlayer mp, int what, int extra) {
+                if (what == android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && v == vVv) vCoverHide();
+                return false;
+            }
+        });
         v.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
             @Override public void onPrepared(android.media.MediaPlayer mp) {
                 v.setTag(mp);
@@ -358,6 +368,7 @@ public class Home extends Stories {
                     vMp = mp;
                     mp.setVolume(vMuted ? 0f : 1f, vMuted ? 0f : 1f);
                     if (!vPaused) vVv.start();
+                    vH.postDelayed(new Runnable() { @Override public void run() { if (v == vVv) vCoverHide(); } }, 450);
                     vPrefetch();
                     vPreloadStandby();
                 } else if (v == vPv) {
@@ -452,7 +463,7 @@ public class Home extends Stories {
             vResetView(oldPrev);
             vSbPos = -1;
             vSbReady = false;
-            vShowCurrent();
+            vShowCurrent(); vCoverHide();
             vPrefetch();
             vPreloadStandby();
             return;
@@ -473,7 +484,7 @@ public class Home extends Stories {
             vResetView(oldNext);
             vPvPos = -1;
             vPvReady = false;
-            vShowCurrent();
+            vShowCurrent(); vCoverHide();
             vPrefetch();
             vPreloadPrev();
             return;
@@ -512,6 +523,7 @@ public class Home extends Stories {
         vLoadMeta();
         JSONObject o = vList.get(vPos);
         vMp = null;
+        vCoverShow();
         vVv.stopPlayback();
         String vuLoad = o.optString("video_url", "");
         java.io.File vcf = vCacheFile(vuLoad);
@@ -628,6 +640,9 @@ public class Home extends Stories {
         fl.addView(vSb, new FrameLayout.LayoutParams(1, 1, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         vVv = vNewVv();
         fl.addView(vVv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+        vCover = new View(this);
+        vCover.setBackgroundColor(Color.BLACK);
+        fl.addView(vCover, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // طبقة اللمس: نقرة = إيقاف/تشغيل، سحب = الفيديو التالي/السابق
         View touch = new View(this);
