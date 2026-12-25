@@ -845,6 +845,8 @@ abstract class Ads extends Store {
     // يُستدعى بالانعكاس (Reflection) عمدًا: إن اختلف اسم فئة في المكتبة لا ينكسر البناء، فقط لا يظهر الإعلان.
     protected static final boolean UNITY_NATIVE_ON = true;
     protected static int lpNativeFails = 0;
+    protected static final boolean LP_DEBUG = true;   // يُظهر سبب غياب إعلان Native على الشاشة (للاختبار فقط)
+    protected String lpNativeErr = "no callback in time";
     protected final List<Object> lpNatives = new ArrayList<Object>();
     protected static final String LPN = "com.ironsource.mediationsdk.ads.nativead.";
     protected static final String LPN2 = "com.unity3d.mediation.nativead.";
@@ -878,16 +880,17 @@ abstract class Ads extends Store {
             ended[0] = true;
             lpNativeFails++;
             slot.setVisibility(View.GONE);
+            if (LP_DEBUG) { try { Toast.makeText(Ads.this, "Native: " + lpNativeErr, Toast.LENGTH_LONG).show(); } catch (Throwable ignore) {} }
             if (onFail != null) onFail.run();
         } };
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { @Override public void run() {
             if (!ended[0] && slot.getVisibility() != View.VISIBLE) fail.run();
         } }, timeoutMs);
         fetchTier(new TierCb() { @Override public void on(int tier) {
-            if (tier >= 1) { ended[0] = true; return; }
+            if (tier >= 1) { ended[0] = true; if (LP_DEBUG) lpNativeErr = "tier>=1 (subscriber)"; if (onFail != null) runOnUiThread(onFail); return; }
             unityInit(new Runnable() { @Override public void run() {
                 runOnUiThread(new Runnable() { @Override public void run() {
-                    try { lpNativeLoad(slot, fail, ended); } catch (Throwable t) { fail.run(); }
+                    try { lpNativeLoad(slot, fail, ended); } catch (Throwable t) { lpNativeErr = "load exc " + t; fail.run(); }
                 } });
             } });
         } });
@@ -898,7 +901,7 @@ abstract class Ads extends Store {
         Class<?> adC = lpCls(LPN + "LevelPlayNativeAd", LPN2 + "LevelPlayNativeAd");
         Class<?> bC = lpCls(LPN + "LevelPlayNativeAd$Builder", LPN2 + "LevelPlayNativeAd$Builder");
         Class<?> lC = lpCls(LPN + "LevelPlayNativeAdListener", LPN2 + "LevelPlayNativeAdListener");
-        if (adC == null || bC == null || lC == null) { fail.run(); return; }
+        if (adC == null || bC == null || lC == null) { lpNativeErr = "class missing ad=" + (adC != null) + " builder=" + (bC != null) + " listener=" + (lC != null); fail.run(); return; }
         Object listener = java.lang.reflect.Proxy.newProxyInstance(lC.getClassLoader(), new Class<?>[] { lC }, new java.lang.reflect.InvocationHandler() {
             @Override public Object invoke(Object proxy, java.lang.reflect.Method m, Object[] args) {
                 String n = m.getName();
@@ -915,9 +918,10 @@ abstract class Ads extends Store {
                             lpNativeShow(slot, ad);
                             ended[0] = true;
                             lpNativeFails = 0;
-                        } catch (Throwable t) { fail.run(); }
+                        } catch (Throwable t) { lpNativeErr = "show exc " + t; fail.run(); }
                     } });
                 } else if (n.equals("onAdLoadFailed")) {
+                    try { lpNativeErr = "load failed " + (args != null && args.length > 1 ? String.valueOf(args[1]) : ""); } catch (Throwable ignore) {}
                     runOnUiThread(fail);
                 }
                 return null;

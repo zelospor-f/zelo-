@@ -522,7 +522,9 @@ public class Home extends Stories {
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
             col.setGravity(Gravity.CENTER);
-            col.addView(txt(L("إعلان", "Ad"), MUTED, 13, true));
+            TextView adLab = txt(L("إعلان", "Ad"), MUTED, 13, true);
+            adLab.setGravity(Gravity.CENTER);
+            col.addView(adLab, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             final boolean nat = USE_UNITY && UNITY_NATIVE_ON;
             final View av;
             if (nat) {
@@ -559,9 +561,10 @@ public class Home extends Stories {
             // إن لم يُحمَّل إعلان خلال 3 ثوانٍ نتجاوز الصفحة تلقائيًا
             vH.postDelayed(new Runnable() { @Override public void run() {
                 try {
+                    if (nat && vAdOn && vAdLayer == lay && av.getVisibility() != View.VISIBLE) vAdClose(true, target);
                     if (!nat && vAdOn && vAdLayer == lay && av instanceof ViewGroup && ((ViewGroup) av).getChildCount() == 0) vAdClose(true, target);
                 } catch (Exception ignore) {}
-            } }, 3000);
+            } }, nat ? 6500 : 3000);
         } catch (Throwable t) {
             vAdOn = false;
             vGo(target);
