@@ -453,32 +453,81 @@ abstract class Settings extends ShareCard {
     }
 
     // ---------- المحظورون ----------
+    // مفتاح تشغيل/إطفاء بهوية ذهبية/كحلية
+    protected static class StToggle extends View {
+        private boolean on = true;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        StToggle(Context c) { super(c); }
+        void set(boolean v) { on = v; invalidate(); }
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), st = h * 0.06f;
+            r.set(st, st, w - st, h - st);
+            if (on) { p.setStyle(Paint.Style.FILL); p.setColor(0xFFF5C35A); c.drawRoundRect(r, h / 2, h / 2, p); }
+            else {
+                p.setStyle(Paint.Style.FILL); p.setColor(0xFF182056); c.drawRoundRect(r, h / 2, h / 2, p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(st); p.setColor(0xFF7882BE); c.drawRoundRect(r, h / 2, h / 2, p);
+            }
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(on ? 0xFF0A1033 : 0xFF96A0D7);
+            float kr = h * 0.36f;
+            float cx = on ? w - h / 2f : h / 2f;
+            c.drawCircle(cx, h / 2f, kr, p);
+        }
+    }
+
     protected void stPrivacy() {
         stInAccount = false;
         LinearLayout b = stBody();
-        final LinearLayout dlRow = (LinearLayout) stRow("⬇", L("السماح بتنزيل فيديوهاتي", "Allow downloads of my videos"), L("…", "…"), null);
-        final TextView dlSub = (TextView) ((LinearLayout) dlRow.getChildAt(1)).getChildAt(1);
         final boolean[] dlOn = { true };
-        dlSub.setText(L("يظهر اسمك وشعار التطبيق على الفيديو المحفوظ", "Your name and the app logo appear on saved videos") + " — " + L("مفعّل", "On"));
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(14), dp(16), dp(14), dp(16));
+        GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0xFF1A266E, 0xFF0E1440 });
+        cg.setCornerRadius(dp(20));
+        cg.setStroke(dp(1) + 1, GOLD);
+        row.setBackground(cg);
+        FrameLayout ib = new FrameLayout(this);
+        GradientDrawable ig = new GradientDrawable();
+        ig.setColor(0xFF0A103C); ig.setCornerRadius(dp(14)); ig.setStroke(dp(1) + 1, GOLD);
+        ib.setBackground(ig);
+        ImageView iv = new ImageView(this);
+        iv.setImageDrawable(new Ic(60, GOLD, false, dp(26)));
+        ib.addView(iv, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+        row.addView(ib, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setPadding(dp(12), 0, dp(12), 0);
+        t.addView(txt(L("السماح بتنزيل فيديوهاتي", "Allow downloads of my videos"), Color.WHITE, 15, true));
+        final TextView dlSub = txt("", MUTED, 12, false);
+        t.addView(dlSub);
+        row.addView(t, lpw(1f));
+        final StToggle tg = new StToggle(this);
+        row.addView(tg, new LinearLayout.LayoutParams(dp(58), dp(32)));
+        final Runnable paint = new Runnable() { @Override public void run() {
+            tg.set(dlOn[0]);
+            dlSub.setText(dlOn[0] ? L("مفعّل: يستطيع الآخرون حفظها", "On: others can save them") : L("متوقف: لا يظهر زر الحفظ", "Off: no save button"));
+        } };
+        paint.run();
         new Thread(new Runnable() { @Override public void run() {
             try {
                 org.json.JSONArray a = new org.json.JSONArray(get("video_download_prefs?select=allow&user_id=eq." + uid));
                 if (a.length() > 0) dlOn[0] = a.getJSONObject(0).optBoolean("allow", true);
-                runOnUiThread(new Runnable() { @Override public void run() { dlSub.setText(dlOn[0] ? L("مفعّل: يستطيع الآخرون حفظ فيديوهاتك باسمك", "On: others can save your videos with your name") : L("متوقف: لا يظهر زر الحفظ لفيديوهاتك", "Off: no save button on your videos")); } });
+                runOnUiThread(paint);
             } catch (Throwable ignore) {}
         } }).start();
-        dlRow.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+        row.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
             final boolean nv = !dlOn[0];
             dlOn[0] = nv;
-            dlSub.setText(nv ? L("مفعّل: يستطيع الآخرون حفظ فيديوهاتك باسمك", "On: others can save your videos with your name") : L("متوقف: لا يظهر زر الحفظ لفيديوهاتك", "Off: no save button on your videos"));
+            paint.run();
             new Thread(new Runnable() { @Override public void run() {
                 try { rpc("set_allow_download", "{\"p_allow\":" + nv + "}"); }
-                catch (Throwable t) { runOnUiThread(new Runnable() { @Override public void run() { toast(L("تعذّر الحفظ", "Could not save")); } }); }
+                catch (Throwable e) { runOnUiThread(new Runnable() { @Override public void run() { dlOn[0] = !nv; paint.run(); toast(L("تعذّر الحفظ", "Could not save")); } }); }
             } }).start();
         } });
-        LinearLayout pc = stCard();
-        pc.addView(dlRow);
-        b.addView(pc);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rl.setMargins(0, dp(6), 0, 0);
+        b.addView(row, rl);
         stShow(stPage(L("الخصوصية", "Privacy"), null, stBackMain, true, b, null));
     }
 
