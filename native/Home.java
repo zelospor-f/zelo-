@@ -487,7 +487,7 @@ public class Home extends Stories {
 
     // ---------- صفحة إعلان بين الفيديوهات (هادئة: تمرير لتجاوزها) ----------
     // true = إعلان فيديو بيني بين الفيديوهات (كل 8 فيديوهات)، false = صفحة بانر قابلة للتمرير
-    protected static final boolean VIDEO_INTERSTITIAL = true;
+    protected static final boolean VIDEO_INTERSTITIAL = false;
     protected int vSinceAd = 0;
     protected boolean vAdOk = false, vAdOn = false;
     protected long vAdAt = 0;
@@ -502,7 +502,7 @@ public class Home extends Stories {
             try { if (vVv != null) vVv.pause(); } catch (Exception ignore) {}
             adInterstitialThen(new Runnable() { @Override public void run() { vAdOn = false; if (vDlg != null) vGo(target); } });
         }
-        else if (!VIDEO_INTERSTITIAL && vAdOk && !vAdOn && vSinceAd >= 6 && System.currentTimeMillis() - vAdAt > 90000L && vFl != null) { vShowAdPage(vPos + 1); }
+        else if (!VIDEO_INTERSTITIAL && vAdOk && !vAdOn && vSinceAd >= 6 && System.currentTimeMillis() - vAdAt > 90000L && vFl != null && !(USE_UNITY && UNITY_NATIVE_ON && lpNativeFails >= 3)) { vShowAdPage(vPos + 1); }
         else vGo(vPos + 1);
     }
     protected void vAdClose(boolean toNext, int target) {
@@ -523,8 +523,17 @@ public class Home extends Stories {
             col.setOrientation(LinearLayout.VERTICAL);
             col.setGravity(Gravity.CENTER);
             col.addView(txt(L("إعلان", "Ad"), MUTED, 13, true));
-            final View av = adBannerView();
-            col.addView(av, adBannerLp(av));
+            final boolean nat = USE_UNITY && UNITY_NATIVE_ON;
+            final View av;
+            if (nat) {
+                av = lpNativeCard(new Runnable() { @Override public void run() {
+                    try { if (vAdOn && vAdLayer == lay) vAdClose(true, target); } catch (Exception ignore) {}
+                } }, 4500);
+                col.addView(av, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            } else {
+                av = adBannerView();
+                col.addView(av, adBannerLp(av));
+            }
             TextView hint = txt(L("اسحب للأعلى للمتابعة", "Swipe up to continue"), GOLD, 14, true);
             hint.setGravity(Gravity.CENTER);
             col.addView(hint, lpm(0, 40, 0, 0));
@@ -550,7 +559,7 @@ public class Home extends Stories {
             // إن لم يُحمَّل إعلان خلال 3 ثوانٍ نتجاوز الصفحة تلقائيًا
             vH.postDelayed(new Runnable() { @Override public void run() {
                 try {
-                    if (vAdOn && vAdLayer == lay && av instanceof ViewGroup && ((ViewGroup) av).getChildCount() == 0) vAdClose(true, target);
+                    if (!nat && vAdOn && vAdLayer == lay && av instanceof ViewGroup && ((ViewGroup) av).getChildCount() == 0) vAdClose(true, target);
                 } catch (Exception ignore) {}
             } }, 3000);
         } catch (Throwable t) {

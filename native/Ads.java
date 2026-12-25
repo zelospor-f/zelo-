@@ -810,13 +810,16 @@ abstract class Ads extends Store {
     protected void adNativeDestroy() {
         for (NativeAd a : adNativeList) { try { a.destroy(); } catch (Throwable ignore) {} }
         adNativeList.clear();
+        for (Object a : lpNatives) { try { a.getClass().getMethod("destroyAd").invoke(a); } catch (Throwable ignore) {} }
+        lpNatives.clear();
     }
     protected View adNativeView() {
         final LinearLayout slot = new LinearLayout(this);
         slot.setOrientation(LinearLayout.VERTICAL);
         slot.setPadding(dp(14), dp(12), dp(14), dp(8));
         slot.setVisibility(View.GONE);
-        if (AD_NATIVE.length() == 0 || USE_UNITY) return slot;
+        if (USE_UNITY) return UNITY_NATIVE_ON ? lpNativeCard(null, 8000) : slot;
+        if (AD_NATIVE.length() == 0) return slot;
         adInitSdk(new Runnable() { @Override public void run() {
             try {
                 AdLoader loader = new AdLoader.Builder(Ads.this, AD_NATIVE)
@@ -838,6 +841,178 @@ abstract class Ads extends Store {
         } });
         return slot;
     }
+    // ---------- إعلان Native عبر LevelPlay (ironSource) ----------
+    // يُستدعى بالانعكاس (Reflection) عمدًا: إن اختلف اسم فئة في المكتبة لا ينكسر البناء، فقط لا يظهر الإعلان.
+    protected static final boolean UNITY_NATIVE_ON = true;
+    protected static int lpNativeFails = 0;
+    protected final List<Object> lpNatives = new ArrayList<Object>();
+    protected static final String LPN = "com.ironsource.mediationsdk.ads.nativead.";
+    protected static final String LPN2 = "com.unity3d.mediation.nativead.";
+
+    protected static Class<?> lpCls(String... names) {
+        for (String n : names) { try { return Class.forName(n); } catch (Throwable ignore) {} }
+        return null;
+    }
+    protected static Object lpGet(Object o, String m) {
+        try { return o == null ? null : o.getClass().getMethod(m).invoke(o); } catch (Throwable t) { return null; }
+    }
+    protected static boolean lpSet(Object o, String m, Object arg) {
+        try {
+            for (java.lang.reflect.Method me : o.getClass().getMethods()) {
+                Class<?>[] pt = me.getParameterTypes();
+                if (me.getName().equals(m) && pt.length == 1 && (arg == null || pt[0].isInstance(arg))) { me.invoke(o, arg); return true; }
+            }
+        } catch (Throwable ignore) {}
+        return false;
+    }
+
+    // يرجع حاوية مخفية، تظهر عند نجاح تحميل الإعلان. onFail (اختياري) يُستدعى مرة واحدة إن فشل أو تأخر.
+    protected View lpNativeCard(final Runnable onFail, final long timeoutMs) {
+        final LinearLayout slot = new LinearLayout(this);
+        slot.setOrientation(LinearLayout.VERTICAL);
+        slot.setPadding(dp(14), dp(12), dp(14), dp(8));
+        slot.setVisibility(View.GONE);
+        final boolean[] ended = { false };
+        final Runnable fail = new Runnable() { @Override public void run() {
+            if (ended[0]) return;
+            ended[0] = true;
+            lpNativeFails++;
+            slot.setVisibility(View.GONE);
+            if (onFail != null) onFail.run();
+        } };
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { @Override public void run() {
+            if (!ended[0] && slot.getVisibility() != View.VISIBLE) fail.run();
+        } }, timeoutMs);
+        fetchTier(new TierCb() { @Override public void on(int tier) {
+            if (tier >= 1) { ended[0] = true; return; }
+            unityInit(new Runnable() { @Override public void run() {
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    try { lpNativeLoad(slot, fail, ended); } catch (Throwable t) { fail.run(); }
+                } });
+            } });
+        } });
+        return slot;
+    }
+
+    protected void lpNativeLoad(final LinearLayout slot, final Runnable fail, final boolean[] ended) throws Exception {
+        Class<?> adC = lpCls(LPN + "LevelPlayNativeAd", LPN2 + "LevelPlayNativeAd");
+        Class<?> bC = lpCls(LPN + "LevelPlayNativeAd$Builder", LPN2 + "LevelPlayNativeAd$Builder");
+        Class<?> lC = lpCls(LPN + "LevelPlayNativeAdListener", LPN2 + "LevelPlayNativeAdListener");
+        if (adC == null || bC == null || lC == null) { fail.run(); return; }
+        Object listener = java.lang.reflect.Proxy.newProxyInstance(lC.getClassLoader(), new Class<?>[] { lC }, new java.lang.reflect.InvocationHandler() {
+            @Override public Object invoke(Object proxy, java.lang.reflect.Method m, Object[] args) {
+                String n = m.getName();
+                if (m.getDeclaringClass() == Object.class) {
+                    if (n.equals("equals")) return Boolean.valueOf(args != null && args.length > 0 && proxy == args[0]);
+                    if (n.equals("hashCode")) return Integer.valueOf(System.identityHashCode(proxy));
+                    return "lpNativeListener";
+                }
+                if (n.equals("onAdLoaded") && args != null && args.length > 0) {
+                    final Object ad = args[0];
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        try {
+                            if (ended[0] || isFinishing() || isDestroyed()) return;
+                            lpNativeShow(slot, ad);
+                            ended[0] = true;
+                            lpNativeFails = 0;
+                        } catch (Throwable t) { fail.run(); }
+                    } });
+                } else if (n.equals("onAdLoadFailed")) {
+                    runOnUiThread(fail);
+                }
+                return null;
+            }
+        });
+        Object b = bC.getConstructor().newInstance();
+        lpSet(b, "withListener", listener);
+        Object ad = bC.getMethod("build").invoke(b);
+        lpNatives.add(ad);
+        adC.getMethod("loadAd").invoke(ad);
+    }
+
+    protected void lpNativeShow(LinearLayout slot, Object ad) throws Exception {
+        Class<?> nlC = lpCls(LPN + "NativeAdLayout", LPN2 + "NativeAdLayout");
+        Class<?> mvC = lpCls(LPN + "LevelPlayMediaView", LPN2 + "LevelPlayMediaView");
+        Object titleO = lpGet(ad, "getTitle");
+        if (nlC == null || titleO == null) throw new IllegalStateException("native");
+        ViewGroup nl = (ViewGroup) nlC.getConstructor(Context.class).newInstance(this);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(14), dp(14), dp(12));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF111A4A, 0xFF0D1540 });
+        bg.setCornerRadius(dp(20));
+        bg.setStroke(dp(1), 0x33F5C35A);
+        card.setBackground(bg);
+        LinearLayout hd = new LinearLayout(this);
+        hd.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView icon = new ImageView(this);
+        icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        Object ic = lpGet(ad, "getIcon");
+        Object dr = lpGet(ic, "getDrawable");
+        if (dr instanceof android.graphics.drawable.Drawable) icon.setImageDrawable((android.graphics.drawable.Drawable) dr);
+        else icon.setVisibility(View.GONE);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        ilp.setMarginEnd(dp(10));
+        hd.addView(icon, ilp);
+        TextView head = tv(Color.WHITE, 15, true);
+        head.setText(String.valueOf(titleO));
+        head.setMaxLines(2);
+        hd.addView(head, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView badge = tv(0xFFC9D1FF, 10, true);
+        badge.setText(L("إعلان", "Ad"));
+        badge.setPadding(dp(8), dp(2), dp(8), dp(2));
+        GradientDrawable bgd = new GradientDrawable();
+        bgd.setColor(0xFF2A3258);
+        bgd.setCornerRadius(dp(6));
+        badge.setBackground(bgd);
+        hd.addView(badge);
+        card.addView(hd);
+        TextView body = tv(0xFFD6DCF5, 13, false);
+        Object bodyO = lpGet(ad, "getBody");
+        if (bodyO != null) { body.setText(String.valueOf(bodyO)); body.setMaxLines(3); body.setPadding(0, dp(8), 0, 0); card.addView(body); }
+        View mv = null;
+        if (mvC != null) {
+            try {
+                mv = (View) mvC.getConstructor(Context.class).newInstance(this);
+                LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(170));
+                mlp.topMargin = dp(10);
+                card.addView(mv, mlp);
+            } catch (Throwable t) { mv = null; }
+        }
+        TextView cta = tv(NAVY, 14, true);
+        cta.setGravity(Gravity.CENTER);
+        GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { GOLD, 0xFFFDE9A8 });
+        cg.setCornerRadius(dp(14));
+        cta.setBackground(cg);
+        cta.setPadding(0, dp(10), 0, dp(10));
+        Object ctaO = lpGet(ad, "getCallToAction");
+        if (ctaO != null) {
+            cta.setText(String.valueOf(ctaO));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            clp.topMargin = dp(10);
+            card.addView(cta, clp);
+        }
+        nl.addView(card);
+        lpSet(nl, "setTitleView", head);
+        lpSet(nl, "setBodyView", body);
+        lpSet(nl, "setIconView", icon);
+        if (mv != null) lpSet(nl, "setMediaView", mv);
+        lpSet(nl, "setCallToActionView", cta);
+        lpSet(nl, "registerNativeAdViews", ad);
+        LinearLayout out = new LinearLayout(this);
+        out.setOrientation(LinearLayout.VERTICAL);
+        out.addView(nl);
+        TextView sub = tv(GOLD, 11, true);
+        sub.setText(L("اشترك لإزالة الإعلانات", "Subscribe to remove ads"));
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(dp(10), dp(8), dp(10), dp(2));
+        sub.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openSubscriptions(); } });
+        out.addView(sub);
+        slot.removeAllViews();
+        slot.addView(out);
+        slot.setVisibility(View.VISIBLE);
+    }
+
     protected View adNativeCard(NativeAd ad) {
         NativeAdView nav = new NativeAdView(this);
         LinearLayout card = new LinearLayout(this);
