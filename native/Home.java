@@ -3374,7 +3374,7 @@ public class Home extends Stories {
         c.setGravity(Gravity.CENTER);
         int colr = active ? GOLD : MUTED;
         ImageView g = new ImageView(this);
-        g.setImageDrawable(new Ic(icon, colr, false, dp(26)));
+        g.setImageDrawable(new Ic(icon, colr, active, dp(26)));
         c.addView(g, new LinearLayout.LayoutParams(dp(26), dp(26)));
         TextView l = tv(colr, 11, active);
         l.setText(label);
@@ -3759,10 +3759,10 @@ public class Home extends Stories {
             try { feedSkAnim = android.animation.ObjectAnimator.ofFloat(feedSk, "alpha", 0.45f, 1f); feedSkAnim.setDuration(900); feedSkAnim.setRepeatCount(android.animation.ValueAnimator.INFINITE); feedSkAnim.setRepeatMode(android.animation.ValueAnimator.REVERSE); feedSkAnim.start(); } catch (Exception ignore) {}
         }
         // زر "+" لكتابة منشور (يفتح نافذة الكتابة)
-        TextView fab = tv(Color.WHITE, 30, false);
+        TextView fab = tv(GOLD, 30, false);
         fab.setText("+");
         fab.setGravity(Gravity.CENTER);
-        fab.setBackground(oval(0xFF2C4BB5, 0));
+        { GradientDrawable fg = new GradientDrawable(); fg.setShape(GradientDrawable.OVAL); fg.setColor(0xFF14206B); fg.setStroke(dp(2), GOLD); fab.setBackground(fg); }
         fab.setElevation(dp(6));
         fab.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openCompose(); }

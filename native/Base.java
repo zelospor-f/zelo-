@@ -603,25 +603,33 @@ abstract class Base extends Activity {
             } else if (type == 6) {
                 a.moveTo(3, 10.5f); a.lineTo(12, 3); a.lineTo(21, 10.5f); a.lineTo(21, 20); a.quadTo(21, 21, 20, 21);
                 a.lineTo(15, 21); a.lineTo(15, 15); a.lineTo(9, 15); a.lineTo(9, 21); a.lineTo(4, 21); a.quadTo(3, 21, 3, 20); a.close();
+                if (on) p.setStyle(Paint.Style.FILL_AND_STROKE);
                 c.drawPath(a, p);
             } else if (type == 7) {
                 c.drawCircle(12, 12, 9, p);
                 a.moveTo(12, 8.2f); a.lineTo(15.2f, 10.5f); a.lineTo(14, 14.2f); a.lineTo(10, 14.2f); a.lineTo(8.8f, 10.5f); a.close();
+                if (on) p.setStyle(Paint.Style.FILL_AND_STROKE);
                 c.drawPath(a, p);
+                p.setStyle(Paint.Style.STROKE);
                 c.drawLine(12, 8.2f, 12, 3.2f, p); c.drawLine(15.2f, 10.5f, 19.8f, 9, p);
                 c.drawLine(14, 14.2f, 16.8f, 18.1f, p); c.drawLine(10, 14.2f, 7.2f, 18.1f, p);
                 c.drawLine(8.8f, 10.5f, 4.2f, 9, p);
             } else if (type == 8) {
                 c.drawRoundRect(new RectF(3, 5, 21, 19), 4, 4, p);
                 a.moveTo(10.2f, 9.4f); a.lineTo(10.2f, 14.6f); a.lineTo(14.6f, 12); a.close();
+                if (on) p.setStyle(Paint.Style.FILL_AND_STROKE);
                 c.drawPath(a, p);
             } else if (type == 9) {
+                if (on) { p.setStyle(Paint.Style.FILL_AND_STROKE); }
                 c.drawRoundRect(new RectF(3, 5, 21, 19), 2.5f, 2.5f, p);
                 a.moveTo(3.8f, 7.2f); a.lineTo(12, 13.5f); a.lineTo(20.2f, 7.2f);
+                p.setStyle(Paint.Style.STROKE);
+                if (on) p.setColor(0xFF0A1033);
                 c.drawPath(a, p);
             } else if (type == 10) {
                 c.drawCircle(12, 8, 3.6f, p);
                 a.moveTo(4.5f, 20); a.cubicTo(5.1f, 16, 8.1f, 14, 12, 14); a.cubicTo(15.9f, 14, 18.9f, 16, 19.5f, 20); a.close();
+                if (on) p.setStyle(Paint.Style.FILL_AND_STROKE);
                 c.drawPath(a, p);
             } else if (type == 11) {
                 p.setStyle(Paint.Style.FILL);
