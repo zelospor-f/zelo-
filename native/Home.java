@@ -309,7 +309,43 @@ public class Home extends Stories {
         vIc[4].setImageDrawable(new Ic(4, sv ? GOLD : Color.WHITE, sv, d));
         vCt[4].setText("");
         vIc[5].setImageDrawable(new Ic(5, Color.WHITE, false, d));
-        vCt[5].setText("");
+        long[] ev = vEv.get(k);
+        vCt[5].setText(ev == null ? "" : kfmt(ev[0]));
+        if (ev == null) vEvLoad(k);
+    }
+
+    protected final java.util.HashMap<String, long[]> vEv = new java.util.HashMap<String, long[]>();
+    protected final java.util.HashSet<String> vEvBusy = new java.util.HashSet<String>();
+
+    // عدّاد المشاركات والتنزيلات: [0] مشاركات، [1] تنزيلات
+    protected void vEvLoad(final String k) {
+        if (!vEvBusy.add(k)) return;
+        new Thread(new Runnable() { @Override public void run() {
+            long sh = 0, dl = 0;
+            boolean ok = false;
+            try {
+                JSONArray a = new JSONArray(get("video_event_totals?select=shares,downloads&post_id=eq." + k));
+                if (a.length() > 0) { sh = a.getJSONObject(0).optLong("shares", 0); dl = a.getJSONObject(0).optLong("downloads", 0); }
+                ok = true;
+            } catch (Throwable ignore) {}
+            final long fs = sh, fd = dl; final boolean fok = ok;
+            runOnUiThread(new Runnable() { @Override public void run() {
+                vEvBusy.remove(k);
+                if (!fok) return;
+                vEv.put(k, new long[] { fs, fd });
+                if (vDlg != null && vPos >= 0 && vPos < vList.size() && String.valueOf(vList.get(vPos).optLong("id")).equals(k)) vCt[5].setText(kfmt(fs));
+            } });
+        } }).start();
+    }
+
+    protected void vEvLog(JSONObject o, final String kind) {
+        final String k = String.valueOf(o.optLong("id"));
+        long[] ev = vEv.get(k);
+        if (ev != null) { if ("share".equals(kind)) ev[0]++; else ev[1]++; }
+        if (vDlg != null && vPos >= 0 && vPos < vList.size() && String.valueOf(vList.get(vPos).optLong("id")).equals(k) && ev != null) vCt[5].setText(kfmt(ev[0]));
+        new Thread(new Runnable() { @Override public void run() {
+            try { rpc("log_video_event", "{\"p_post_id\":" + k + ",\"p_kind\":\"" + kind + "\"}"); } catch (Throwable ignore) {}
+        } }).start();
     }
 
     // ---- تمرير فوري: مشغّل احتياطي جاهز للفيديو التالي ----
@@ -1235,17 +1271,21 @@ public class Home extends Stories {
         grl.gravity = Gravity.CENTER_HORIZONTAL;
         grl.setMargins(0, 0, 0, dp(8));
         box.addView(gr, grl);
-        if (canSave) box.addView(vShareRow(60, L("حفظ في المعرض", "Save to gallery"), L("بشعار ZELO Sport واسم صاحب الفيديو", "With ZELO Sport logo and creator name"), new Runnable() { public void run() { d.dismiss(); videoSaveStart(o); } }));
+        long[] evs = vEv.get(String.valueOf(o.optLong("id")));
+        String dlN = evs == null ? "" : kfmt(evs[1]) + " " + L("تنزيل", "downloads") + " · ";
+        String shN = evs == null ? "" : kfmt(evs[0]) + " " + L("مشاركة", "shares");
+        if (canSave) box.addView(vShareRow(60, L("حفظ في المعرض", "Save to gallery"), dlN + L("بشعار ZELO Sport واسم صاحب الفيديو", "With ZELO Sport logo and creator name"), new Runnable() { public void run() { d.dismiss(); videoSaveStart(o); } }));
         box.addView(vShareRow(61, L("نسخ الرابط", "Copy link"), "", new Runnable() { public void run() {
             d.dismiss();
             String link = postLink(String.valueOf(o.optLong("id")));
             if (link.length() > 0) {
+                vEvLog(o, "share");
                 android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("link", link));
                 toast(L("تم نسخ الرابط", "Link copied"));
             }
         } }));
-        box.addView(vShareRow(5, L("مشاركة عبر التطبيقات", "Share via apps"), "", new Runnable() { public void run() { d.dismiss(); shareLink(o); } }));
+        box.addView(vShareRow(5, L("مشاركة عبر التطبيقات", "Share via apps"), shN, new Runnable() { public void run() { d.dismiss(); vEvLog(o, "share"); shareLink(o); } }));
         d.setContentView(box);
         d.show();
     }
@@ -1269,7 +1309,7 @@ public class Home extends Stories {
         return rw;
     }
 
-    protected void videoSaveStart(JSONObject o) {
+    protected void videoSaveStart(final JSONObject o) {
         if (vSaving) { toast(L("جارٍ الحفظ…", "Saving…")); return; }
         if (vFl == null) return;
         vSaving = true;
@@ -1282,7 +1322,7 @@ public class Home extends Stories {
         vRing.set(0);
         VideoSaver.start(this, o.optString("video_url", ""), handle, new VideoSaver.Cb() {
             @Override public void progress(int pct) { if (vRing != null) vRing.set(pct); }
-            @Override public void done(String where) { vSaveEnd(); toast(L("تم الحفظ في المعرض", "Saved to gallery")); }
+            @Override public void done(String where) { vSaveEnd(); vEvLog(o, "download"); toast(L("تم الحفظ في المعرض", "Saved to gallery")); }
             @Override public void fail(String why) { vSaveEnd(); toast(L("تعذّر حفظ الفيديو: ", "Could not save: ") + why); }
         });
     }
