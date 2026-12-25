@@ -221,12 +221,20 @@ abstract class Profile extends WeeklyMatchRankings {
         startActivity(Intent.createChooser(i, T("مشاركة")));
     }
 
+    // كحلي متدرج بحافة ذهبية (هوية الملف الشخصي الجديدة)
+    protected GradientDrawable navyGrad(int rDp, boolean oval) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0xFF1A266E, 0xFF0E1440 });
+        if (oval) g.setShape(GradientDrawable.OVAL); else g.setCornerRadius(dp(rDp));
+        g.setStroke(dp(1) + 1, GOLD);
+        return g;
+    }
+
     protected View profStat(final TextView[] numRef, int idx, String label, final String action) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER);
         c.setPadding(dp(4), dp(12), dp(4), dp(12));
-        numRef[idx] = tv(Color.WHITE, 19, true);
+        numRef[idx] = tv(GOLD, 19, true);
         numRef[idx].setText("–");
         numRef[idx].setGravity(Gravity.CENTER);
         c.addView(numRef[idx]);
@@ -248,15 +256,12 @@ abstract class Profile extends WeeklyMatchRankings {
         int[] cols = { 0xFFF5C35A, 0xFF14C78A, 0xFFA678FF, 0xFF50AAFF };
         int col = cols[Math.max(0, Math.min(3, icon - 23))];
         FrameLayout box = new FrameLayout(this);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { col, (col & 0x00FFFFFF) | 0x88000000 });
-        g.setCornerRadius(dp(16));
-        g.setStroke(dp(1), (col & 0x00FFFFFF) | 0xCC000000);
-        box.setBackground(g);
+        box.setBackground(navyGrad(16, false));
         ImageView iv = new ImageView(this);
-        iv.setImageDrawable(new Ic(icon, Color.WHITE, false, dp(28)));
+        iv.setImageDrawable(new Ic(icon, GOLD, false, dp(28)));
         box.addView(iv, new FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER));
         c.addView(box, new LinearLayout.LayoutParams(dp(54), dp(54)));
-        TextView l = tv(0xFFE6E9FF, 12, true);
+        TextView l = tv(GOLD, 12, true);
         l.setText(label);
         l.setGravity(Gravity.CENTER);
         l.setPadding(0, dp(6), 0, 0);
@@ -324,7 +329,7 @@ abstract class Profile extends WeeklyMatchRankings {
         TextView cLeft = tv(Color.WHITE, 24, true);
         cLeft.setText(mine ? "☰" : "‹");
         cLeft.setGravity(Gravity.CENTER);
-        cLeft.setBackground(oval(0x66000000, 0));
+        cLeft.setBackground(navyGrad(0, true)); cLeft.setTextColor(GOLD);
         cLeft.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { d.dismiss(); }
         });
@@ -334,9 +339,9 @@ abstract class Profile extends WeeklyMatchRankings {
             // أيقونات عمودية على اليسار: مشاركة ثم إحصائيات ثم إعدادات (المشاركة تُضاف أدناه)
             cLeft.setVisibility(View.GONE);
             TextView gear = new TextView(this);
-            gear.setCompoundDrawablesWithIntrinsicBounds(new Ic(37, Color.WHITE, false, dp(20)), null, null, null);
+            gear.setCompoundDrawablesWithIntrinsicBounds(new Ic(37, GOLD, false, dp(20)), null, null, null);
             gear.setPadding(dp(11), dp(11), dp(11), dp(11));
-            gear.setBackground(oval(0x66000000, 0x33FFFFFF));
+            gear.setBackground(navyGrad(0, true));
             gear.setContentDescription(T("الإعدادات"));
             gear.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openSettings(); } });
             FrameLayout.LayoutParams gl = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP | Gravity.START);
@@ -359,8 +364,8 @@ abstract class Profile extends WeeklyMatchRankings {
         cov.addView(cLeft, l1);
         final String[] shareName = { P.optString("username", "") };
         TextView cRight = new TextView(this);
-        cRight.setBackground(oval(0x66000000, 0));
-        cRight.setCompoundDrawablesWithIntrinsicBounds(new Ic(5, Color.WHITE, false, dp(20)), null, null, null);
+        cRight.setBackground(navyGrad(0, true));
+        cRight.setCompoundDrawablesWithIntrinsicBounds(new Ic(5, GOLD, false, dp(20)), null, null, null);
         cRight.setPadding(dp(11), dp(11), dp(11), dp(11));
         cRight.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { shareProfile(shareName[0]); }
@@ -418,7 +423,7 @@ abstract class Profile extends WeeklyMatchRankings {
         } };
         if (!mine) fetchTierOf(target, new TierCb() { @Override public void on(int tier) { tierV[0] = tier; refreshVer.run(); } });
         idb.addView(nameRow);
-        final TextView userV = tv(MUTED, 14, false);
+        final TextView userV = tv(GOLD, 14, false);
         userV.setGravity(Gravity.CENTER);
         LinearLayout userRow = new LinearLayout(this);
         userRow.setGravity(Gravity.CENTER);
@@ -446,11 +451,7 @@ abstract class Profile extends WeeklyMatchRankings {
 
         // الإحصائيات
         LinearLayout stats4 = new LinearLayout(this);
-        GradientDrawable sg = new GradientDrawable();
-        sg.setColor(0x14FFFFFF);
-        sg.setCornerRadius(dp(20));
-        sg.setStroke(dp(1), 0x33FFFFFF);
-        stats4.setBackground(sg);
+        stats4.setBackground(navyGrad(24, false));
         stats4.addView(profStat(nums, 0, L("يتابِع", "Following"), mine ? "follow:following" : null), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         stats4.addView(profStat(nums, 1, L("متابِعون", "Followers"), mine ? "follow:followers" : null), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         stats4.addView(profStat(nums, 2, L("هدايا", "Gifts"), null), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -540,14 +541,14 @@ abstract class Profile extends WeeklyMatchRankings {
             pills.setPadding(dp(14), dp(10), dp(14), 0);
             for (int q = 0; q < 2; q++) {
                 final boolean isSt = q == 0;
-                int pc = isSt ? SX_GREEN : GOLD;
+                int pc = GOLD;
                 TextView pt = tv(Color.WHITE, 14, true);
                 pt.setText(isSt ? L("إحصائياتي", "My stats") : L("مكافآت المحتوى", "Creator rewards"));
                 pt.setGravity(Gravity.CENTER);
                 pt.setCompoundDrawablePadding(dp(8));
                 pt.setCompoundDrawablesWithIntrinsicBounds(new Ic(isSt ? 35 : 36, pc, false, dp(20)), null, null, null);
                 pt.setPadding(dp(12), 0, dp(12), 0);
-                pt.setBackground(rbg((pc & 0x00FFFFFF) | 0x24000000, (pc & 0x00FFFFFF) | 0x99000000, 14));
+                pt.setBackground(navyGrad(21, false));
                 pt.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (isSt) openStats(); else openCreator(); } });
                 LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, dp(42), 1f);
                 if (q > 0) plp.setMarginStart(dp(8));
