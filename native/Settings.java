@@ -229,11 +229,7 @@ abstract class Settings extends ShareCard {
         return -1;
     }
     protected String appBuildSuffix() {
-        try {
-            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
-            long vc = android.os.Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
-            return " (" + vc + ")";
-        } catch (Exception e) { return ""; }
+        return "";
     }
     protected View stRow(String icon, String label, String val, View.OnClickListener ck) {
         LinearLayout r = new LinearLayout(this);
