@@ -1307,9 +1307,9 @@ public class Home extends Stories {
         grl.setMargins(0, 0, 0, dp(8));
         box.addView(gr, grl);
         long[] evs = vEv.get(String.valueOf(o.optLong("id")));
-        String dlN = evs == null ? "" : kfmt(evs[1]) + " " + L("تنزيل", "downloads") + " · ";
+        String dlN = evs == null ? "" : kfmt(evs[1]) + " " + L("تنزيل", "downloads");
         String shN = evs == null ? "" : kfmt(evs[0]) + " " + L("مشاركة", "shares");
-        if (canSave) box.addView(vShareRow(60, L("حفظ في المعرض", "Save to gallery"), dlN + L("بشعار ZELO Sport واسم صاحب الفيديو", "With ZELO Sport logo and creator name"), new Runnable() { public void run() { d.dismiss(); videoSaveStart(o); } }));
+        if (canSave) box.addView(vShareRow(60, L("حفظ في المعرض", "Save to gallery"), dlN, new Runnable() { public void run() { d.dismiss(); videoSaveStart(o); } }));
         box.addView(vShareRow(61, L("نسخ الرابط", "Copy link"), "", new Runnable() { public void run() {
             d.dismiss();
             String link = postLink(String.valueOf(o.optLong("id")));
