@@ -309,7 +309,7 @@ public class Home extends Stories {
         vCt[4].setText(""); vCt[4].setVisibility(View.GONE);
         vIc[5].setImageDrawable(new Ic(5, GOLD, false, d));
         long[] ev = vEv.get(k);
-        vCt[5].setText(ev == null ? "0" : kfmt(ev[0]));
+        vCt[5].setText(ev == null ? "0" : kfmt(ev[0] + ev[1]));
         if (ev == null) vEvLoad(k);
     }
 
@@ -332,7 +332,7 @@ public class Home extends Stories {
                 vEvBusy.remove(k);
                 if (!fok) return;
                 vEv.put(k, new long[] { fs, fd });
-                if (vDlg != null && vPos >= 0 && vPos < vList.size() && String.valueOf(vList.get(vPos).optLong("id")).equals(k)) vCt[5].setText(kfmt(fs));
+                if (vDlg != null && vPos >= 0 && vPos < vList.size() && String.valueOf(vList.get(vPos).optLong("id")).equals(k)) vCt[5].setText(kfmt(fs + fd));
             } });
         } }).start();
     }
@@ -341,7 +341,7 @@ public class Home extends Stories {
         final String k = String.valueOf(o.optLong("id"));
         long[] ev = vEv.get(k);
         if (ev != null) { if ("share".equals(kind)) ev[0]++; else ev[1]++; }
-        if (vDlg != null && vPos >= 0 && vPos < vList.size() && String.valueOf(vList.get(vPos).optLong("id")).equals(k) && ev != null) vCt[5].setText(kfmt(ev[0]));
+        if (vDlg != null && vPos >= 0 && vPos < vList.size() && String.valueOf(vList.get(vPos).optLong("id")).equals(k) && ev != null) vCt[5].setText(kfmt(ev[0] + ev[1]));
         new Thread(new Runnable() { @Override public void run() {
             try { rpc("log_video_event", "{\"p_post_id\":" + k + ",\"p_kind\":\"" + kind + "\"}"); } catch (Throwable ignore) {}
         } }).start();
@@ -1314,7 +1314,6 @@ public class Home extends Stories {
             d.dismiss();
             String link = postLink(String.valueOf(o.optLong("id")));
             if (link.length() > 0) {
-                vEvLog(o, "share");
                 android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("link", link));
                 toast(L("تم نسخ الرابط", "Link copied"));
