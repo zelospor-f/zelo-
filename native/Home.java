@@ -350,7 +350,12 @@ public class Home extends Stories {
     // ---- تمرير فوري: مشغّل احتياطي جاهز للفيديو التالي ----
     protected View vCover;
     protected void vCoverHide() { try { if (vCover != null) vCover.setVisibility(View.GONE); } catch (Throwable ignore) {} }
-    protected void vCoverShow() { try { if (vCover != null) vCover.setVisibility(View.VISIBLE); } catch (Throwable ignore) {} }
+    protected void vCoverShow() {
+        try { if (vCover != null) vCover.setVisibility(View.VISIBLE); } catch (Throwable ignore) {}
+        vH.removeCallbacks(vCoverSafe);
+        vH.postDelayed(vCoverSafe, 1500);
+    }
+    protected final Runnable vCoverSafe = new Runnable() { @Override public void run() { vCoverHide(); } };
 
     protected VideoView vNewVv() {
         final VideoView v = new VideoView(this);
@@ -530,6 +535,16 @@ public class Home extends Stories {
         if (vcf.exists() && vcf.length() > 0) { vcf.setLastModified(System.currentTimeMillis()); vVv.setVideoURI(android.net.Uri.fromFile(vcf)); }
         else vVv.setVideoURI(android.net.Uri.parse(vuLoad));
         if (vcf.exists() && vcf.length() > 0) vPrefetch();
+        // مراقب: إن لم يبدأ الفيديو خلال 7 ثوانٍ نعيد المحاولة مرة واحدة
+        final int wPos = vPos; final String wUrl = vuLoad; final VideoView wV = vVv;
+        vH.postDelayed(new Runnable() { @Override public void run() {
+            try {
+                if (vDlg != null && vVv == wV && vPos == wPos && vMp == null && !vAdOn) {
+                    wV.stopPlayback();
+                    wV.setVideoURI(android.net.Uri.parse(wUrl));
+                }
+            } catch (Throwable ignore) {}
+        } }, 7000);
     }
 
     // ---------- صفحة إعلان بين الفيديوهات (هادئة: تمرير لتجاوزها) ----------
