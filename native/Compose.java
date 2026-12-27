@@ -879,6 +879,7 @@ abstract class Compose extends Profile {
                         if (imgPath != null) cmRemove("post-images", imgPath);
                         throw e;
                     }
+                    try { cmLastPostId = new JSONArray(r).getJSONObject(0).optString("id"); cmLastContent = content; } catch (Throwable ig) { cmLastPostId = ""; }
                     if (pm != null) {
                         String pid = new JSONArray(r).getJSONObject(0).optString("id");
                         try { rpc("attach_prediction", "{\"p_post\":" + pid + ",\"p_match\":\"" + pm.optString("id") + "\",\"p_pick\":" + pick + "}"); }
@@ -893,7 +894,12 @@ abstract class Compose extends Profile {
                 final String fe = error;
                 runOnUiThread(new Runnable() { @Override public void run() {
                     cmPosting = false;
-                    if (fe == null) { cmDlg.dismiss(); toast(L("تم النشر", "Posted")); refresh(); adInterstitial(); return; }
+                    if (fe == null) {
+                        cmDlg.dismiss(); toast(L("تم النشر", "Posted")); refresh(); adInterstitial();
+                        final String sid = cmLastPostId, sct = cmLastContent;
+                        if (sid != null && sid.length() > 0) getWindow().getDecorView().postDelayed(new Runnable() { @Override public void run() { try { appShareSheet(postLink(sid), true, sct); } catch (Throwable ig) {} } }, 700);
+                        return;
+                    }
                     cmPost.setAlpha(1f);
                     cmPost.setText(L("نشر", "Post"));
                     if (fe.indexOf("premium_required") >= 0) { openSubscriptions(); return; }
@@ -1420,5 +1426,168 @@ abstract class Compose extends Profile {
             m.postRotate(deg);
             return Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
         } catch (Throwable e) { return b; }
+    }
+
+    // ===== مشاركة المنشور: صف أيقونات التطبيقات + بطاقة «شارك منشورك» =====
+    protected String cmLastPostId = "", cmLastContent = "";
+
+    protected boolean pkgInstalled(String p) {
+        try { getPackageManager().getPackageInfo(p, 0); return true; } catch (Throwable e) { return false; }
+    }
+
+    protected class AppIc extends Drawable {
+        final String kind; final int px;
+        AppIc(String kind, int px) { this.kind = kind; this.px = px; }
+        @Override public int getIntrinsicWidth() { return px; }
+        @Override public int getIntrinsicHeight() { return px; }
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(ColorFilter f) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        @Override public void draw(Canvas c) {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            float s = px / 100f;
+            int bg = "wa".equals(kind) ? 0xFF25D366 : "tg".equals(kind) ? 0xFF2AABEE : "x".equals(kind) ? 0xFF000000 : "fb".equals(kind) ? 0xFF1877F2 : "link".equals(kind) ? GOLD : 0xFF4659C8;
+            p.setColor(bg);
+            c.drawCircle(50 * s, 50 * s, 50 * s, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
+            int fg = "link".equals(kind) ? NAVY : Color.WHITE;
+            p.setColor(fg);
+            if ("wa".equals(kind)) {
+                p.setStrokeWidth(7 * s);
+                c.drawCircle(50 * s, 48 * s, 24 * s, p);
+                Path t = new Path(); t.moveTo(30 * s, 78 * s); t.lineTo(33 * s, 64 * s); t.lineTo(44 * s, 71 * s); t.close();
+                p.setStyle(Paint.Style.FILL); c.drawPath(t, p);
+            } else if ("tg".equals(kind)) {
+                p.setStyle(Paint.Style.FILL);
+                Path a = new Path(); a.moveTo(78 * s, 26 * s); a.lineTo(24 * s, 47 * s); a.lineTo(44 * s, 55 * s); a.close(); c.drawPath(a, p);
+                Path b = new Path(); b.moveTo(78 * s, 26 * s); b.lineTo(44 * s, 55 * s); b.lineTo(52 * s, 76 * s); b.close(); c.drawPath(b, p);
+            } else if ("x".equals(kind)) {
+                p.setStrokeWidth(8 * s);
+                c.drawLine(30 * s, 30 * s, 70 * s, 70 * s, p); c.drawLine(70 * s, 30 * s, 30 * s, 70 * s, p);
+            } else if ("fb".equals(kind)) {
+                p.setStyle(Paint.Style.FILL); p.setTextSize(70 * s); p.setTypeface(Typeface.DEFAULT_BOLD); p.setTextAlign(Paint.Align.CENTER);
+                c.drawText("f", 54 * s, 74 * s, p);
+            } else if ("link".equals(kind)) {
+                p.setStrokeWidth(7 * s);
+                c.drawRoundRect(new RectF(22 * s, 38 * s, 56 * s, 62 * s), 12 * s, 12 * s, p);
+                c.drawRoundRect(new RectF(44 * s, 38 * s, 78 * s, 62 * s), 12 * s, 12 * s, p);
+            } else {
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(30 * s, 50 * s, 6 * s, p); c.drawCircle(50 * s, 50 * s, 6 * s, p); c.drawCircle(70 * s, 50 * s, 6 * s, p);
+            }
+        }
+    }
+
+    protected View appShareItem(String kind, String label, final Runnable act) {
+        LinearLayout it = new LinearLayout(this);
+        it.setOrientation(LinearLayout.VERTICAL);
+        it.setGravity(Gravity.CENTER_HORIZONTAL);
+        it.setPadding(dp(8), dp(4), dp(8), dp(4));
+        ImageView iv = new ImageView(this);
+        iv.setImageDrawable(new AppIc(kind, dp(56)));
+        it.addView(iv, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        TextView t = tv(Color.WHITE, 11, false);
+        t.setText(label); t.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(dp(72), ViewGroup.LayoutParams.WRAP_CONTENT);
+        tl.topMargin = dp(6);
+        it.addView(t, tl);
+        it.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { act.run(); } });
+        return it;
+    }
+
+    protected void appShareSheet(final String link, final boolean afterPost, String preview) {
+        if (link == null || link.length() == 0) { toast(L("تعذّر إنشاء الرابط", "Could not create the link")); return; }
+        final Dialog d = sheetDialog(false);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(14), dp(10), dp(14), navH() + dp(12));
+        GradientDrawable pbg = new GradientDrawable();
+        pbg.setColor(0xFF111A4A);
+        pbg.setCornerRadii(new float[] { dp(24), dp(24), dp(24), dp(24), 0, 0, 0, 0 });
+        pbg.setStroke(dp(1), 0x33F5C35A);
+        box.setBackground(pbg);
+        GradientDrawable grg = new GradientDrawable();
+        grg.setColor(0x33FFFFFF); grg.setCornerRadius(dp(3));
+        View gr = new View(this); gr.setBackground(grg);
+        LinearLayout.LayoutParams grl = new LinearLayout.LayoutParams(dp(40), dp(5));
+        grl.gravity = Gravity.CENTER_HORIZONTAL; grl.setMargins(0, 0, 0, dp(10));
+        box.addView(gr, grl);
+        if (afterPost) {
+            TextView ck = tv(NAVY, 28, true);
+            ck.setText("✓"); ck.setGravity(Gravity.CENTER);
+            GradientDrawable cg = new GradientDrawable(); cg.setShape(GradientDrawable.OVAL); cg.setColor(GOLD);
+            ck.setBackground(cg);
+            LinearLayout.LayoutParams ckl = new LinearLayout.LayoutParams(dp(54), dp(54));
+            ckl.gravity = Gravity.CENTER_HORIZONTAL; ckl.setMargins(0, dp(4), 0, dp(8));
+            box.addView(ck, ckl);
+            TextView ttl = tv(Color.WHITE, 20, true);
+            ttl.setText(L("تم نشر منشورك", "Your post is live")); ttl.setGravity(Gravity.CENTER);
+            box.addView(ttl);
+            TextView sub = tv(MUTED, 13, false);
+            sub.setText(L("شاركه الآن ليصل لأصدقائك ومتابعيك", "Share it now so friends and followers see it")); sub.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sl.setMargins(0, dp(4), 0, dp(12));
+            box.addView(sub, sl);
+            if (preview != null && preview.trim().length() > 0) {
+                String pv = preview.trim(); if (pv.length() > 110) pv = pv.substring(0, 110) + "…";
+                TextView pc = tv(Color.WHITE, 14, false);
+                pc.setText(pv); pc.setPadding(dp(14), dp(12), dp(14), dp(12));
+                GradientDrawable pg = new GradientDrawable(); pg.setColor(0xFF16205C); pg.setCornerRadius(dp(14)); pg.setStroke(dp(1), 0x44F5C35A);
+                pc.setBackground(pg);
+                LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                pl.setMargins(0, 0, 0, dp(14));
+                box.addView(pc, pl);
+            }
+        } else {
+            TextView ttl = tv(Color.WHITE, 18, true);
+            ttl.setText(L("مشاركة المنشور", "Share post"));
+            LinearLayout.LayoutParams tl2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tl2.setMargins(dp(6), dp(4), dp(6), dp(10));
+            box.addView(ttl, tl2);
+        }
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        final String[][] apps = {
+            { "wa", "com.whatsapp", L("واتساب", "WhatsApp") },
+            { "tg", "org.telegram.messenger", L("تيليغرام", "Telegram") },
+            { "x", "com.twitter.android", "X" },
+            { "fb", "com.facebook.katana", L("فيسبوك", "Facebook") }
+        };
+        for (final String[] a : apps) {
+            if (!pkgInstalled(a[1])) continue;
+            row.addView(appShareItem(a[0], a[2], new Runnable() { public void run() {
+                d.dismiss();
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("text/plain"); i.putExtra(Intent.EXTRA_TEXT, link); i.setPackage(a[1]);
+                    startActivity(i);
+                } catch (Throwable e) { appShareChooser(link); }
+            } }));
+        }
+        row.addView(appShareItem("link", L("نسخ الرابط", "Copy link"), new Runnable() { public void run() {
+            d.dismiss();
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("link", link));
+            toast(L("تم نسخ الرابط", "Link copied"));
+        } }));
+        row.addView(appShareItem("more", L("المزيد", "More"), new Runnable() { public void run() { d.dismiss(); appShareChooser(link); } }));
+        hs.addView(row);
+        box.addView(hs);
+        if (afterPost) {
+            TextView skip = tv(MUTED, 15, true);
+            skip.setText(L("تخطي", "Skip")); skip.setGravity(Gravity.CENTER); skip.setPadding(dp(8), dp(14), dp(8), dp(4));
+            skip.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { d.dismiss(); } });
+            box.addView(skip);
+        }
+        d.setContentView(box);
+        d.show();
+    }
+
+    protected void appShareChooser(String link) {
+        Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType("text/plain"); i.putExtra(Intent.EXTRA_TEXT, link);
+        startActivity(Intent.createChooser(i, T("مشاركة")));
     }
 }

@@ -1386,11 +1386,8 @@ public class Home extends Stories {
 
     protected void shareLink(JSONObject o) {
         String link = postLink(String.valueOf(o.optLong("id")));
-        String text = link.length() > 0 ? link : o.optString("content", "");
-        Intent i = new Intent(Intent.ACTION_SEND);
-        i.setType("text/plain");
-        i.putExtra(Intent.EXTRA_TEXT, text);
-        startActivity(Intent.createChooser(i, T("مشاركة")));
+        if (link.length() > 0) { appShareSheet(link, false, ""); return; }
+        appShareChooser(o.optString("content", ""));
     }
 
     protected void editPost(final int idx) {
