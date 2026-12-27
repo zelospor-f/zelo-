@@ -130,12 +130,22 @@ abstract class Profile extends WeeklyMatchRankings {
         }
     }
 
+    protected void profSortPinned(List<JSONObject> l) {
+        java.util.Collections.sort(l, new java.util.Comparator<JSONObject>() {
+            @Override public int compare(JSONObject x, JSONObject y) {
+                boolean px = x.has("pinned_at") && !x.isNull("pinned_at"), py = y.has("pinned_at") && !y.isNull("pinned_at");
+                if (px != py) return px ? -1 : 1;
+                return y.optString("created_at", "").compareTo(x.optString("created_at", ""));
+            }
+        });
+    }
+
     protected void profLoadTab(final String target, final int t, final List<JSONObject> plist, final Runnable done) {
         pool.execute(new Runnable() {
             @Override public void run() {
                 final List<JSONObject> got = new ArrayList<JSONObject>();
                 final List<JSONObject> got2 = new ArrayList<JSONObject>();
-                final String cols = "id,user_id,author_name,content,created_at,image_url,video_url,video_path,topic_type,topic_name,topic_name_b";
+                final String cols = "id,user_id,author_name,content,created_at,image_url,video_url,video_path,topic_type,topic_name,topic_name_b,pinned_at";
                 try {
                     JSONArray a;
                     if (t == 0) a = new JSONArray(get("posts?select=" + cols + "&user_id=eq." + target + "&order=created_at.desc&limit=40"));
@@ -195,6 +205,7 @@ abstract class Profile extends WeeklyMatchRankings {
                         users.add(p.optString("user_id", ""));
                     }
                     if (t == 1) { for (JSONObject g : got) { JSONObject pr = g.optJSONObject("_parent"); if (pr != null) got2.add(pr); } loadTiers(users); }
+                    if (t == 0) profSortPinned(got);
                     runOnUiThread(new Runnable() {
                         @Override public void run() { plist.clear(); plist.addAll(got); done.run(); }
                     });

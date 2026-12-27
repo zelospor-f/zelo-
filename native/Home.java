@@ -1219,6 +1219,11 @@ public class Home extends Stories {
         final boolean sv = saved.contains(pid);
         if (mine) {
             if (idx >= 0) { labels.add(L("تعديل النص", "Edit text")); icons.add(14); danger.add(false); acts.add(new Runnable() { public void run() { editPost(idx); } }); }
+            if (o.has("pinned_at")) {
+                final boolean pnd = !o.isNull("pinned_at");
+                labels.add(pnd ? L("إلغاء التثبيت", "Unpin from profile") : L("تثبيت في ملفي الشخصي", "Pin to my profile")); icons.add(4); danger.add(false);
+                acts.add(new Runnable() { public void run() { pinPost(o, !pnd); } });
+            }
             labels.add(L("تعزيز المنشور", "Boost post")); icons.add(17); danger.add(false); acts.add(new Runnable() { public void run() { openBoost(pid); } });
             labels.add(L("التفاعلات", "Interactions")); icons.add(3); danger.add(false); acts.add(new Runnable() { public void run() { showEngagements(o); } });
             labels.add(sv ? L("إزالة من المحفوظات", "Remove from saved") : L("حفظ المنشور", "Save post")); icons.add(4); danger.add(false); acts.add(new Runnable() { public void run() { toggleSave(o); } });
@@ -1391,6 +1396,32 @@ public class Home extends Stories {
         String link = postLink(String.valueOf(o.optLong("id")));
         if (link.length() > 0) { appShareSheet(link, false, ""); return; }
         appShareChooser(o.optString("content", ""));
+    }
+
+    protected void pinPost(final JSONObject o, final boolean pin) {
+        final long id = o.optLong("id");
+        pool.execute(new Runnable() {
+            @Override public void run() {
+                String err = null;
+                try {
+                    if (pin) send("PATCH", "posts?user_id=eq." + uid + "&pinned_at=not.is.null", new JSONObject().put("pinned_at", JSONObject.NULL).toString());
+                    send("PATCH", "posts?id=eq." + id + "&user_id=eq." + uid, new JSONObject().put("pinned_at", pin ? nowIso() : JSONObject.NULL).toString());
+                } catch (Exception e) { err = String.valueOf(e.getMessage()); }
+                final String fe = err;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (fe != null) { toast(L("تعذّر التثبيت", "Could not pin")); return; }
+                        try {
+                            for (JSONObject p : items) if (p.has("pinned_at")) p.put("pinned_at", JSONObject.NULL);
+                            if (pin) o.put("pinned_at", nowIso());
+                        } catch (Exception ignore) {}
+                        profSortPinned(items);
+                        toast(pin ? L("تم تثبيت المنشور", "Post pinned") : L("تم إلغاء التثبيت", "Post unpinned"));
+                        refreshUi();
+                    }
+                });
+            }
+        });
     }
 
     protected void editPost(final int idx) {
@@ -2053,6 +2084,7 @@ public class Home extends Stories {
         if (ph != null) { h.avImg.setVisibility(View.VISIBLE); loadImage(ph, h.avImg); }
         else { h.avImg.setTag(null); h.avImg.setVisibility(View.GONE); }
         bindAuthor(h.name, h.time, o, true);
+        if (o.has("pinned_at") && !o.isNull("pinned_at")) h.time.setText(h.time.getText() + "  ·  " + L("مثبّت", "Pinned"));
         String c = o.optString("content", "");
         h.body.setText(mentionize(c));
         mentionTouch(h.body);
