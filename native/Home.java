@@ -98,6 +98,7 @@ public class Home extends Stories {
 
     // يحمّل الفيديوهات القادمة (التالي، ثم الذي بعده، ثم السابق) في الخلفية
     protected void vPrefetch() {
+        if (vidSaveData()) return;
         final List<String> urls = new ArrayList<String>();
         int[] offs = { 1, 2, 3, -1 };
         for (int k = 0; k < offs.length; k++) {
@@ -399,6 +400,7 @@ public class Home extends Stories {
     }
 
     protected void vPreloadStandby() {
+        if (vidSaveData()) return;
         int t = vPos + 1;
         if (vDlg == null || vSb == null || t >= vList.size() || vSbPos == t) return;
         String u = vList.get(t).isNull("video_url") ? "" : vList.get(t).optString("video_url", "");
@@ -413,6 +415,7 @@ public class Home extends Stories {
     }
 
     protected void vPreloadPrev() {
+        if (vidSaveData()) return;
         int t = vPos - 1;
         if (vDlg == null || vPv == null || t < 0 || vPvPos == t) return;
         String u = vList.get(t).isNull("video_url") ? "" : vList.get(t).optString("video_url", "");
@@ -652,7 +655,7 @@ public class Home extends Stories {
     protected void openViewer(List<JSONObject> list, int start) {
         vList = list;
         vPos = start;
-        vMuted = false;
+        vMuted = vidPref("muted");
         final Dialog d = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         vDlg = d;
         vAdOn = false; vSinceAd = 0; vAdOk = false; vAdLayer = null;
@@ -794,7 +797,7 @@ public class Home extends Stories {
         vPlay.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { vTogglePause(); } });
         ctl.addView(vPlay, new LinearLayout.LayoutParams(dp(34), dp(34)));
         vMute = tv(Color.WHITE, 20, false);
-        vMuteIcon(false);
+        vMuteIcon(vMuted);
         vMute.setGravity(Gravity.CENTER);
         vMute.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {

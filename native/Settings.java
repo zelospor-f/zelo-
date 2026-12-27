@@ -270,6 +270,7 @@ abstract class Settings extends ShareCard {
             openLangPicker(new LangPick() { @Override public void on(String code) { zeloSetLang(code); } });
         } }));
         c2.addView(stRow("🔒", L("الخصوصية", "Privacy"), L("التحكم في تنزيل فيديوهاتك", "Control downloads of your videos"), new View.OnClickListener() { @Override public void onClick(View v) { stPrivacy(); } }));
+        c2.addView(stRow("▶", L("الفيديو", "Video"), L("توفير البيانات والتشغيل صامتًا", "Data saver and start muted"), new View.OnClickListener() { @Override public void onClick(View v) { stVideoPrefs(); } }));
         c2.addView(stRow("🚫", L("المحظورون", "Blocked users"), L("إدارة من حظرتهم", "Manage people you blocked"), new View.OnClickListener() { @Override public void onClick(View v) { stBlocked(); } }));
         c2.addView(stRow("📱", L("الأجهزة المسجّلة", "Signed-in devices"), L("الأجهزة التي دخلت منها إلى حسابك", "Devices signed in to your account"), new View.OnClickListener() { @Override public void onClick(View v) { openDevicesScreen(); } }));
         b.addView(c2);
@@ -474,6 +475,70 @@ abstract class Settings extends ShareCard {
             float cx = on ? w - h / 2f : h / 2f;
             c.drawCircle(cx, h / 2f, kr, p);
         }
+    }
+
+    // ===== إعدادات الفيديو (محلية على الهاتف) =====
+    protected boolean vidPref(String k) { try { return getSharedPreferences("zn_video", MODE_PRIVATE).getBoolean(k, false); } catch (Throwable e) { return false; } }
+    protected void vidPrefSet(String k, boolean v) { try { getSharedPreferences("zn_video", MODE_PRIVATE).edit().putBoolean(k, v).apply(); } catch (Throwable ignore) {} }
+    protected boolean onMobileData() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 23) return false;
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            android.net.Network n = cm.getActiveNetwork();
+            if (n == null) return false;
+            android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+            if (nc == null) return false;
+            return nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) && !nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) && !nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET);
+        } catch (Throwable e) { return false; }
+    }
+    // توفير البيانات: لا تحميل مسبق للفيديوهات التالية على بيانات الجوال
+    protected boolean vidSaveData() { return vidPref("saver") && onMobileData(); }
+
+    protected View stSwitchRow(int icType, String title, final String subOn, final String subOff, final String key) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(14), dp(16), dp(14), dp(16));
+        GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0xFF1A266E, 0xFF0E1440 });
+        cg.setCornerRadius(dp(20));
+        cg.setStroke(dp(1) + 1, GOLD);
+        row.setBackground(cg);
+        FrameLayout ib = new FrameLayout(this);
+        GradientDrawable ig = new GradientDrawable();
+        ig.setColor(0xFF0A103C); ig.setCornerRadius(dp(14)); ig.setStroke(dp(1) + 1, GOLD);
+        ib.setBackground(ig);
+        ImageView iv = new ImageView(this);
+        iv.setImageDrawable(new Ic(icType, GOLD, false, dp(26)));
+        ib.addView(iv, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+        row.addView(ib, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setPadding(dp(12), 0, dp(12), 0);
+        t.addView(txt(title, Color.WHITE, 15, true));
+        final TextView sub = txt("", MUTED, 12, false);
+        t.addView(sub);
+        row.addView(t, lpw(1f));
+        final StToggle tg = new StToggle(this);
+        row.addView(tg, new LinearLayout.LayoutParams(dp(58), dp(32)));
+        final boolean[] on = { vidPref(key) };
+        final Runnable paint = new Runnable() { @Override public void run() { tg.set(on[0]); sub.setText(on[0] ? subOn : subOff); } };
+        paint.run();
+        row.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { on[0] = !on[0]; vidPrefSet(key, on[0]); paint.run(); } });
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rl.setMargins(0, dp(6), 0, 0);
+        row.setLayoutParams(rl);
+        return row;
+    }
+
+    protected void stVideoPrefs() {
+        stInAccount = false;
+        LinearLayout b = stBody();
+        b.addView(stSwitchRow(3, L("توفير البيانات", "Data saver"),
+            L("مفعّل: لا يحمّل الفيديوهات التالية مسبقًا عند استخدام بيانات الجوال", "On: does not preload next videos on mobile data"),
+            L("متوقف: يحمّل الفيديوهات التالية مسبقًا لتمرير أسرع", "Off: preloads next videos for faster swiping"), "saver"));
+        b.addView(stSwitchRow(8, L("تشغيل الفيديو صامتًا", "Start videos muted"),
+            L("مفعّل: يبدأ كل فيديو بلا صوت، ويمكنك تشغيله", "On: every video starts muted; you can unmute"),
+            L("متوقف: يبدأ كل فيديو بصوت", "Off: every video starts with sound"), "muted"));
+        stShow(stPage(L("الفيديو", "Video"), null, stBackMain, true, b, null));
     }
 
     protected void stPrivacy() {

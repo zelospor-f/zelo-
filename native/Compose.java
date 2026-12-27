@@ -116,6 +116,13 @@ abstract class Compose extends Profile {
         cmTopicType = null; cmTopicName = ""; cmTopicNameB = ""; cmPred = false; cmPredMatch = null; cmPredPick = -1;
         cmPosting = false;
         cmDlg = sheetDialog(true);
+        cmPosted = false;
+        cmDlg.setOnDismissListener(new DialogInterface.OnDismissListener() { @Override public void onDismiss(DialogInterface x) {
+            try {
+                String dt = cmText == null ? "" : cmText.getText().toString().trim();
+                if (!cmPosted && dt.length() >= 3) { cmDraftAdd(dt); toast(L("تم حفظ مسودة", "Draft saved")); }
+            } catch (Throwable ig) {}
+        } });
         cmDlg.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -129,6 +136,18 @@ abstract class Compose extends Profile {
         close.setPadding(dp(8), dp(4), dp(8), dp(4));
         close.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { cmDlg.dismiss(); } });
         top.addView(close);
+        final int dn = cmDraftList().length();
+        if (dn > 0) {
+            TextView dr = tv(GOLD, 14, true);
+            dr.setText(L("المسودات", "Drafts") + " (" + dn + ")");
+            dr.setPadding(dp(12), dp(6), dp(12), dp(6));
+            GradientDrawable dg = new GradientDrawable(); dg.setColor(0xFF14206B); dg.setCornerRadius(dp(14)); dg.setStroke(dp(1), GOLD);
+            dr.setBackground(dg);
+            dr.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { cmDraftsSheet(); } });
+            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            dl.setMargins(dp(8), 0, 0, 0);
+            top.addView(dr, dl);
+        }
         View sp = new View(this);
         top.addView(sp, new LinearLayout.LayoutParams(0, 1, 1f));
         cmPost = pill(L("نشر", "Post"), NAVY, GOLD, 0);
@@ -895,7 +914,7 @@ abstract class Compose extends Profile {
                 runOnUiThread(new Runnable() { @Override public void run() {
                     cmPosting = false;
                     if (fe == null) {
-                        cmDlg.dismiss(); toast(L("تم النشر", "Posted")); refresh(); adInterstitial();
+                        cmPosted = true; cmDlg.dismiss(); toast(L("تم النشر", "Posted")); refresh(); adInterstitial();
                         final String sid = cmLastPostId, sct = cmLastContent;
                         if (sid != null && sid.length() > 0) getWindow().getDecorView().postDelayed(new Runnable() { @Override public void run() { try { appShareSheet(postLink(sid), true, sct); } catch (Throwable ig) {} } }, 700);
                         return;
@@ -1430,6 +1449,90 @@ abstract class Compose extends Profile {
 
     // ===== مشاركة المنشور: صف أيقونات التطبيقات + بطاقة «شارك منشورك» =====
     protected String cmLastPostId = "", cmLastContent = "";
+    protected boolean cmPosted = false;
+
+    // ===== المسودات (محلية على الهاتف، لكل حساب) =====
+    protected JSONArray cmDraftList() {
+        try { return new JSONArray(getSharedPreferences("zn_drafts", MODE_PRIVATE).getString("d_" + uid, "[]")); } catch (Throwable e) { return new JSONArray(); }
+    }
+    protected void cmDraftStore(JSONArray a) {
+        try { getSharedPreferences("zn_drafts", MODE_PRIVATE).edit().putString("d_" + uid, a.toString()).apply(); } catch (Throwable ignore) {}
+    }
+    protected void cmDraftAdd(String t) {
+        try {
+            JSONArray old = cmDraftList(), a = new JSONArray();
+            JSONObject o = new JSONObject(); o.put("t", t); o.put("ts", System.currentTimeMillis());
+            a.put(o);
+            for (int i = 0; i < old.length() && a.length() < 10; i++) { JSONObject x = old.getJSONObject(i); if (!t.equals(x.optString("t"))) a.put(x); }
+            cmDraftStore(a);
+        } catch (Throwable ignore) {}
+    }
+    protected void cmDraftsSheet() {
+        final Dialog d = sheetDialog(false);
+        final LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(14), dp(12), dp(14), navH() + dp(12));
+        GradientDrawable pbg = new GradientDrawable();
+        pbg.setColor(0xFF111A4A);
+        pbg.setCornerRadii(new float[] { dp(24), dp(24), dp(24), dp(24), 0, 0, 0, 0 });
+        pbg.setStroke(dp(1), 0x33F5C35A);
+        box.setBackground(pbg);
+        TextView ttl = tv(Color.WHITE, 18, true);
+        ttl.setText(L("مسوداتي", "My drafts"));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tl.setMargins(dp(4), 0, dp(4), dp(10));
+        box.addView(ttl, tl);
+        final JSONArray a = cmDraftList();
+        SimpleDateFormat sf = new SimpleDateFormat("d/M HH:mm");
+        for (int i = 0; i < a.length(); i++) {
+            final JSONObject o = a.optJSONObject(i);
+            if (o == null) continue;
+            final String t = o.optString("t");
+            final int idx = i;
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(14), dp(12), dp(14), dp(12));
+            GradientDrawable cg = new GradientDrawable(); cg.setColor(0xFF16205C); cg.setCornerRadius(dp(16)); cg.setStroke(dp(1), 0x44F5C35A);
+            card.setBackground(cg);
+            TextView tx = tv(Color.WHITE, 14, false);
+            tx.setText(t.length() > 90 ? t.substring(0, 90) + "…" : t);
+            card.addView(tx);
+            TextView tm = tv(MUTED, 12, false);
+            tm.setText(sf.format(new Date(o.optLong("ts"))));
+            card.addView(tm);
+            LinearLayout br = new LinearLayout(this);
+            br.setGravity(Gravity.CENTER_VERTICAL);
+            TextView go = pill(L("متابعة", "Continue"), NAVY, GOLD, 0);
+            go.setPadding(dp(18), dp(7), dp(18), dp(7));
+            go.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+                try { cmText.setText(t); cmText.setSelection(cmText.getText().length()); } catch (Throwable ig) {}
+                JSONArray b2 = cmDraftList(), n2 = new JSONArray();
+                for (int k = 0; k < b2.length(); k++) { JSONObject x = b2.optJSONObject(k); if (x != null && !t.equals(x.optString("t"))) n2.put(x); }
+                cmDraftStore(n2);
+                d.dismiss();
+            } });
+            br.addView(go);
+            TextView del = tv(0xFFFF9B9B, 14, true);
+            del.setText(L("حذف", "Delete"));
+            del.setPadding(dp(18), dp(7), dp(18), dp(7));
+            del.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+                JSONArray b2 = cmDraftList(), n2 = new JSONArray();
+                for (int k = 0; k < b2.length(); k++) { JSONObject x = b2.optJSONObject(k); if (x != null && !t.equals(x.optString("t"))) n2.put(x); }
+                cmDraftStore(n2);
+                d.dismiss();
+                if (n2.length() > 0) cmDraftsSheet();
+            } });
+            br.addView(del);
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            bl.topMargin = dp(8);
+            card.addView(br, bl);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cl.bottomMargin = dp(8);
+            box.addView(card, cl);
+        }
+        d.setContentView(box);
+        d.show();
+    }
 
     protected boolean pkgInstalled(String p) {
         try { getPackageManager().getPackageInfo(p, 0); return true; } catch (Throwable e) { return false; }
