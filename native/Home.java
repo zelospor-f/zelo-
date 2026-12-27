@@ -567,9 +567,25 @@ public class Home extends Stories {
         else if (!VIDEO_INTERSTITIAL && vAdOk && !vAdOn && vSinceAd >= 6 && System.currentTimeMillis() - vAdAt > 90000L && vFl != null && !(USE_UNITY && UNITY_NATIVE_ON && lpNativeFails >= 3)) { vShowAdPage(vPos + 1); }
         else vGo(vPos + 1);
     }
+    // إيقاف أي إعلان داخل الصفحة (الصوت والفيديو) قبل إزالتها
+    protected void vKillAds(View v) {
+        if (v == null) return;
+        try {
+            if (v.getClass().getSimpleName().contains("BannerAdView")) {
+                try { v.getClass().getMethod("destroy").invoke(v); } catch (Throwable ignore) {}
+                try { lpBanners.remove(v); } catch (Throwable ignore) {}
+            }
+        } catch (Throwable ignore) {}
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = g.getChildCount() - 1; i >= 0; i--) vKillAds(g.getChildAt(i));
+        }
+    }
+
     protected void vAdClose(boolean toNext, int target) {
         if (!vAdOn) return;
         vAdOn = false;
+        try { vKillAds(vAdLayer); } catch (Throwable ignore) {}
         try { if (vAdLayer != null && vFl != null) vFl.removeView(vAdLayer); } catch (Exception ignore) {}
         vAdLayer = null;
         if (toNext) vGo(target);
@@ -824,6 +840,7 @@ public class Home extends Stories {
         d.setContentView(fl);
         d.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override public void onDismiss(DialogInterface di) {
+                try { vKillAds(vAdLayer); } catch (Throwable ignore) {}
                 try { vVv.stopPlayback(); } catch (Exception ignore) {}
                 try { if (vSb != null) vSb.stopPlayback(); } catch (Exception ignore) {}
                 try { if (vPv != null) vPv.stopPlayback(); } catch (Exception ignore) {}
