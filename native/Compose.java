@@ -1443,7 +1443,14 @@ abstract class Compose extends Profile {
         @Override public void setAlpha(int a) {}
         @Override public void setColorFilter(ColorFilter f) {}
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        Bitmap bmp; boolean tried;
         @Override public void draw(Canvas c) {
+            if (!tried) { tried = true; bmp = ShareIcons.get(kind); }
+            if (bmp != null) {
+                Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+                c.drawBitmap(bmp, null, new RectF(0, 0, px, px), bp);
+                return;
+            }
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
             float s = px / 100f;
             int bg = "wa".equals(kind) ? 0xFF25D366 : "tg".equals(kind) ? 0xFF2AABEE : "x".equals(kind) ? 0xFF000000 : "fb".equals(kind) ? 0xFF1877F2 : "link".equals(kind) ? GOLD : 0xFF4659C8;
