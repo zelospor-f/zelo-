@@ -1479,6 +1479,7 @@ public class Home extends Stories {
                         pad.notifyDataSetChanged();
                         emptyV.setText(fe ? L("تعذّر التحميل", "Could not load") : got.isEmpty() ? L("لا توجد منشورات بهذا الوسم", "No posts with this hashtag") : "");
                         emptyV.setVisibility(got.isEmpty() ? View.VISIBLE : View.GONE);
+                        if (!got.isEmpty()) { try { lv.removeHeaderView(emptyV); } catch (Throwable ignore) {} }
                     }
                 });
                 if (!fe) loadMetaFor(ids.toString(), users, got);

@@ -925,7 +925,7 @@ abstract class Compose extends Profile {
                 runOnUiThread(new Runnable() { @Override public void run() {
                     cmPosting = false;
                     if (fe == null) {
-                        cmPosted = true; cmDlg.dismiss(); toast(L("تم النشر", "Posted")); refresh(); adInterstitial();
+                        cmPosted = true; cmDlg.dismiss(); refresh(); adInterstitial();
                         final String sid = cmLastPostId, sct = cmLastContent;
                         if (sid != null && sid.length() > 0) getWindow().getDecorView().postDelayed(new Runnable() { @Override public void run() { try { appShareSheet(postLink(sid), true, sct); } catch (Throwable ig) {} } }, 700);
                         return;

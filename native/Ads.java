@@ -845,7 +845,7 @@ abstract class Ads extends Store {
     // يُستدعى بالانعكاس (Reflection) عمدًا: إن اختلف اسم فئة في المكتبة لا ينكسر البناء، فقط لا يظهر الإعلان.
     protected static final boolean UNITY_NATIVE_ON = true;
     protected static int lpNativeFails = 0;
-    protected static final boolean LP_DEBUG = true;   // يُظهر سبب غياب إعلان Native على الشاشة (للاختبار فقط)
+    protected static final boolean LP_DEBUG = false;   // يُظهر سبب غياب إعلان Native على الشاشة (للاختبار فقط)
     protected String lpNativeErr = "no callback in time";
     protected final List<Object> lpNatives = new ArrayList<Object>();
     protected static final String LPN = "com.ironsource.mediationsdk.ads.nativead.";
