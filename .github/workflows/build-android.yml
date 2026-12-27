@@ -251,6 +251,10 @@ jobs:
                       <action android:name="android.intent.action.SENDTO" />
                       <data android:scheme="mailto" />
                   </intent>
+                  <package android:name="com.whatsapp" />
+                  <package android:name="org.telegram.messenger" />
+                  <package android:name="com.twitter.android" />
+                  <package android:name="com.facebook.katana" />
               </queries>
 
               <application
