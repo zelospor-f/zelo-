@@ -1398,6 +1398,94 @@ public class Home extends Stories {
         appShareChooser(o.optString("content", ""));
     }
 
+    // ---------------- شاشة الوسم #tag ----------------
+    protected String tagShown = "";
+    @Override protected void openTag(final String tagIn) {
+        final String tag = tagIn == null ? "" : tagIn.replaceAll("[^\\p{L}\\p{N}_]", "");
+        if (tag.length() < 2 || tag.equalsIgnoreCase(tagShown)) return;
+        tagShown = tag;
+        final Dialog d = sheetDialog(true);
+        d.getWindow().setBackgroundDrawable(new ColorDrawable(NAVY));
+        lbDirection(d);
+        final List<JSONObject> savedItems = items;
+        final BaseAdapter savedAdapter = adapter;
+        final List<JSONObject> plist = new ArrayList<JSONObject>();
+        items = plist;
+        final TextView emptyV = tv(MUTED, 14, false);
+        emptyV.setGravity(Gravity.CENTER);
+        emptyV.setPadding(dp(16), dp(40), dp(16), dp(40));
+        emptyV.setText(L("جارٍ التحميل…", "Loading…"));
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(dp(18), statusH() + dp(6), dp(18), dp(8));
+        top.addView(backBtn(new Runnable() { @Override public void run() { d.dismiss(); } }));
+        TextView ttl = txt("#" + tag, GOLD, 20, true);
+        ttl.setPadding(dp(12), 0, 0, 0);
+        top.addView(ttl, lpw(1f));
+        root.addView(top);
+        View ln = new View(this);
+        ln.setBackgroundColor(0x2EF5C35A);
+        root.addView(ln, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+        final ListView lv = new ListView(this);
+        lv.setDivider(null);
+        lv.setSelector(new ColorDrawable(Color.TRANSPARENT));
+        lv.setClipToPadding(false);
+        lv.setPadding(0, 0, 0, dp(20));
+        lv.addHeaderView(emptyV, null, false);
+        final BaseAdapter pad = new BaseAdapter() {
+            @Override public int getCount() { return plist.size(); }
+            @Override public Object getItem(int i) { return plist.get(i); }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View cv, ViewGroup parent) {
+                if (cv == null) cv = makeRow();
+                bindPost(cv, i);
+                return cv;
+            }
+        };
+        adapter = pad;
+        lv.setAdapter(pad);
+        root.addView(lv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        d.setContentView(root);
+        d.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override public void onDismiss(DialogInterface di) { items = savedItems; adapter = savedAdapter; tagShown = ""; }
+        });
+        d.show();
+        pool.execute(new Runnable() {
+            @Override public void run() {
+                final List<JSONObject> got = new ArrayList<JSONObject>();
+                boolean err = false;
+                StringBuilder ids = new StringBuilder();
+                Set<String> users = new HashSet<String>();
+                try {
+                    String cols = "id,user_id,author_name,content,created_at,image_url,video_url,video_path,topic_type,topic_name,topic_name_b";
+                    JSONArray a = new JSONArray(get("posts?select=" + cols + "&hidden=eq.false&content=ilike.*%23" + java.net.URLEncoder.encode(tag, "UTF-8") + "*&order=created_at.desc&limit=60"));
+                    java.util.regex.Pattern pt = java.util.regex.Pattern.compile("(?<![\\p{L}\\p{N}_#&])#" + java.util.regex.Pattern.quote(tag) + "(?![\\p{L}\\p{N}_])", java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE);
+                    for (int i = 0; i < a.length(); i++) {
+                        JSONObject p = a.getJSONObject(i);
+                        if (!pt.matcher(p.optString("content", "")).find()) continue;
+                        got.add(p);
+                        stats.put(String.valueOf(p.optLong("id")), new int[] { 0, 0, 0, 0 });
+                        if (ids.length() > 0) ids.append(",");
+                        ids.append(p.optLong("id"));
+                        users.add(p.optString("user_id", ""));
+                    }
+                } catch (Exception e) { err = true; }
+                final boolean fe = err;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        plist.clear(); plist.addAll(got);
+                        pad.notifyDataSetChanged();
+                        emptyV.setText(fe ? L("تعذّر التحميل", "Could not load") : got.isEmpty() ? L("لا توجد منشورات بهذا الوسم", "No posts with this hashtag") : "");
+                        emptyV.setVisibility(got.isEmpty() ? View.VISIBLE : View.GONE);
+                    }
+                });
+                if (!fe) loadMetaFor(ids.toString(), users, got);
+            }
+        });
+    }
+
     protected void pinPost(final JSONObject o, final boolean pin) {
         final long id = o.optLong("id");
         pool.execute(new Runnable() {

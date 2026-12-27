@@ -104,6 +104,7 @@ abstract class Base extends Activity {
     protected abstract void acceptRoomInvite(String roomId);
     protected abstract void openVideosTab();
     protected abstract View makeRow();
+    protected void openTag(String tag) {}
     // خلفية مسطحة بلا بطاقة: لون الصفحة مع خط رفيع في الأسفل (اختياري)
     protected android.graphics.drawable.Drawable flatBg(boolean divider) {
         if (!divider) return new android.graphics.drawable.ColorDrawable(0xFF0A1033);

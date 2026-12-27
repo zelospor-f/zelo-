@@ -404,11 +404,22 @@ abstract class Compose extends Profile {
     protected static final java.util.regex.Pattern MENTION_RE = java.util.regex.Pattern.compile("(?<![A-Za-z0-9_])@([A-Za-z0-9_]{2,30})");
     protected static final java.util.regex.Pattern MENTION_TYPING = java.util.regex.Pattern.compile("(?:^|[^A-Za-z0-9_])@([A-Za-z0-9_]{1,30})$");
 
-    // يحوّل @اسم إلى نص ذهبي قابل للضغط
+    protected static final java.util.regex.Pattern HASH_RE = java.util.regex.Pattern.compile("(?<![\\p{L}\\p{N}_#&])#([\\p{L}\\p{N}_]{2,30})");
+
+    // يحوّل @اسم و #وسم إلى نص ذهبي قابل للضغط
     protected CharSequence mentionize(String s) {
-        if (s == null || s.indexOf('@') < 0) return s;
+        if (s == null || (s.indexOf('@') < 0 && s.indexOf('#') < 0)) return s;
         java.util.regex.Matcher m = MENTION_RE.matcher(s);
         android.text.SpannableString sp = null;
+        java.util.regex.Matcher hm = HASH_RE.matcher(s);
+        while (hm.find()) {
+            if (sp == null) sp = new android.text.SpannableString(s);
+            final String tg = hm.group(1);
+            sp.setSpan(new android.text.style.ClickableSpan() {
+                @Override public void onClick(View w) { openTag(tg); }
+                @Override public void updateDrawState(android.text.TextPaint ds) { ds.setColor(GOLD); ds.setUnderlineText(false); ds.setFakeBoldText(true); }
+            }, hm.start(), hm.end(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
         while (m.find()) {
             if (sp == null) sp = new android.text.SpannableString(s);
             final String un = m.group(1);

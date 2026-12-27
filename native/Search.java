@@ -98,7 +98,7 @@ abstract class Search extends Push {
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(backBtn(new Runnable() { @Override public void run() { d.dismiss(); } }));
         final EditText in = new EditText(this);
-        in.setHint(L("ابحث عن فريق أو لاعب…", "Search teams or players…"));
+        in.setHint(L("ابحث عن وسم أو لاعب أو فريق…", "Search hashtags, players or teams…"));
         in.setHintTextColor(MUTED); in.setTextColor(Color.WHITE); in.setTextSize(14);
         in.setSingleLine(true);
         in.setBackground(rbg(0x12FFFFFF, 0x73F5C35A, 14));
@@ -156,7 +156,8 @@ abstract class Search extends Push {
         if (srBody == null) return;
         final String q = srQ.trim();
         final int my = ++srSeq;
-        if (norm(q).length() < 2) { srMsg(L("اكتب اسم فريق أو لاعب للبحث", "Type a team or player name to search")); return; }
+        if (q.startsWith("#") && q.replaceAll("[^\\p{L}\\p{N}_]", "").length() >= 2) { srTagRow(q.replaceAll("[^\\p{L}\\p{N}_]", "")); return; }
+        if (norm(q).length() < 2) { srTrending(my); return; }
         final boolean wantTeams = !srTab.equals("players"), wantPlayers = !srTab.equals("teams");
         srMsg(L("جارٍ البحث…", "Searching…"));
         final List<String[]> teams = new ArrayList<String[]>();
@@ -184,6 +185,70 @@ abstract class Search extends Push {
             }
         });
     }
+
+    protected void srTagRow(final String tag) {
+        if (srBody == null) return;
+        srBody.removeAllViews();
+        LinearLayout card = srCard();
+        TextView t = txt("#" + tag, GOLD, 16, true);
+        TextView s2 = txt(L("عرض منشورات هذا الوسم", "View posts with this hashtag"), MUTED, 12, false);
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.VERTICAL);
+        r.setPadding(dp(16), dp(14), dp(16), dp(14));
+        r.addView(t); r.addView(s2);
+        r.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (srDlg != null) srDlg.dismiss(); openTag(tag); } });
+        card.addView(r);
+        srBody.addView(card, lpm(0, 16, 0, 0));
+    }
+
+    protected void srTrending(final int my) {
+        srMsg(L("جارٍ التحميل…", "Loading…"));
+        pool.execute(new Runnable() {
+            @Override public void run() {
+                JSONArray a = null;
+                try { a = new JSONArray(rpc("trending_hashtags", "{\"p_days\":7,\"p_limit\":10}")); } catch (Exception ignore) {}
+                final JSONArray fa = a;
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    if (my != srSeq || srBody == null) return;
+                    srBody.removeAllViews();
+                    srBody.addView(txt(L("الأكثر رواجًا", "Trending"), Color.WHITE, 20, true), lpm(2, 18, 2, 0));
+                    srBody.addView(txt(L("مواضيع يتحدث عنها الناس الآن", "What people are talking about now"), MUTED, 12, false), lpm(2, 2, 2, 12));
+                    if (fa == null || fa.length() == 0) {
+                        TextView m = txt(fa == null ? L("تعذّر التحميل الآن", "Could not load now") : L("لا توجد وسوم رائجة بعد. ابدأ وسمًا بكتابة # قبل الكلمة في منشورك.", "No trending hashtags yet. Start one by typing # before a word in your post."), MUTED, 13, true);
+                        m.setGravity(Gravity.CENTER);
+                        m.setPadding(dp(10), dp(30), dp(10), dp(30));
+                        srBody.addView(m);
+                        return;
+                    }
+                    LinearLayout card = srCard();
+                    for (int i = 0; i < fa.length(); i++) {
+                        final JSONObject o = fa.optJSONObject(i);
+                        if (o == null) continue;
+                        final String tag = o.optString("tag", "");
+                        if (tag.length() == 0) continue;
+                        LinearLayout r = new LinearLayout(this_());
+                        r.setGravity(Gravity.CENTER_VERTICAL);
+                        r.setPadding(dp(16), dp(12), dp(16), dp(12));
+                        TextView rk = txt(String.valueOf(i + 1), GOLD, 15, true);
+                        rk.setGravity(Gravity.CENTER);
+                        r.addView(rk, new LinearLayout.LayoutParams(dp(28), ViewGroup.LayoutParams.WRAP_CONTENT));
+                        LinearLayout tx = new LinearLayout(this_());
+                        tx.setOrientation(LinearLayout.VERTICAL);
+                        tx.setPadding(dp(10), 0, dp(10), 0);
+                        tx.addView(txt("#" + tag, GOLD, 16, true));
+                        tx.addView(txt(kfmt(o.optLong("n", 0)) + " " + L("منشور", "posts"), MUTED, 12, false));
+                        r.addView(tx, lpw(1f));
+                        r.addView(txt(isRtlLang() ? "‹" : "›", 0xFF6F7BB8, 20, true));
+                        r.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (srDlg != null) srDlg.dismiss(); openTag(tag); } });
+                        card.addView(r);
+                        if (i < fa.length() - 1) { View dv = new View(this_()); dv.setBackgroundColor(0x14FFFFFF); card.addView(dv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))); }
+                    }
+                    srBody.addView(card);
+                } });
+            }
+        });
+    }
+    protected Search this_() { return this; }
 
     protected void srSection(String title, int n, LinearLayout card) {
         LinearLayout h = new LinearLayout(this);
