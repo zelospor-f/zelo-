@@ -836,6 +836,7 @@ abstract class Compose extends Profile {
     }
 
     protected void cmStage(final String t) {
+        if (cmBgBusy) { runOnUiThread(new Runnable() { @Override public void run() { if (cmBgRing != null) cmBgRing.set(-1, 0); } }); return; }
         runOnUiThread(new Runnable() { @Override public void run() { if (cmPost != null) cmPost.setText(t); } });
     }
 
@@ -853,6 +854,7 @@ abstract class Compose extends Profile {
             if (content.length() == 0) { toast(L("اكتب رأيك في المنشور أولاً.", "Write your opinion first.")); return; }
             if (cmBad(content + " " + n + " " + nb)) { toast(L("المنشور يحتوي على سب أو اتهام غير مسموح. انتقد الأداء والقرارات فقط.", "Your post contains an insult or accusation. Criticize performance and decisions only.")); return; }
         }
+        if (cmVideoUri != null && cmBgBusy) { toast(L("انتظر انتهاء رفع الفيديو الحالي.", "Wait for the current video upload to finish.")); return; }
         cmPosting = true;
         cmPost.setAlpha(0.6f);
         cmPost.setText(L("جارٍ النشر...", "Posting..."));
@@ -860,7 +862,8 @@ abstract class Compose extends Profile {
         final Uri vid = cmVideoUri;
         final JSONObject pm = cmPredMatch;
         final int pick = cmPredPick;
-        pool.execute(new Runnable() {
+        final boolean bg = vid != null;
+        final Runnable work = new Runnable() {
             @Override public void run() {
                 String imgPath = null, vidPath = null, imgUrl = null, vidUrl = null, error = null;
                 try {
@@ -869,7 +872,7 @@ abstract class Compose extends Profile {
                         for (int at = 1; at <= 3; at++) {
                             try {
                                 JSONObject sg = r2UploadVideo(vid, new R2Progress() { @Override public void on(int pct, double mb) {
-                                    cmStage(L("جارٍ رفع الفيديو ", "Uploading ") + pct + "% (" + String.format(java.util.Locale.US, "%.1f", mb) + " MB)");
+                                    cmProg(pct, L("جارٍ رفع الفيديو ", "Uploading ") + pct + "% (" + String.format(java.util.Locale.US, "%.1f", mb) + " MB)");
                                 } });
                                 vidPath = sg.getString("key"); vidUrl = sg.getString("publicUrl");
                                 last = null; break; }
@@ -924,6 +927,7 @@ abstract class Compose extends Profile {
                 final String fe = error;
                 runOnUiThread(new Runnable() { @Override public void run() {
                     cmPosting = false;
+                    if (bg) { cmBgFinish(fe); return; }
                     if (fe == null) {
                         cmPosted = true; cmDlg.dismiss(); refresh(); adInterstitial();
                         final String sid = cmLastPostId, sct = cmLastContent;
@@ -940,7 +944,95 @@ abstract class Compose extends Profile {
                     else toast(L("فشل النشر: ", "Post failed: ") + fe);
                 } });
             }
-        });
+        };
+        cmBgWork = work;
+        if (bg) { cmBgBusy = true; cmBgFailed = false; cmPosted = true; cmPosting = false; try { cmDlg.dismiss(); } catch (Throwable ig) {} cmBgShow(); }
+        pool.execute(work);
+    }
+
+    // ===== رفع الفيديو في الخلفية: دائرة تقدّم تبقى أثناء التصفح =====
+    protected CmRing cmBgRing;
+    protected boolean cmBgBusy = false, cmBgFailed = false;
+    protected Runnable cmBgWork;
+
+    protected class CmRing extends android.view.View {
+        int pct = -1, st = 0;
+        final android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        CmRing(android.content.Context c) { super(c); }
+        void set(int pc, int s) { pct = pc; st = s; invalidate(); }
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            float w = getWidth(), h = getHeight(), sw = dp(4), r = Math.min(w, h) / 2f;
+            pt.setStyle(android.graphics.Paint.Style.FILL); pt.setColor(0xFA0A1033);
+            c.drawCircle(w / 2f, h / 2f, r, pt);
+            pt.setStyle(android.graphics.Paint.Style.STROKE); pt.setStrokeWidth(sw); pt.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            android.graphics.RectF rf = new android.graphics.RectF(sw, sw, w - sw, h - sw);
+            pt.setColor(0x3CFFFFFF); c.drawArc(rf, 0, 360, false, pt);
+            pt.setColor(st == 2 ? 0xFFFF6B6B : 0xFFF5C35A);
+            if (st == 1) c.drawArc(rf, 0, 360, false, pt);
+            else if (pct < 0) { long t = android.os.SystemClock.uptimeMillis(); c.drawArc(rf, (t / 4) % 360, 100, false, pt); postInvalidateOnAnimation(); }
+            else c.drawArc(rf, -90, 360f * pct / 100f, false, pt);
+            pt.setStyle(android.graphics.Paint.Style.FILL); pt.setColor(0xFFFFFFFF);
+            if (st == 1) {
+                pt.setStyle(android.graphics.Paint.Style.STROKE); pt.setStrokeWidth(dp(3)); pt.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                android.graphics.Path pa = new android.graphics.Path();
+                pa.moveTo(w * 0.32f, h * 0.52f); pa.lineTo(w * 0.45f, h * 0.65f); pa.lineTo(w * 0.70f, h * 0.38f);
+                c.drawPath(pa, pt);
+            } else {
+                pt.setTextAlign(android.graphics.Paint.Align.CENTER); pt.setFakeBoldText(true); pt.setTextSize(dp(st == 2 ? 20 : 12));
+                String tx = st == 2 ? "!" : (pct < 0 ? "" : pct + "%");
+                c.drawText(tx, w / 2f, h / 2f + dp(st == 2 ? 7 : 4), pt);
+                pt.setFakeBoldText(false);
+            }
+        }
+    }
+
+    protected void cmProg(final int pct, String text) {
+        if (!cmBgBusy) { cmStage(text); return; }
+        runOnUiThread(new Runnable() { @Override public void run() { if (cmBgRing != null) cmBgRing.set(pct, 0); } });
+    }
+
+    protected void cmBgShow() {
+        try {
+            if (cmBgRing != null && cmBgRing.getParent() != null) ((ViewGroup) cmBgRing.getParent()).removeView(cmBgRing);
+            cmBgRing = new CmRing(this);
+            cmBgRing.set(-1, 0);
+            int bot = dp(92);
+            try { android.view.WindowInsets wi = getWindow().getDecorView().getRootWindowInsets(); if (wi != null) bot += wi.getSystemWindowInsetBottom(); } catch (Throwable ig) {}
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(54), dp(54), android.view.Gravity.BOTTOM | android.view.Gravity.RIGHT);
+            lp.bottomMargin = bot; lp.rightMargin = dp(16);
+            cmBgRing.setElevation(dp(10));
+            cmBgRing.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+                if (cmBgFailed && cmBgWork != null) { cmBgFailed = false; cmBgRing.set(-1, 0); pool.execute(cmBgWork); }
+            } });
+            cmBgRing.setOnLongClickListener(new View.OnLongClickListener() { @Override public boolean onLongClick(View v) {
+                if (cmBgFailed) { cmBgHide(); return true; }
+                return false;
+            } });
+            ((ViewGroup) findViewById(android.R.id.content)).addView(cmBgRing, lp);
+        } catch (Throwable e) { cmBgBusy = false; }
+    }
+
+    protected void cmBgHide() {
+        cmBgBusy = false; cmBgFailed = false;
+        try { if (cmBgRing != null && cmBgRing.getParent() != null) ((ViewGroup) cmBgRing.getParent()).removeView(cmBgRing); } catch (Throwable ig) {}
+        cmBgRing = null;
+    }
+
+    protected void cmBgFinish(String fe) {
+        if (fe == null) {
+            if (cmBgRing != null) cmBgRing.set(100, 1);
+            toast(L("تم نشر الفيديو", "Video posted"));
+            try { refresh(); } catch (Throwable ig) {}
+            getWindow().getDecorView().postDelayed(new Runnable() { @Override public void run() { cmBgHide(); } }, 1800);
+            return;
+        }
+        if (fe.indexOf("premium_required") >= 0) { cmBgHide(); openSubscriptions(); return; }
+        if (fe.indexOf("video_daily_limit") >= 0) { cmBgHide(); toast(L("وصلت إلى الحد اليومي للفيديو. رقِّ باقتك لزيادة الحد.", "You reached today's video limit. Upgrade your plan to raise it.")); return; }
+        if (fe.indexOf("tier3_required") >= 0) { cmBgHide(); toast(L("أنواع المنشور في الباقة الكاملة (4.99$).", "Post types need the Pro plan.")); openSubscriptions(); return; }
+        if (fe.indexOf("post_too_long") >= 0) { cmBgHide(); toast(L("المنشور أطول من 1000 حرف.", "Post is over 1000 characters.")); return; }
+        cmBgFailed = true;
+        if (cmBgRing != null) cmBgRing.set(0, 2);
+        toast(L("فشل الرفع. اضغط الدائرة للإعادة، أو اضغط مطولًا للإلغاء.", "Upload failed. Tap the circle to retry, or long-press to cancel."));
     }
 
     protected String cmEnc(String path) throws Exception {
