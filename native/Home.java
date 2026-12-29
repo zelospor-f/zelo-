@@ -3611,12 +3611,12 @@ public class Home extends VideoEngine {
         homeBuilt = true;
         timerH.postDelayed(sessionTick, 40L * 60 * 1000);
         captureReferral(getIntent());
-        captureInstallReferrer();
         timerH.postDelayed(new Runnable() { @Override public void run() { referralTick(true); } }, 5000);
         startNotifBadge();
         timerH.postDelayed(new Runnable() { @Override public void run() { startPush(); } }, 3000);
         timerH.postDelayed(startBanner, 4000);
-        bpPreload();
+        // تحضيرات غير لازمة لأول شاشة: بعد ظهور الصفحة لا قبلها
+        timerH.postDelayed(new Runnable() { @Override public void run() { try { captureInstallReferrer(); } catch (Throwable ignore) {} try { bpPreload(); } catch (Throwable ignore) {} } }, 1500);
         adOpenStart();
 
         getSharedPreferences("zn", MODE_PRIVATE).edit().putInt("boot", 1).apply();
