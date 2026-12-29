@@ -835,7 +835,7 @@ abstract class Compose extends Profile {
         return false;
     }
 
-    private void cmStage(final String t) {
+    protected void cmStage(final String t) {
         runOnUiThread(new Runnable() { @Override public void run() { if (cmPost != null) cmPost.setText(t); } });
     }
 
@@ -1008,7 +1008,15 @@ abstract class Compose extends Profile {
     }
 
     // رفع فيديو من Uri إلى R2 مع نسبة التقدم. يرجع {publicUrl,key}
-    protected JSONObject r2UploadVideo(Uri u, R2Progress pg) throws Exception {
+    protected JSONObject r2UploadVideo(Uri orig, R2Progress pg) throws Exception {
+        // تجهيز الفيديو: تصغير إلى 720p ونقل moov للبداية ليبدأ التشغيل فورًا. عند أي فشل يُرفع الأصلي.
+        Uri u = orig;
+        try { cmStage(L("جارٍ تجهيز الفيديو...", "Preparing video...")); u = VideoPrep.prepare(this, orig, null); } catch (Throwable ignore) { u = orig; }
+        try { return r2UploadVideo0(u, pg); }
+        finally { try { if (u != orig && "file".equals(u.getScheme())) new java.io.File(u.getPath()).delete(); } catch (Throwable ignore) {} }
+    }
+
+    private JSONObject r2UploadVideo0(Uri u, R2Progress pg) throws Exception {
         JSONObject s = new JSONObject(r2Call("{\"kind\":\"video\"}"));
         InputStream in = getContentResolver().openInputStream(u);
         long total = 0;
