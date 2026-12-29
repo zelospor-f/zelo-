@@ -455,6 +455,7 @@ public class Home extends Stories {
     }
 
     protected void vGo(int n) {
+        vRwHide();
         if (vSb != null && vPv != null && n == vPos + 1 && n == vSbPos && vSbReady) {
             int oldPos = vPos;
             boolean oldOk = vMp != null;
@@ -558,7 +559,116 @@ public class Home extends Stories {
     protected long vAdAt = 0;
     protected FrameLayout vFl, vAdLayer;
     protected View vBackV;
+    // ---------- بطاقة إعلان المكافأة الاختياري داخل عارض الفيديو ----------
+    protected View vRwCard;
+    protected int vRwSince = 0;
+    protected long vRwAt = 0;
+    protected boolean vRwBusy = false;
+    protected final Runnable vRwShowRun = new Runnable() { @Override public void run() { vRwMaybeShow(); } };
+
+    protected void vRwHide() {
+        try { vH.removeCallbacks(vRwShowRun); } catch (Throwable ignore) {}
+        try { if (vRwCard != null && vFl != null) vFl.removeView(vRwCard); } catch (Throwable ignore) {}
+        vRwCard = null;
+    }
+
+    protected void vRwMaybeShow() {
+        if (vDlg == null || vFl == null || vRwCard != null || vRwBusy || vAdOn || !vAdOk || uid == null) return;
+        if (!USE_UNITY || !UNITY_REWARD_ON) return;
+        if (vRwSince < 4) return;
+        long now = System.currentTimeMillis();
+        if (now - vRwAt < 4 * 60 * 1000L) return;
+        if (AD_COOLDOWN_MS - (now - adLastShown) > 0) return;
+        vRwAt = now;
+        vRwSince = 0;
+        final int GOLD_C = 0xFFF5C35A;
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xF50A1033);
+        bg.setCornerRadius(dp(18));
+        bg.setStroke(dp(1), GOLD_C);
+        card.setBackground(bg);
+        card.setPadding(dp(12), dp(10), dp(8), dp(10));
+        View ic = new View(this) {
+            @Override protected void onDraw(Canvas c) {
+                Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
+                pt.setColor(0xFF0A1033);
+                float w = getWidth(), h = getHeight();
+                Path pa = new Path();
+                pa.moveTo(w * 0.38f, h * 0.28f);
+                pa.lineTo(w * 0.74f, h * 0.5f);
+                pa.lineTo(w * 0.38f, h * 0.72f);
+                pa.close();
+                c.drawPath(pa, pt);
+            }
+        };
+        GradientDrawable ig = new GradientDrawable();
+        ig.setShape(GradientDrawable.OVAL);
+        ig.setColor(GOLD_C);
+        ic.setBackground(ig);
+        card.addView(ic, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t1 = txt(T("شاهد إعلانًا قصيرًا"), Color.WHITE, 14, true);
+        TextView t2 = txt(T("لتقترب من كورة جديدة"), GOLD_C, 12, false);
+        col.addView(t1);
+        col.addView(t2);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        clp.setMargins(dp(10), 0, dp(8), 0);
+        card.addView(col, clp);
+        TextView tag = txt(T("اختياري"), 0xFF0A1033, 10, true);
+        GradientDrawable tg = new GradientDrawable();
+        tg.setColor(GOLD_C);
+        tg.setCornerRadius(dp(10));
+        tag.setBackground(tg);
+        tag.setPadding(dp(8), dp(2), dp(8), dp(2));
+        card.addView(tag, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView x = txt("\u00D7", Color.WHITE, 20, true);
+        x.setGravity(Gravity.CENTER);
+        x.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { vRwHide(); } });
+        card.addView(x, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        card.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { vRewardTap(); } });
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        lp.setMargins(dp(70), 0, dp(14), dp(205));
+        card.setAlpha(0f);
+        vFl.addView(card, lp);
+        card.animate().alpha(1f).setDuration(250).start();
+        vRwCard = card;
+    }
+
+    protected void vRewardTap() {
+        if (adBusy || vRwBusy || uid == null) return;
+        long wait = AD_COOLDOWN_MS - (System.currentTimeMillis() - adLastShown);
+        if (wait > 0) {
+            long sec = (wait + 999) / 1000;
+            toast(L("انتظر " + sec + T(" ثانية قبل الإعلان التالي."), "Wait " + sec + "s before the next ad."));
+            return;
+        }
+        vRwHide();
+        vRwBusy = true;
+        adBusy = true;
+        adLastShown = System.currentTimeMillis();
+        adStatus = null;
+        adWatchBtn = null;
+        try { if (vVv != null) vVv.pause(); } catch (Exception ignore) {}
+        adInitSdk(new Runnable() { @Override public void run() { adLoadAndShow(); } });
+    }
+
+    @Override protected void adEnd() {
+        super.adEnd();
+        if (vRwBusy) {
+            vRwBusy = false;
+            try { if (vDlg != null && vVv != null && !vPaused && !vAdOn) vVv.start(); } catch (Exception ignore) {}
+        }
+    }
+
     protected void vSwipeNext() {
+        vRwHide();
+        vRwSince++;
+        vH.postDelayed(vRwShowRun, 900);
         vSinceAd++;
         if (VIDEO_INTERSTITIAL && vAdOk && !vAdOn && vSinceAd >= 8 && System.currentTimeMillis() - vAdAt > 90000L) {
             // إعلان فيديو (بيني) بين الفيديوهات ثم ننتقل للتالي
@@ -658,7 +768,7 @@ public class Home extends Stories {
         vMuted = vidPref("muted");
         final Dialog d = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         vDlg = d;
-        vAdOn = false; vSinceAd = 0; vAdOk = false; vAdLayer = null;
+        vAdOn = false; vSinceAd = 0; vAdOk = false; vAdLayer = null; vRwSince = 0; vRwCard = null; vRwBusy = false;
         if (uid != null) fetchTier(new TierCb() { @Override public void on(int tier) { vAdOk = tier < 1; } });
         FrameLayout fl = new FrameLayout(this);
         vFl = fl;
@@ -843,6 +953,7 @@ public class Home extends Stories {
         d.setContentView(fl);
         d.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override public void onDismiss(DialogInterface di) {
+                vRwHide();
                 try { vKillAds(vAdLayer); } catch (Throwable ignore) {}
                 try { vVv.stopPlayback(); } catch (Exception ignore) {}
                 try { if (vSb != null) vSb.stopPlayback(); } catch (Exception ignore) {}
