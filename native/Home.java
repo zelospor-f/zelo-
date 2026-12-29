@@ -65,21 +65,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 
-public class Home extends Stories {
-    // ---------------- شاشة الفيديو الواحدة ----------------
-    protected Dialog vDlg;
-    protected List<JSONObject> vList = new ArrayList<JSONObject>();
-    protected int vPos = 0;
-    protected VideoView vVv;
-    protected android.media.MediaPlayer vMp;
-    protected VideoView vSb;          // مشغّل احتياطي يحمّل الفيديو التالي مسبقًا (تمرير فوري)
-    protected int vSbPos = -1;
-    protected boolean vSbReady = false;
-    protected VideoView vPv;          // مشغّل احتياطي للفيديو السابق
-    protected int vPvPos = -1;
-    protected boolean vPvReady = false;
-    protected boolean vMuted = false, vPaused = false;
-    protected final android.os.Handler vH = new android.os.Handler();
+public class Home extends VideoEngine {
     protected Runnable vTick;
     protected ImageView vAvImg;
     protected TextView vAvLetter, vName, vUser, vCap, vTime, vPlay, vMute;
@@ -88,89 +74,7 @@ public class Home extends Stories {
     protected ImageView[] vIc = new ImageView[6];
     protected TextView[] vCt = new TextView[6];
     protected int vTrackW = 0;
-    protected final ExecutorService vPf = Executors.newFixedThreadPool(2);
-    protected volatile int vGen = 0;
 
-    // ملف الفيديو المخبّأ مؤقتًا (للتشغيل الفوري عند السحب)
-    protected java.io.File vCacheFile(String u) {
-        return new java.io.File(getCacheDir(), "vv_" + Integer.toHexString(u.hashCode()) + ".mp4");
-    }
-
-    // يحمّل الفيديوهات القادمة (التالي، ثم الذي بعده، ثم السابق) في الخلفية
-    protected void vPrefetch() {
-        if (vidSaveData()) return;
-        final List<String> urls = new ArrayList<String>();
-        int[] offs = { 1, 2, 3, -1 };
-        for (int k = 0; k < offs.length; k++) {
-            int q = vPos + offs[k];
-            if (q >= 0 && q < vList.size()) {
-                String u = vList.get(q).isNull("video_url") ? "" : vList.get(q).optString("video_url", "");
-                if (u.length() > 4) urls.add(u);
-            }
-        }
-        final int gen = ++vGen;
-        for (final String u : urls) {
-            vPf.execute(new Runnable() {
-                @Override public void run() {
-                    if (gen != vGen || vDlg == null) return;
-                    vFetch(u);
-                }
-            });
-        }
-    }
-
-    protected void vFetch(String u) {
-        java.io.File f = vCacheFile(u);
-        if (f.exists() && f.length() > 0) { f.setLastModified(System.currentTimeMillis()); return; }
-        java.io.File tmp = new java.io.File(f.getPath() + ".part");
-        HttpURLConnection c = null;
-        try {
-            c = (HttpURLConnection) new URL(u).openConnection();
-            c.setConnectTimeout(10000);
-            c.setReadTimeout(20000);
-            if (c.getResponseCode() != 200) return;
-            long len = c.getContentLength();
-            if (len > 40L * 1024 * 1024) return; // لا نحمّل الملفات الكبيرة مسبقًا
-            InputStream in = c.getInputStream();
-            java.io.FileOutputStream out = new java.io.FileOutputStream(tmp);
-            byte[] buf = new byte[32768];
-            int n;
-            long tot = 0;
-            while ((n = in.read(buf)) > 0) { out.write(buf, 0, n); tot += n; if (tot > 40L * 1024 * 1024) break; }
-            out.close();
-            in.close();
-            if (tot > 0 && tot <= 40L * 1024 * 1024 && (len <= 0 || tot == len)) tmp.renameTo(f);
-            else tmp.delete();
-            vTrim();
-        } catch (Exception e) {
-            try { tmp.delete(); } catch (Exception ignore) {}
-        } finally {
-            if (c != null) { try { c.disconnect(); } catch (Exception ignore) {} }
-        }
-    }
-
-    // أبقِ 8 ملفات فقط
-    protected void vTrim() {
-        try {
-            java.io.File[] fs = getCacheDir().listFiles();
-            if (fs == null) return;
-            List<java.io.File> l = new ArrayList<java.io.File>();
-            for (java.io.File x : fs) if (x.getName().startsWith("vv_") && x.getName().endsWith(".mp4")) l.add(x);
-            if (l.size() <= 12) return;
-            java.util.Collections.sort(l, new java.util.Comparator<java.io.File>() {
-                @Override public int compare(java.io.File x, java.io.File y) { return Long.compare(x.lastModified(), y.lastModified()); }
-            });
-            for (int i = 0; i < l.size() - 8; i++) l.get(i).delete();
-        } catch (Exception ignore) {}
-    }
-
-    protected void vClearCache() {
-        try {
-            java.io.File[] fs = getCacheDir().listFiles();
-            if (fs == null) return;
-            for (java.io.File x : fs) if (x.getName().startsWith("vv_")) x.delete();
-        } catch (Exception ignore) {}
-    }
 
     // الوسم على أزرار البطاقة: كائن المنشور نفسه (أو رقمه في القائمة الحالية)
     protected JSONObject tagPost(Object t) {
@@ -348,160 +252,6 @@ public class Home extends Stories {
         } }).start();
     }
 
-    // ---- تمرير فوري: مشغّل احتياطي جاهز للفيديو التالي ----
-    protected View vCover;
-    protected void vCoverHide() { try { if (vCover != null) vCover.setVisibility(View.GONE); } catch (Throwable ignore) {} }
-    protected void vCoverShow() {
-        try { if (vCover != null) vCover.setVisibility(View.VISIBLE); } catch (Throwable ignore) {}
-        vH.removeCallbacks(vCoverSafe);
-        vH.postDelayed(vCoverSafe, 1500);
-    }
-    protected final Runnable vCoverSafe = new Runnable() { @Override public void run() { vCoverHide(); } };
-
-    protected VideoView vNewVv() {
-        final VideoView v = new VideoView(this);
-        v.setOnInfoListener(new android.media.MediaPlayer.OnInfoListener() {
-            @Override public boolean onInfo(android.media.MediaPlayer mp, int what, int extra) {
-                if (what == android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && v == vVv) vCoverHide();
-                return false;
-            }
-        });
-        v.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
-            @Override public void onPrepared(android.media.MediaPlayer mp) {
-                v.setTag(mp);
-                mp.setLooping(true);
-                if (v == vVv) {
-                    vMp = mp;
-                    mp.setVolume(vMuted ? 0f : 1f, vMuted ? 0f : 1f);
-                    if (!vPaused) vVv.start();
-                    vH.postDelayed(new Runnable() { @Override public void run() { if (v == vVv) vCoverHide(); } }, 450);
-                    vPrefetch();
-                    vPreloadStandby();
-                } else if (v == vPv) {
-                    mp.setVolume(0f, 0f);
-                    vPvReady = true;
-                    try { v.seekTo(1); } catch (Exception ignore) {}
-                } else {
-                    mp.setVolume(0f, 0f);
-                    vSbReady = true;
-                    try { v.seekTo(1); } catch (Exception ignore) {}
-                }
-            }
-        });
-        v.setOnErrorListener(new android.media.MediaPlayer.OnErrorListener() {
-            @Override public boolean onError(android.media.MediaPlayer mp, int w, int e) {
-                if (v == vVv) toast(L("تعذّر تشغيل الفيديو", "Could not play the video"));
-                else if (v == vPv) { vPvReady = false; vPvPos = -1; }
-                else { vSbReady = false; vSbPos = -1; }
-                return true;
-            }
-        });
-        return v;
-    }
-
-    protected void vPreloadStandby() {
-        if (vidSaveData()) return;
-        int t = vPos + 1;
-        if (vDlg == null || vSb == null || t >= vList.size() || vSbPos == t) return;
-        String u = vList.get(t).isNull("video_url") ? "" : vList.get(t).optString("video_url", "");
-        if (u.length() < 5) return;
-        java.io.File f = vCacheFile(u);
-        vSbPos = t;
-        vSbReady = false;
-        try { vSb.stopPlayback(); } catch (Exception ignore) {}
-        vSb.setTag(null);
-        if (f.exists() && f.length() > 0) vSb.setVideoURI(android.net.Uri.fromFile(f));
-        else vSb.setVideoURI(android.net.Uri.parse(u));
-    }
-
-    protected void vPreloadPrev() {
-        if (vidSaveData()) return;
-        int t = vPos - 1;
-        if (vDlg == null || vPv == null || t < 0 || vPvPos == t) return;
-        String u = vList.get(t).isNull("video_url") ? "" : vList.get(t).optString("video_url", "");
-        if (u.length() < 5) return;
-        java.io.File f = vCacheFile(u);
-        if (!(f.exists() && f.length() > 0)) return; // السابق عادةً محفوظ بعد مشاهدته
-        vPvPos = t;
-        vPvReady = false;
-        try { vPv.stopPlayback(); } catch (Exception ignore) {}
-        vPv.setTag(null);
-        vPv.setVideoURI(android.net.Uri.fromFile(f));
-    }
-
-    protected void vSetSmall(VideoView v) {
-        v.setLayoutParams(new FrameLayout.LayoutParams(1, 1, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
-    }
-
-    protected void vResetView(VideoView v) {
-        try { v.stopPlayback(); } catch (Exception ignore) {}
-        v.setTag(null);
-        vSetSmall(v);
-    }
-
-    protected void vHold(VideoView v) {
-        try { v.pause(); } catch (Exception ignore) {}
-        Object t = v.getTag();
-        if (t instanceof android.media.MediaPlayer) { try { ((android.media.MediaPlayer) t).setVolume(0f, 0f); } catch (Exception ignore) {} }
-    }
-
-    protected void vShowCurrent() {
-        vVv.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
-        Object t = vVv.getTag();
-        vMp = t instanceof android.media.MediaPlayer ? (android.media.MediaPlayer) t : null;
-        if (vMp != null) { try { vMp.setVolume(vMuted ? 0f : 1f, vMuted ? 0f : 1f); } catch (Exception ignore) {} }
-        try { vVv.seekTo(0); } catch (Exception ignore) {}
-        try { vVv.start(); } catch (Exception ignore) {}
-    }
-
-    protected void vGo(int n) {
-        vRwHide();
-        if (vSb != null && vPv != null && n == vPos + 1 && n == vSbPos && vSbReady) {
-            int oldPos = vPos;
-            boolean oldOk = vMp != null;
-            vPos = n;
-            vLoadMeta();
-            VideoView old = vVv, oldPrev = vPv;
-            vVv = vSb;
-            vPv = old;
-            vSb = oldPrev;
-            vPvPos = oldOk ? oldPos : -1;
-            vPvReady = oldOk;
-            vHold(old);
-            vSetSmall(old);
-            vResetView(oldPrev);
-            vSbPos = -1;
-            vSbReady = false;
-            vShowCurrent(); vCoverHide();
-            vPrefetch();
-            vPreloadStandby();
-            return;
-        }
-        if (vSb != null && vPv != null && n == vPos - 1 && n == vPvPos && vPvReady) {
-            int oldPos = vPos;
-            boolean oldOk = vMp != null;
-            vPos = n;
-            vLoadMeta();
-            VideoView old = vVv, oldNext = vSb;
-            vVv = vPv;
-            vSb = old;
-            vPv = oldNext;
-            vSbPos = oldOk ? oldPos : -1;
-            vSbReady = oldOk;
-            vHold(old);
-            vSetSmall(old);
-            vResetView(oldNext);
-            vPvPos = -1;
-            vPvReady = false;
-            vShowCurrent(); vCoverHide();
-            vPrefetch();
-            vPreloadPrev();
-            return;
-        }
-        vPos = n;
-        vLoad();
-        vPreloadPrev();
-    }
 
     protected void vLoadMeta() {
         if (vPos < 0 || vPos >= vList.size()) return;
@@ -527,43 +277,17 @@ public class Home extends Stories {
         recordView(o, stats.get(String.valueOf(o.optLong("id"))) == null ? new int[] { 0, 0, 0, 0 } : stats.get(String.valueOf(o.optLong("id"))));
     }
 
-    protected void vLoad() {
-        if (vPos < 0 || vPos >= vList.size()) return;
-        vLoadMeta();
-        JSONObject o = vList.get(vPos);
-        vMp = null;
-        vCoverShow();
-        vVv.stopPlayback();
-        String vuLoad = o.optString("video_url", "");
-        java.io.File vcf = vCacheFile(vuLoad);
-        if (vcf.exists() && vcf.length() > 0) { vcf.setLastModified(System.currentTimeMillis()); vVv.setVideoURI(android.net.Uri.fromFile(vcf)); }
-        else vVv.setVideoURI(android.net.Uri.parse(vuLoad));
-        if (vcf.exists() && vcf.length() > 0) vPrefetch();
-        // مراقب: إن لم يبدأ الفيديو خلال 7 ثوانٍ نعيد المحاولة مرة واحدة
-        final int wPos = vPos; final String wUrl = vuLoad; final VideoView wV = vVv;
-        vH.postDelayed(new Runnable() { @Override public void run() {
-            try {
-                if (vDlg != null && vVv == wV && vPos == wPos && vMp == null && !vAdOn) {
-                    wV.stopPlayback();
-                    wV.setVideoURI(android.net.Uri.parse(wUrl));
-                }
-            } catch (Throwable ignore) {}
-        } }, 7000);
-    }
 
     // ---------- صفحة إعلان بين الفيديوهات (هادئة: تمرير لتجاوزها) ----------
     // true = إعلان فيديو بيني بين الفيديوهات (كل 8 فيديوهات)، false = صفحة بانر قابلة للتمرير
     protected static final boolean VIDEO_INTERSTITIAL = false;
     protected int vSinceAd = 0;
-    protected boolean vAdOk = false, vAdOn = false;
     protected long vAdAt = 0;
-    protected FrameLayout vFl, vAdLayer;
     protected View vBackV;
     // ---------- بطاقة إعلان المكافأة الاختياري داخل عارض الفيديو ----------
     protected View vRwCard;
     protected int vRwSince = 0;
     protected long vRwAt = 0;
-    protected boolean vRwBusy = false;
     protected final Runnable vRwShowRun = new Runnable() { @Override public void run() { vRwMaybeShow(); } };
 
     protected void vRwHide() {
@@ -957,6 +681,7 @@ public class Home extends Stories {
             @Override public void run() {
                 try {
                     int dur = vVv.getDuration(), pos = vVv.getCurrentPosition();
+                    vWatch(pos);
                     if (dur > 0 && vTrackW > 0) {
                         vFill.getLayoutParams().width = (int) ((long) vTrackW * pos / dur);
                         vFill.requestLayout();
