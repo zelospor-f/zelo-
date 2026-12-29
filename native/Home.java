@@ -581,6 +581,22 @@ public class Home extends Stories {
         if (AD_COOLDOWN_MS - (now - adLastShown) > 0) return;
         vRwAt = now;
         vRwSince = 0;
+        // نسأل الخادم عن حدّ الساعة واليوم؛ لا نعرض البطاقة إن امتلأ أحدهما
+        pool.execute(new Runnable() { @Override public void run() {
+            final JSONObject pr = adGetProgress();
+            boolean ok = true;
+            if (pr != null && pr.has("hour_limit")) {
+                int hl = pr.optInt("hour_limit", 0), hc = pr.optInt("hour_count", 0);
+                int dl = pr.optInt("day_limit", 0), dc = pr.optInt("day_count", 0);
+                if ((hl > 0 && hc >= hl) || (dl > 0 && dc >= dl)) ok = false;
+            }
+            if (!ok) return;
+            runOnUiThread(new Runnable() { @Override public void run() { vRwBuild(); } });
+        } });
+    }
+
+    protected void vRwBuild() {
+        if (vDlg == null || vFl == null || vRwCard != null || vRwBusy || vAdOn) return;
         final int GOLD_C = 0xFFF5C35A;
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
