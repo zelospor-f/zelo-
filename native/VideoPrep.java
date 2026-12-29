@@ -36,6 +36,9 @@ public final class VideoPrep {
 
     public interface Note { void on(String stage); }
 
+    // وصف مختصر لآخر تجهيز (للتشخيص أثناء الاختبار)
+    public static volatile String last = "";
+
     private static final long SKIP_BELOW = 6L * 1024 * 1024; // ملف أصغر من 6MB ومقاسه صغير: لا نعيد ترميزه
 
     // يرجع Uri للملف الجاهز (ملف في cache) أو الأصلي إن فشل شيء
@@ -70,6 +73,7 @@ public final class VideoPrep {
             int shortSide = Math.min(w, h);
 
             File current = raw;
+            String how = "أصلي " + (raw.length() / 104857) / 10.0 + "MB " + w + "x" + h;
             boolean needReencode = shortSide <= 0 || shortSide > 730 || raw.length() > SKIP_BELOW * 2;
             if (shortSide > 0 && shortSide <= 730 && raw.length() <= SKIP_BELOW) needReencode = false;
 
@@ -82,15 +86,19 @@ public final class VideoPrep {
                 else outH = 0;
                 if (encode(act, raw, enc, outH) && enc.length() > 10000 && enc.length() < raw.length()) {
                     current = enc;
-                }
+                    how = "ضغط " + (raw.length() / 104857) / 10.0 + "→" + (enc.length() / 104857) / 10.0 + "MB";
+                } else how += " (فشل الضغط)";
             }
             // 2) moov إلى البداية
             File fast = new File(dir, "up_" + id + ".mp4");
             try {
-                if (faststart(current, fast)) current = fast;
-            } catch (Throwable ignore) {}
+                if (faststart(current, fast)) { current = fast; how += " + سريع"; }
+                else how += " (بدون تعديل البداية)";
+            } catch (Throwable e) { how += " (خطأ بداية: " + e.getClass().getSimpleName() + ")"; }
+            last = how;
             return Uri.fromFile(current);
         } catch (Throwable e) {
+            last = "فشل التجهيز: " + e.getClass().getSimpleName();
             return src;
         }
     }

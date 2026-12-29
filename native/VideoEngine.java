@@ -395,7 +395,8 @@ public abstract class VideoEngine extends Stories {
         if (vcf.exists() && vcf.length() > 0) { vcf.setLastModified(System.currentTimeMillis()); vVv.setVideoURI(android.net.Uri.fromFile(vcf)); }
         else vVv.setVideoURI(android.net.Uri.parse(vuLoad));
         // نبدأ تحميل الفيديوهات التالية مبكرًا دون انتظار جاهزية الحالي
-        vH.postDelayed(new Runnable() { @Override public void run() { if (vDlg != null) vPrefetch(); } }, (vcf.exists() && vcf.length() > 0) ? 0 : 1200);
+        // لا نزاحم الفيديو الحالي على الشبكة: التحميل المسبق للتالي يبدأ بعد جاهزية الحالي (في onPrepared)
+        if (vcf.exists() && vcf.length() > 0) vH.post(new Runnable() { @Override public void run() { if (vDlg != null) vPrefetch(); } });
         // مراقب: إن لم يبدأ الفيديو خلال 5 ثوانٍ نعيد المحاولة مرة واحدة
         final int wPos = vPos; final String wUrl = vuLoad; final VideoView wV = vVv;
         vH.postDelayed(new Runnable() { @Override public void run() {
@@ -405,7 +406,7 @@ public abstract class VideoEngine extends Stories {
                     wV.setVideoURI(android.net.Uri.parse(wUrl));
                 }
             } catch (Throwable ignore) {}
-        } }, 5000);
+        } }, 15000);
     }
 
     protected boolean vAdOk = false, vAdOn = false;

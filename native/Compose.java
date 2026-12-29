@@ -1011,7 +1011,7 @@ abstract class Compose extends Profile {
     protected JSONObject r2UploadVideo(Uri orig, R2Progress pg) throws Exception {
         // تجهيز الفيديو: تصغير إلى 720p ونقل moov للبداية ليبدأ التشغيل فورًا. عند أي فشل يُرفع الأصلي.
         Uri u = orig;
-        try { cmStage(L("جارٍ تجهيز الفيديو...", "Preparing video...")); u = VideoPrep.prepare(this, orig, null); } catch (Throwable ignore) { u = orig; }
+        try { cmStage(L("جارٍ تجهيز الفيديو...", "Preparing video...")); u = VideoPrep.prepare(this, orig, null); final String note = VideoPrep.last; runOnUiThread(new Runnable() { @Override public void run() { toast(note); } }); } catch (Throwable ignore) { u = orig; }
         try { return r2UploadVideo0(u, pg); }
         finally { try { if (u != orig && "file".equals(u.getScheme())) new java.io.File(u.getPath()).delete(); } catch (Throwable ignore) {} }
     }
