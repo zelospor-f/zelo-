@@ -1127,10 +1127,79 @@ abstract class Base extends Activity {
         } catch (Throwable e) { return null; }
     }
 
+    // ---------- تخزين الصور على الهاتف (يبقى بعد إغلاق التطبيق) ----------
+    protected static boolean imgTrimmed = false;
+    protected java.io.File imgDisk(String u) {
+        try {
+            if (u == null || !u.startsWith("http")) return null;
+            java.io.File d = new java.io.File(getCacheDir(), "imgc");
+            if (!d.exists()) d.mkdirs();
+            byte[] h = java.security.MessageDigest.getInstance("MD5").digest(u.getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : h) sb.append(String.format("%02x", b));
+            return new java.io.File(d, sb.toString());
+        } catch (Exception e) { return null; }
+    }
+    protected byte[] imgReadFile(java.io.File f) {
+        try {
+            java.io.FileInputStream in = new java.io.FileInputStream(f);
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            in.close();
+            return bo.toByteArray();
+        } catch (Exception e) { return null; }
+    }
+    protected Bitmap imgDecode(byte[] bytes) {
+        try {
+            if (bytes == null || bytes.length == 0) return null;
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
+            int ss = 1;
+            while (o.outWidth / (ss * 2) >= 1080) ss *= 2;
+            BitmapFactory.Options o2 = new BitmapFactory.Options();
+            o2.inSampleSize = ss;
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o2);
+        } catch (Throwable e) { return null; }
+    }
+    // يحذف الصور الأقدم من 30 يومًا، وإن زاد الحجم عن 80MB يحذف الأقدم حتى 60MB
+    protected void imgTrim() {
+        try {
+            java.io.File[] fs = new java.io.File(getCacheDir(), "imgc").listFiles();
+            if (fs == null) return;
+            long now = System.currentTimeMillis(), total = 0;
+            List<java.io.File> keep = new ArrayList<java.io.File>();
+            for (java.io.File f : fs) {
+                if (now - f.lastModified() > 30L * 24 * 3600 * 1000) { f.delete(); continue; }
+                total += f.length();
+                keep.add(f);
+            }
+            if (total <= 80L * 1024 * 1024) return;
+            java.util.Collections.sort(keep, new java.util.Comparator<java.io.File>() {
+                @Override public int compare(java.io.File x, java.io.File y) { return Long.compare(x.lastModified(), y.lastModified()); }
+            });
+            for (java.io.File f : keep) {
+                if (total <= 60L * 1024 * 1024) break;
+                total -= f.length();
+                f.delete();
+            }
+        } catch (Exception ignore) {}
+    }
+
     protected void loadImage(final String u, final ImageView iv) {
         iv.setTag(u);
         Bitmap hit = cache.get(u);
         if (hit != null) { iv.setImageBitmap(hit); return; }
+        if (!imgTrimmed) { imgTrimmed = true; pool.execute(new Runnable() { @Override public void run() { imgTrim(); } }); }
+        final java.io.File df = imgDisk(u);
+        // صورة صغيرة محفوظة على الهاتف: نعرضها فورًا بلا مربع مؤقت
+        if (df != null && df.exists() && df.length() > 0 && df.length() <= 150 * 1024
+                && System.currentTimeMillis() - df.lastModified() < 30L * 24 * 3600 * 1000) {
+            Bitmap sb0 = imgDecode(imgReadFile(df));
+            if (sb0 != null) { cache.put(u, sb0); iv.setImageBitmap(sb0); return; }
+        }
         iv.setImageDrawable(new ColorDrawable(0xFF1B2766));
         if (u != null && u.startsWith("data:image/svg+xml")) {
             final Bitmap sb = svgCardBitmap(u);
@@ -1140,25 +1209,32 @@ abstract class Base extends Activity {
         pool.execute(new Runnable() {
             @Override public void run() {
                 try {
-                    HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
-                    c.setConnectTimeout(15000);
-                    c.setReadTimeout(20000);
-                    InputStream in = c.getInputStream();
-                    ByteArrayOutputStream bo = new ByteArrayOutputStream();
-                    byte[] buf = new byte[16384];
-                    int n;
-                    while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
-                    in.close();
-                    byte[] bytes = bo.toByteArray();
-                    BitmapFactory.Options o = new BitmapFactory.Options();
-                    o.inJustDecodeBounds = true;
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
-                    int ss = 1;
-                    while (o.outWidth / (ss * 2) >= 1080) ss *= 2;
-                    BitmapFactory.Options o2 = new BitmapFactory.Options();
-                    o2.inSampleSize = ss;
-                    final Bitmap bm = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o2);
+                    byte[] bytes = null;
+                    if (df != null && df.exists() && df.length() > 0 && System.currentTimeMillis() - df.lastModified() < 30L * 24 * 3600 * 1000) bytes = imgReadFile(df);
+                    Bitmap fromDisk = bytes == null ? null : imgDecode(bytes);
+                    if (fromDisk == null) {
+                        HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+                        c.setConnectTimeout(15000);
+                        c.setReadTimeout(20000);
+                        InputStream in = c.getInputStream();
+                        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                        byte[] buf = new byte[16384];
+                        int n;
+                        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                        in.close();
+                        bytes = bo.toByteArray();
+                    }
+                    final Bitmap bm = fromDisk != null ? fromDisk : imgDecode(bytes);
                     if (bm == null) { loadImageFailed(u, iv); return; }
+                    if (fromDisk == null && df != null) {
+                        try {
+                            java.io.File tmp = new java.io.File(df.getParentFile(), df.getName() + ".tmp");
+                            java.io.FileOutputStream fo = new java.io.FileOutputStream(tmp);
+                            fo.write(bytes);
+                            fo.close();
+                            if (!tmp.renameTo(df)) tmp.delete();
+                        } catch (Exception ignore) {}
+                    }
                     cache.put(u, bm);
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
