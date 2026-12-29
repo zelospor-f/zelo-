@@ -203,10 +203,21 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
               <style name="ZeloTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
-                  <item name="android:windowBackground">@color/ic_launcher_background</item>
+                  <item name="android:windowBackground">@drawable/splash_bg</item>
                   <item name="android:colorBackground">@color/ic_launcher_background</item>
               </style>
           </resources>
+          EOF
+
+          mkdir -p $APP_DIR/app/src/main/res/drawable
+          cat > $APP_DIR/app/src/main/res/drawable/splash_bg.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@color/ic_launcher_background" />
+              <item android:gravity="center" android:width="160dp" android:height="160dp">
+                  <bitmap android:src="@mipmap/ic_launcher_foreground" android:gravity="fill" />
+              </item>
+          </layer-list>
           EOF
 
           mkdir -p $APP_DIR/app/src/main/res/drawable
