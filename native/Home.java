@@ -668,7 +668,10 @@ public class Home extends Stories {
     protected void vSwipeNext() {
         vRwHide();
         vRwSince++;
+        vSwipeNext0();
         vH.postDelayed(vRwShowRun, 900);
+    }
+    protected void vSwipeNext0() {
         vSinceAd++;
         if (VIDEO_INTERSTITIAL && vAdOk && !vAdOn && vSinceAd >= 8 && System.currentTimeMillis() - vAdAt > 90000L) {
             // إعلان فيديو (بيني) بين الفيديوهات ثم ننتقل للتالي
