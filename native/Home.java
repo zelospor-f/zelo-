@@ -498,7 +498,7 @@ public class Home extends VideoEngine {
                     if (nat && vAdOn && vAdLayer == lay && av.getVisibility() != View.VISIBLE) vAdClose(true, target);
                     if (!nat && vAdOn && vAdLayer == lay && av instanceof ViewGroup && ((ViewGroup) av).getChildCount() == 0) vAdClose(true, target);
                 } catch (Exception ignore) {}
-            } }, nat ? 11000 : 3000);
+            } }, nat ? 4500 : 3000);
         } catch (Throwable t) {
             vAdOn = false;
             vGo(target);
