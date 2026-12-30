@@ -315,7 +315,7 @@ abstract class Base extends Activity {
             sb.append(" \uFFFC");
             sb.setSpan(new android.text.style.ImageSpan(pill, android.text.style.ImageSpan.ALIGN_BOTTOM), b + 1, b + 2, 0);
         }
-        v.setTextDirection(View.TEXT_DIRECTION_RTL);
+        v.setTextDirection(tDir());
         v.setText(sb);
     }
     protected CharSequence nameChk(String name, String uid2) {
@@ -391,6 +391,9 @@ abstract class Base extends Activity {
     protected long t0;
 
     protected abstract boolean isRtlLang();
+    // اتجاه الواجهة يتبع اللغة: يمين لليسار للعربية والفارسية، ويسار لليمين لغيرها
+    protected int lDir() { return isRtlLang() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR; }
+    protected int tDir() { return isRtlLang() ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_FIRST_STRONG; }
     protected abstract boolean isAr();
     protected abstract String L(String ar, String en);
     protected abstract String T(String ar);
@@ -1316,7 +1319,7 @@ abstract class Base extends Activity {
         d.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, full ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT);
         d.getWindow().setGravity(full ? Gravity.TOP : Gravity.BOTTOM);
         d.getWindow().setBackgroundDrawable(new ColorDrawable(full ? NAVY : 0xCC000000));
-        d.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        d.getWindow().getDecorView().setLayoutDirection(lDir());
         return d;
     }
 

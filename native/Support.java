@@ -241,7 +241,7 @@ abstract class Support extends Base {
         d.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         d.getWindow().setGravity(Gravity.BOTTOM);
         d.getWindow().setBackgroundDrawable(new ColorDrawable(0xCC000000));
-        d.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        d.getWindow().getDecorView().setLayoutDirection(lDir());
         d.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override public void onDismiss(DialogInterface x) { flushSupportNotify(); loadBalance(); }
         });
@@ -579,7 +579,7 @@ abstract class Support extends Base {
         d.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         d.getWindow().setGravity(Gravity.BOTTOM);
         d.getWindow().setBackgroundDrawable(new ColorDrawable(0xCC000000));
-        d.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        d.getWindow().getDecorView().setLayoutDirection(lDir());
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(18), dp(14), dp(18), navH() + dp(10));
@@ -755,7 +755,7 @@ abstract class Support extends Base {
         final Dialog d = new Dialog(this, android.R.style.Theme_Material_NoActionBar);
         d.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         d.getWindow().setBackgroundDrawable(new ColorDrawable(NAVY));
-        d.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        d.getWindow().getDecorView().setLayoutDirection(lDir());
         final LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16), statusH() + dp(8), dp(16), 0);

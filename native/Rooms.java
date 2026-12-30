@@ -1159,7 +1159,7 @@ abstract class Rooms extends Stats {
             LinearLayout root = new LinearLayout(rmThis());
             root.setOrientation(LinearLayout.VERTICAL);
             root.setBackground(rbg(NAVY, 0x22FFFFFF, 22));
-            root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            root.setLayoutDirection(lDir());
             root.setPadding(dp(16), dp(16), dp(16), dp(16) + navH());
             TextView h = txt(L("إرسال صورة أو فيديو", "Send a photo or video"), GOLD, 17, true);
             h.setGravity(Gravity.CENTER);

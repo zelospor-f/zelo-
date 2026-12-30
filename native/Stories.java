@@ -394,7 +394,7 @@ abstract class Stories extends FollowList {
         if (stPw != null && stPw.isShowing()) { stPw.dismiss(); return; }
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(lDir());
         box.setBackground(rbg(0xFF141B55, 0x8CF5C35A, 22));
         box.setPadding(dp(8), dp(8), dp(8), dp(8));
         View[] cells = {
@@ -486,7 +486,7 @@ abstract class Stories extends FollowList {
 
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        head.setLayoutDirection(lDir());
         FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
         hl.setMargins(dp(12), statusH() + dp(20), dp(12), 0);
         LinearLayout nameBox = new LinearLayout(this);
@@ -543,7 +543,7 @@ abstract class Stories extends FollowList {
         bottom.addView(lz, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         bottom.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         LinearLayout rz = new LinearLayout(this);
-        rz.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        rz.setLayoutDirection(lDir());
         rz.setGravity(Gravity.CENTER_VERTICAL);
         ImageView eye = new ImageView(this);
         eye.setScaleType(ImageView.ScaleType.CENTER);
@@ -908,7 +908,7 @@ abstract class Stories extends FollowList {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(rbg(NAVY, 0x22FFFFFF, 22));
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setLayoutDirection(lDir());
         root.setPadding(dp(16), dp(16), dp(16), dp(16) + navH());
         TextView h = tv(GOLD, 17, true);
         h.setText(L("ستوري جديد", "New story"));
@@ -1012,7 +1012,7 @@ abstract class Stories extends FollowList {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackground(rbg(NAVY, 0x22FFFFFF, 22));
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(lDir());
         box.setPadding(dp(16), dp(16), dp(16), dp(16) + navH());
         TextView h = tv(GOLD, 17, true);
         h.setText(L("قص الفيديو", "Trim video"));
@@ -1170,7 +1170,7 @@ abstract class Stories extends FollowList {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackground(rbg(NAVY, 0x22FFFFFF, 22));
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(lDir());
         box.setPadding(dp(16), dp(16), dp(16), dp(16) + navH());
         TextView h = tv(GOLD, 17, true);
         h.setText(L("ستوري جديد", "New story"));

@@ -325,7 +325,7 @@ public class Home extends VideoEngine {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        card.setLayoutDirection(lDir());
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xF50A1033);
         bg.setCornerRadius(dp(18));
@@ -602,7 +602,7 @@ public class Home extends VideoEngine {
         // الأسفل: الناشر والوصف
         LinearLayout info = new LinearLayout(this);
         info.setOrientation(LinearLayout.VERTICAL);
-        info.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        info.setLayoutDirection(lDir());
         LinearLayout who = new LinearLayout(this);
         who.setGravity(Gravity.CENTER_VERTICAL);
         FrameLayout av = new FrameLayout(this);
@@ -1562,12 +1562,12 @@ public class Home extends VideoEngine {
             SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss");
             f.setTimeZone(TimeZone.getTimeZone("UTC"));
             Date d = f.parse(iso.substring(0, 19));
-            if (!wantDay) return new SimpleDateFormat("HH:mm").format(d);
+            if (!wantDay) return new SimpleDateFormat("HH:mm", isRtlLang() ? java.util.Locale.getDefault() : java.util.Locale.US).format(d);
             SimpleDateFormat day = new SimpleDateFormat("yyyyMMdd");
             String a = day.format(d), b = day.format(new Date()), c2 = day.format(new Date(System.currentTimeMillis() + 86400000L));
-            if (a.equals(b)) return "اليوم";
-            if (a.equals(c2)) return "غدًا";
-            return new SimpleDateFormat("dd/MM").format(d);
+            if (a.equals(b)) return L("اليوم\u200F", "Today");
+            if (a.equals(c2)) return L("غدًا", "Tomorrow");
+            return new SimpleDateFormat("dd/MM", isRtlLang() ? java.util.Locale.getDefault() : java.util.Locale.US).format(d);
         } catch (Exception e) {
             return "";
         }
@@ -1749,11 +1749,11 @@ public class Home extends VideoEngine {
                     }
                 });
                 LinearLayout line = new LinearLayout(this);
-                line.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+                line.setLayoutDirection(lDir());
                 line.setGravity(Gravity.CENTER_VERTICAL);
                 line.setPadding(dp(10), 0, dp(10), 0);
                 TextView t1 = tv(Color.WHITE, 12, true);
-                t1.setTextDirection(View.TEXT_DIRECTION_RTL);
+                t1.setTextDirection(tDir());
                 t1.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
                 t1.setText((i == 1 ? lab[1] : lab[i]) + (pick == i ? " 📌" : "") + (mineSel == i ? L(" · صوتك", " · your vote") : ""));
                 line.addView(t1, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -2329,7 +2329,7 @@ public class Home extends VideoEngine {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackgroundColor(NAVY);
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(lDir());
         box.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets ins) {
                 v.setPadding(0, ins.getSystemWindowInsetTop(), 0, ins.getSystemWindowInsetBottom());
@@ -2718,7 +2718,7 @@ public class Home extends VideoEngine {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(NAVY);
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setLayoutDirection(lDir());
         final int[] tier = { 0 };
         fetchTier(new TierCb() { @Override public void on(int t) { tier[0] = t; } });
 
@@ -3623,7 +3623,7 @@ public class Home extends VideoEngine {
 
         FrameLayout outer = new FrameLayout(this);
         outer.setBackgroundColor(NAVY);
-        outer.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        outer.setLayoutDirection(lDir());
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);

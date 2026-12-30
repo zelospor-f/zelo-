@@ -1227,7 +1227,7 @@ abstract class Compose extends Profile {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(rbg(NAVY, 0x22FFFFFF, 22));
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setLayoutDirection(lDir());
         root.setPadding(dp(16), dp(16), dp(16), dp(16) + navH());
         TextView h = tv(GOLD, 17, true);
         h.setText(L("الكاميرا", "Camera"));
@@ -1260,7 +1260,7 @@ abstract class Compose extends Profile {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(rbg(NAVY, 0x22FFFFFF, 22));
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setLayoutDirection(lDir());
         root.setPadding(dp(16), dp(16), dp(16), dp(16) + navH());
         TextView h = tv(GOLD, 17, true);
         h.setText(L("الصورة الشخصية", "Profile photo"));
@@ -1431,7 +1431,7 @@ abstract class Compose extends Profile {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(NAVY);
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setLayoutDirection(lDir());
         root.setPadding(dp(14), statusH() + dp(10), dp(14), dp(14) + navH());
         TextView h = tv(GOLD, 18, true);
         h.setText(L("✂️ قصّ الفيديو", "✂️ Trim video"));
