@@ -1104,7 +1104,24 @@ abstract class Compose extends Profile {
         // تجهيز الفيديو: تصغير إلى 720p ونقل moov للبداية ليبدأ التشغيل فورًا. عند أي فشل يُرفع الأصلي.
         Uri u = orig;
         try { cmStage(L("جارٍ تجهيز الفيديو...", "Preparing video...")); u = VideoPrep.prepare(this, orig, null); } catch (Throwable ignore) { u = orig; }
-        try { return r2UploadVideo0(u, pg); }
+        try {
+            JSONObject res = r2UploadVideo0(u, pg);
+            // نحتفظ بنسخة من الفيديو المرفوع في ذاكرة المشغّل ليُفتح فورًا عند صاحبه
+            try {
+                String pu = res.optString("publicUrl", "");
+                if (u != orig && "file".equals(u.getScheme()) && pu.length() > 4) {
+                    java.io.File dst = new java.io.File(getCacheDir(), "vv_" + Integer.toHexString(pu.hashCode()) + ".mp4");
+                    java.io.File tmp = new java.io.File(dst.getPath() + ".part");
+                    java.io.InputStream in = new java.io.FileInputStream(new java.io.File(u.getPath()));
+                    java.io.OutputStream out = new java.io.FileOutputStream(tmp);
+                    byte[] b = new byte[64 * 1024]; int n;
+                    while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                    out.close(); in.close();
+                    if (!tmp.renameTo(dst)) tmp.delete();
+                }
+            } catch (Throwable ignore) {}
+            return res;
+        }
         finally { try { if (u != orig && "file".equals(u.getScheme())) new java.io.File(u.getPath()).delete(); } catch (Throwable ignore) {} }
     }
 
