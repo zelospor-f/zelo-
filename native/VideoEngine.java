@@ -333,9 +333,14 @@ public abstract class VideoEngine extends Stories {
         try { vVv.start(); } catch (Exception ignore) {}
     }
 
+    // يتأكد أن المشغّل الاحتياطي ما زال حيًّا (بعد إعلان المكافأة قد تُدمَّر الواجهة فيبقى مشغّلًا ميتًا يعرض شاشة فارغة)
+    protected boolean vViewAlive(VideoView v) {
+        try { return v != null && v.getDuration() > 0; } catch (Throwable t) { return false; }
+    }
+
     protected void vGo(int n) {
         vRwHide();
-        if (vSb != null && vPv != null && n == vPos + 1 && n == vSbPos && vSbReady) {
+        if (vSb != null && vPv != null && n == vPos + 1 && n == vSbPos && vSbReady && vViewAlive(vSb)) {
             int oldPos = vPos;
             boolean oldOk = vMp != null;
             vPos = n;
@@ -356,7 +361,7 @@ public abstract class VideoEngine extends Stories {
             vPreloadStandby();
             return;
         }
-        if (vSb != null && vPv != null && n == vPos - 1 && n == vPvPos && vPvReady) {
+        if (vSb != null && vPv != null && n == vPos - 1 && n == vPvPos && vPvReady && vViewAlive(vPv)) {
             int oldPos = vPos;
             boolean oldOk = vMp != null;
             vPos = n;
