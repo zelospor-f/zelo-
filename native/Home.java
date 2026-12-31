@@ -526,7 +526,7 @@ public class Home extends VideoEngine {
         if (uid != null) fetchTier(new TierCb() { @Override public void on(int tier) { vAdOk = tier < 1; } });
         FrameLayout fl = new FrameLayout(this);
         vFl = fl;
-        fl.setBackgroundColor(Color.BLACK);
+        fl.setBackgroundColor(NAVY);
         fl.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         vPv = vNewVv();
         vPvPos = -1;
@@ -539,7 +539,7 @@ public class Home extends VideoEngine {
         vVv = vNewVv();
         fl.addView(vVv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
         vCover = new View(this);
-        vCover.setBackgroundColor(Color.BLACK);
+        vCover.setBackgroundColor(NAVY);
         fl.addView(vCover, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // طبقة اللمس: نقرة = إيقاف/تشغيل، سحب = الفيديو التالي/السابق

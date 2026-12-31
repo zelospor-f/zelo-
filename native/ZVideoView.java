@@ -186,7 +186,10 @@ public class ZVideoView extends FrameLayout {
         int fw = w, fh = h;
         if (vw > 0 && vh > 0 && w > 0 && h > 0) {
             float ar = vw * par / vh;
-            if ((float) w / h > ar) { fh = h; fw = Math.max(1, Math.round(h * ar)); }
+            // الفيديو العمودي (قريب من 9:16) يملأ الشاشة بقصّ بسيط؛ الأفقي والمربع يبقى بنسبته في المنتصف
+            boolean fill = ar <= 0.65f;
+            boolean wider = (float) w / h > ar;
+            if (wider != fill) { fh = h; fw = Math.max(1, Math.round(h * ar)); }
             else { fw = w; fh = Math.max(1, Math.round(w / ar)); }
         }
         int x = (w - fw) / 2, y = (h - fh) / 2;
