@@ -153,6 +153,11 @@ public class ZVideoView extends FrameLayout {
     public void pause() { try { if (player != null) player.setPlayWhenReady(false); } catch (Throwable ignore) {} }
     public void seekTo(int ms) { try { if (player != null) player.seekTo(ms); } catch (Throwable ignore) {} }
 
+    // يعيد رسم الإطار الحالي (بعد العودة من خلفية التطبيق وهو متوقف)
+    public void refreshFrame() {
+        try { if (player != null) player.seekTo(player.getCurrentPosition()); } catch (Throwable ignore) {}
+    }
+
     public boolean isPlaying() { try { return player != null && player.isPlaying(); } catch (Throwable t) { return false; } }
 
     public int getDuration() {
@@ -187,7 +192,7 @@ public class ZVideoView extends FrameLayout {
         if (vw > 0 && vh > 0 && w > 0 && h > 0) {
             float ar = vw * par / vh;
             // الفيديو العمودي (قريب من 9:16) يملأ الشاشة بقصّ بسيط؛ الأفقي والمربع يبقى بنسبته في المنتصف
-            boolean fill = ar <= 0.65f;
+            boolean fill = ar <= 0.82f;
             boolean wider = (float) w / h > ar;
             if (wider != fill) { fh = h; fw = Math.max(1, Math.round(h * ar)); }
             else { fw = w; fh = Math.max(1, Math.round(w / ar)); }

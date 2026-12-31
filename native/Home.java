@@ -267,6 +267,7 @@ public class Home extends VideoEngine {
         if (ph != null) { vAvImg.setVisibility(View.VISIBLE); loadImage(ph, vAvImg); } else { vAvImg.setTag(null); vAvImg.setVisibility(View.GONE); }
         vCap.setText(o.optString("content", ""));
         vBindCounts();
+        vUpdateFollow();
         vPaused = false;
         vPlay.setText("❚❚");
         vFill.getLayoutParams().width = 0;
@@ -414,6 +415,116 @@ public class Home extends VideoEngine {
     @Override protected void onResume() {
         super.onResume();
         try { if (vDlg != null && vDlg.isShowing() && vVv != null && !vPaused && !vAdOn && !vRwBusy) vVv.start(); } catch (Throwable ignore) {}
+        try {
+            if (vDlg != null && vDlg.isShowing() && vVv != null) vH.postDelayed(new Runnable() { @Override public void run() { try { if (vVv != null) vVv.refreshFrame(); } catch (Throwable ignore) {} } }, 350);
+        } catch (Throwable ignore) {}
+    }
+
+    // ---------- زر المتابعة داخل البطاقة الجانبية + فتح ملف الناشر ----------
+    protected LinearLayout vFollowBox;
+    protected FollowIc vFollowIc;
+    protected TextView vFollowTx;
+    protected boolean vProfPaused = false;
+    protected long vProfAt = 0;
+
+    protected static class FollowIc extends View {
+        boolean on = false;
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        FollowIc(Context c) { super(c); }
+        void set(boolean f) { on = f; invalidate(); }
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight();
+            float s = Math.min(w, h) / 40f;
+            c.save();
+            c.translate((w - 40f * s) / 2f, (h - 40f * s) / 2f);
+            c.scale(s, s);
+            if (on) {
+                p.setStyle(Paint.Style.FILL); p.setColor(0x30F5C35A);
+                c.drawCircle(20, 20, 19, p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1f); p.setColor(0x96F5C35A);
+                c.drawCircle(20, 20, 19, p);
+            }
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(2.2f);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            p.setColor(0xFFF5C35A);
+            c.drawCircle(17, 14, 5.2f, p);
+            c.drawArc(new RectF(6, 22, 28, 44), 180, 180, false, p);
+            if (!on) {
+                c.drawLine(31, 12, 31, 22, p);
+                c.drawLine(26, 17, 36, 17, p);
+            } else {
+                Path ck = new Path();
+                ck.moveTo(26.5f, 17f); ck.lineTo(29.5f, 20f); ck.lineTo(35.5f, 12.5f);
+                c.drawPath(ck, p);
+            }
+            c.restore();
+        }
+    }
+
+    protected View vFollowBox() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.setPadding(0, dp(4), 0, dp(2));
+        vFollowIc = new FollowIc(this);
+        c.addView(vFollowIc, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        vFollowTx = tv(GOLD, 11, true);
+        vFollowTx.setGravity(Gravity.CENTER);
+        vFollowTx.setText(L("متابعة", "Follow"));
+        c.addView(vFollowTx);
+        c.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { vFollowTap(); } });
+        c.setVisibility(View.GONE);
+        vFollowBox = c;
+        return c;
+    }
+
+    protected void vUpdateFollow() {
+        try {
+            if (vFollowBox == null || vPos < 0 || vPos >= vList.size()) return;
+            String ow = vList.get(vPos).optString("user_id", "");
+            boolean hide = ow.length() == 0 || uid == null || ow.equals(uid);
+            vFollowBox.setVisibility(hide ? View.GONE : View.VISIBLE);
+            if (hide) return;
+            boolean f = followSet.contains(ow);
+            vFollowIc.set(f);
+            vFollowTx.setText(f ? L("تتابعه", "Following") : L("متابعة", "Follow"));
+            vFollowTx.setTextColor(f ? 0xCCFFFFFF : GOLD);
+        } catch (Throwable ignore) {}
+    }
+
+    protected void vFollowTap() {
+        try {
+            if (vPos < 0 || vPos >= vList.size()) return;
+            String ow = vList.get(vPos).optString("user_id", "");
+            if (ow.length() == 0 || uid == null || ow.equals(uid)) return;
+            toggleFollowUser(ow);
+            vUpdateFollow();
+        } catch (Throwable ignore) {}
+    }
+
+    protected void vOpenOwnerProfile() {
+        try {
+            if (vPos < 0 || vPos >= vList.size()) return;
+            String ow = vList.get(vPos).optString("user_id", "");
+            if (ow.length() == 0) return;
+            try { if (vVv != null) vVv.pause(); } catch (Throwable ignore) {}
+            vProfPaused = true;
+            vProfAt = System.currentTimeMillis();
+            openProfile(ow);
+        } catch (Throwable ignore) {}
+    }
+
+    // يُستدعى كل 0.4 ثانية: يستأنف الفيديو بعد إغلاق ملف الناشر ويزيل الغطاء إن علق
+    protected void vTickExtra(int pos) {
+        try {
+            if (vProfPaused && System.currentTimeMillis() - vProfAt > 900 && vFl != null && vFl.hasWindowFocus()) {
+                vProfPaused = false;
+                if (!vPaused && !vAdOn && !vRwBusy && vVv != null) vVv.start();
+            }
+            if (vCover != null && vCover.getVisibility() == View.VISIBLE && vVv != null && vVv.isPlaying() && pos > 300) vCoverHide();
+        } catch (Throwable ignore) {}
     }
 
     protected void vSwipeNext() {
@@ -520,6 +631,7 @@ public class Home extends VideoEngine {
         vList = list;
         vPos = start;
         vMuted = vidPref("muted");
+        vVidBottom = navH() + dp(54);
         final Dialog d = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         vDlg = d;
         vAdOn = false; vSinceAd = 0; vAdOk = false; vAdLayer = null; vRwSince = 0; vRwCard = null; vRwBusy = false;
@@ -537,7 +649,7 @@ public class Home extends VideoEngine {
         vSbReady = false;
         fl.addView(vSb, new FrameLayout.LayoutParams(1, 1, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         vVv = vNewVv();
-        fl.addView(vVv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+        fl.addView(vVv, vFullLp());
         vCover = new View(this);
         vCover.setBackgroundColor(NAVY);
         fl.addView(vCover, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -563,6 +675,20 @@ public class Home extends VideoEngine {
             }
         });
         fl.addView(touch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // تعتيم خفيف أسفل الفيديو لقراءة الاسم والوصف + خط رفيع فوق شريط التحكم
+        View scrim = new View(this);
+        GradientDrawable scg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x00060A22, 0xD9060A22 });
+        scrim.setBackground(scg);
+        scrim.setClickable(false);
+        FrameLayout.LayoutParams scl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(210), Gravity.BOTTOM);
+        scl.setMargins(0, 0, 0, vVidBottom);
+        fl.addView(scrim, scl);
+        View sepLine = new View(this);
+        sepLine.setBackgroundColor(0x3DFFFFFF);
+        sepLine.setClickable(false);
+        FrameLayout.LayoutParams sll = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)), Gravity.BOTTOM);
+        sll.setMargins(0, 0, 0, vVidBottom);
+        fl.addView(sepLine, sll);
         vBurst = new ImageView(this);
         vBurst.setScaleType(ImageView.ScaleType.CENTER);
         vBurst.setImageDrawable(new Ic(2, GOLD, true, dp(90)));
@@ -601,6 +727,7 @@ public class Home extends VideoEngine {
         rail.setPadding(0, dp(6), 0, dp(6));
         rail.setBackground(rbg(0x960A1033, 0x5AF5C35A, 28));
         side.addView(rail, lpm(0, 8, 0, 0));
+        rail.addView(vFollowBox());
         rail.addView(sideBtn(1, 2, new Runnable() { public void run() { toggleLike(vList.get(vPos)); } }));
         rail.addView(sideBtn(2, 0, new Runnable() { public void run() { openComments(vList.get(vPos)); } }));
         rail.addView(sideBtn(3, 1, new Runnable() { public void run() { toggleRepost(vList.get(vPos)); } }));
@@ -616,6 +743,7 @@ public class Home extends VideoEngine {
         info.setLayoutDirection(lDir());
         LinearLayout who = new LinearLayout(this);
         who.setGravity(Gravity.CENTER_VERTICAL);
+        who.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { vOpenOwnerProfile(); } });
         FrameLayout av = new FrameLayout(this);
         vAvLetter = tv(NAVY, 16, true);
         vAvLetter.setGravity(Gravity.CENTER);
@@ -693,6 +821,7 @@ public class Home extends VideoEngine {
                 try {
                     int dur = vVv.getDuration(), pos = vVv.getCurrentPosition();
                     vWatch(pos);
+                    vTickExtra(pos);
                     if (dur > 0 && vTrackW > 0) {
                         vFill.getLayoutParams().width = (int) ((long) vTrackW * pos / dur);
                         vFill.requestLayout();

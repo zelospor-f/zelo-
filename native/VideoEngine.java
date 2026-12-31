@@ -248,6 +248,7 @@ public abstract class VideoEngine extends Stories {
                 mp.setLooping(true);
                 if (v == vVv) {
                     vMp = mp;
+                    vErrPos = -1;
                     mp.setVolume(vMuted ? 0f : 1f, vMuted ? 0f : 1f);
                     if (vResumeAt > 0) { try { vVv.seekTo(vResumeAt); } catch (Exception ignore) {} vResumeAt = 0; }
                     vLastPos = -1; vStallMs = 0;
@@ -268,7 +269,14 @@ public abstract class VideoEngine extends Stories {
         });
         v.setOnErrorListener(new ZVideoView.ErrorL() {
             @Override public boolean onError(ZVideoView.ZMp mp, int w, int e) {
-                if (v == vVv) toast(L("تعذّر تشغيل الفيديو", "Could not play the video"));
+                if (v == vVv) {
+                    // إعادة محاولة تلقائية مرة واحدة قبل إظهار الخطأ
+                    if (vErrPos != vPos) {
+                        vErrPos = vPos;
+                        final int ep = vPos;
+                        vH.postDelayed(new Runnable() { @Override public void run() { try { if (vDlg != null && vPos == ep && !vAdOn) vLoad(); } catch (Throwable ignore) {} } }, 600);
+                    } else toast(L("تعذّر تشغيل الفيديو", "Could not play the video"));
+                }
                 else if (v == vPv) { vPvReady = false; vPvPos = -1; }
                 else { vSbReady = false; vSbPos = -1; }
                 return true;
@@ -325,7 +333,7 @@ public abstract class VideoEngine extends Stories {
 
     protected void vShowCurrent() {
         vWatchReset();
-        vVv.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+        vVv.setLayoutParams(vFullLp());
         Object t = vVv.getTag();
         vMp = t instanceof ZVideoView.ZMp ? (ZVideoView.ZMp) t : null;
         if (vMp != null) { try { vMp.setVolume(vMuted ? 0f : 1f, vMuted ? 0f : 1f); } catch (Exception ignore) {} }
@@ -337,6 +345,19 @@ public abstract class VideoEngine extends Stories {
     protected boolean vViewAlive(ZVideoView v) {
         try { return v != null && v.getDuration() > 0; } catch (Throwable t) { return false; }
     }
+
+    // مساحة الفيديو: تنتهي فوق شريط التحكم (يضبطها Home)
+    protected int vVidBottom = 0;
+    protected int vErrPos = -1;
+
+    protected FrameLayout.LayoutParams vFullLp() {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER);
+        lp.bottomMargin = vVidBottom;
+        return lp;
+    }
+
+    // تحميل مسبق للفيديوهات القادمة بعد بدء الحالي بقليل
+    protected final Runnable vPrefetchRun = new Runnable() { @Override public void run() { try { if (vDlg != null) vPrefetch(); } catch (Throwable ignore) {} } };
 
     protected void vGo(int n) {
         vRwHide();
@@ -402,6 +423,8 @@ public abstract class VideoEngine extends Stories {
         // نبدأ تحميل الفيديوهات التالية مبكرًا دون انتظار جاهزية الحالي
         // لا نزاحم الفيديو الحالي على الشبكة: التحميل المسبق للتالي يبدأ بعد جاهزية الحالي (في onPrepared)
         if (vcf.exists() && vcf.length() > 0) vH.post(new Runnable() { @Override public void run() { if (vDlg != null) vPrefetch(); } });
+        vH.removeCallbacks(vPrefetchRun);
+        vH.postDelayed(vPrefetchRun, 700);
         // مراقب: إن لم يبدأ الفيديو خلال 5 ثوانٍ نعيد المحاولة مرة واحدة
         final int wPos = vPos; final String wUrl = vuLoad; final ZVideoView wV = vVv;
         vH.postDelayed(new Runnable() { @Override public void run() {
@@ -411,7 +434,7 @@ public abstract class VideoEngine extends Stories {
                     wV.setVideoURI(android.net.Uri.parse(wUrl));
                 }
             } catch (Throwable ignore) {}
-        } }, 15000);
+        } }, 6000);
     }
 
     protected boolean vAdOk = false, vAdOn = false;
