@@ -68,6 +68,12 @@ abstract class FollowLinks extends Countries {
     // ===== من follow-links.js: أزرار متابعة X وتيليجرام (أسفل القائمة الجانبية) =====
     protected static final String LINK_X = "https://x.com/Zelo_Sport";
     protected static final String LINK_TG = "https://t.me/ZeloSport";
+    // قناة يوتيوب، ورابط فيديو شرح الاستخدام (يُملأ بعد رفع الفيديو؛ ما دام فارغًا لا يظهر زره)
+    protected static final String LINK_YT = "https://www.youtube.com/@zelosport_app";
+    protected static final String LINK_YT_GUIDE = "https://youtu.be/lxJZvNyMWgc";
+    protected static final String LINK_TT = "https://www.tiktok.com/@zelo_sport";
+    protected static final String LINK_IG = "https://www.instagram.com/zelo.sport";
+    protected static final String LINK_FB = "https://www.facebook.com/zelosport";
 
     protected void openExternal(String u) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u))); }

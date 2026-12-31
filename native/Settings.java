@@ -254,10 +254,74 @@ abstract class Settings extends ShareCard {
     }
     protected LinearLayout stCard() { LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL); c.setBackground(rbg(0x0DFFFFFF, 0x17FFFFFF, 20)); return c; }
 
+    // ---------- قسم «تابعنا»: أيقونات خطية للمنصات ----------
+    class SocialIcon extends View {
+        final int kind; final Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
+        SocialIcon(Context c, int kind) { super(c); this.kind = kind; }
+        @Override protected void onDraw(Canvas cv) {
+            float u = Math.min(getWidth(), getHeight()) / 24f;
+            pt.setColor(GOLD); pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(1.7f * u);
+            pt.setStrokeCap(Paint.Cap.ROUND); pt.setStrokeJoin(Paint.Join.ROUND);
+            cv.save(); cv.scale(u, u);
+            Path q = new Path();
+            if (kind == 0) { // يوتيوب
+                cv.drawRoundRect(new RectF(3, 6, 21, 18), 3.5f, 3.5f, pt);
+                q.moveTo(10, 9.6f); q.lineTo(10, 14.4f); q.lineTo(14.4f, 12); q.close(); cv.drawPath(q, pt);
+            } else if (kind == 1) { // تيك توك
+                q.moveTo(14, 3); q.lineTo(14, 15); q.arcTo(new RectF(6, 11, 14, 19), 0, 270); cv.drawPath(q, pt);
+                Path q2 = new Path(); q2.moveTo(14, 3); q2.rCubicTo(0, 3, 2, 5, 5, 5); cv.drawPath(q2, pt);
+            } else if (kind == 2) { // إنستغرام
+                cv.drawRoundRect(new RectF(3, 3, 21, 21), 5, 5, pt);
+                cv.drawCircle(12, 12, 4, pt);
+                pt.setStyle(Paint.Style.FILL); cv.drawCircle(17.2f, 6.8f, 0.9f, pt);
+            } else if (kind == 3) { // فيسبوك
+                q.moveTo(14, 8); q.lineTo(17, 8); q.lineTo(17, 4); q.lineTo(14, 4);
+                q.cubicTo(11.79f, 4, 10, 5.79f, 10, 8); q.lineTo(10, 11); q.lineTo(7, 11); q.lineTo(7, 15); q.lineTo(10, 15);
+                q.lineTo(10, 21); q.lineTo(14, 21); q.lineTo(14, 15); q.lineTo(17, 15); q.lineTo(18, 11); q.lineTo(14, 11); q.close();
+                cv.drawPath(q, pt);
+            } else if (kind == 4) { // إكس
+                cv.drawLine(4, 4, 20, 20, pt); cv.drawLine(20, 4, 4, 20, pt);
+            } else { // تيليجرام
+                q.moveTo(21, 4); q.lineTo(3, 11); q.lineTo(9, 13); q.lineTo(11, 19); q.lineTo(14, 15); q.lineTo(19, 18); q.close();
+                cv.drawPath(q, pt); cv.drawLine(9, 13, 17, 7, pt);
+            }
+            cv.restore();
+        }
+    }
+    protected View socialCell(int kind, String name, final String url) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.setPadding(0, dp(6), 0, dp(6));
+        FrameLayout box = new FrameLayout(this);
+        box.setBackground(rbg(0x1AF5C35A, 0x40F5C35A, 16));
+        FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(dp(26), dp(26));
+        ilp.gravity = Gravity.CENTER;
+        box.addView(new SocialIcon(this, kind), ilp);
+        c.addView(box, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        TextView t = txt(name, Color.WHITE, 12, false);
+        t.setGravity(Gravity.CENTER); t.setSingleLine(true);
+        c.addView(t, lpm(0, 6, 0, 0));
+        c.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openExternal(url); } });
+        return c;
+    }
+    protected View socialRow(View a, View b2, View c) {
+        LinearLayout r = new LinearLayout(this);
+        r.setPadding(dp(6), dp(8), dp(6), dp(8));
+        r.addView(a, lpw(1f)); r.addView(b2, lpw(1f)); r.addView(c, lpw(1f));
+        return r;
+    }
+
     // ---------- الإعدادات الجديدة (تضم محتوى القائمة الجانبية) ----------
     protected void stMain() {
         stInAccount = false;
         LinearLayout b = stBody();
+        if (LINK_YT_GUIDE.length() > 0) {
+            LinearLayout gc = stCard();
+            gc.setBackground(rbg(0x1AF5C35A, 0xB3F5C35A, 20));
+            gc.addView(stRow("▶", L("كيف تستخدم التطبيق؟", "How do I use the app?"), L("شاهد فيديو شرح الأقسام والأزرار", "Watch a video guide to sections and buttons"), new View.OnClickListener() { @Override public void onClick(View v) { openExternal(LINK_YT_GUIDE); } }));
+            b.addView(gc, lpm(0, 14, 0, 0));
+        }
         b.addView(txt(L("الحساب", "Account"), MUTED, 12, true), lpm(4, 18, 4, 8));
         LinearLayout c1 = stCard();
         c1.addView(stRow("👤", L("الحساب", "Account"), L("الاسم، كلمة المرور، حذف الحساب", "Name, password, delete account"), new View.OnClickListener() { @Override public void onClick(View v) { stAccount(); } }));
@@ -281,6 +345,12 @@ abstract class Settings extends ShareCard {
         c3.addView(stRow("🌐", L("الموقع الرسمي", "Official website"), "", new View.OnClickListener() { @Override public void onClick(View v) { openExternal(SITE); } }));
         if (isAdmin()) c3.addView(stRow("🚩", L("البلاغات (للإدارة)", "Reports (admin)"), L("تظهر لمشرفي التطبيق فقط", "Visible to app admins only"), new View.OnClickListener() { @Override public void onClick(View v) { openReportsPanel(); } }));
         b.addView(c3);
+
+        b.addView(txt(L("تابعنا", "Follow us"), MUTED, 12, true), lpm(4, 18, 4, 8));
+        LinearLayout c4 = stCard();
+        c4.addView(socialRow(socialCell(0, L("يوتيوب", "YouTube"), LINK_YT), socialCell(1, L("تيك توك", "TikTok"), LINK_TT), socialCell(2, L("إنستغرام", "Instagram"), LINK_IG)));
+        c4.addView(socialRow(socialCell(3, L("فيسبوك", "Facebook"), LINK_FB), socialCell(4, L("إكس", "X"), LINK_X), socialCell(5, L("تيليجرام", "Telegram"), LINK_TG)));
+        b.addView(c4);
 
         TextView out = txt("⎋  " + L("تسجيل الخروج", "Log out"), GOLD, 15, true);
         out.setGravity(Gravity.CENTER);
@@ -1093,6 +1163,16 @@ abstract class Settings extends ShareCard {
             { L("كيف أبلّغ عن منشور أو أحظر مستخدماً؟", "How do I report a post or block a user?"), L("من قائمة المنشور (النقاط الثلاث) اختر «بلاغ» أو «حظر».", "From the post menu (three dots) choose “Report” or “Block”.") }
         };
     }
+    protected View helpLinkRow(String label, final String url) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(dp(14), dp(13), dp(14), dp(13));
+        r.setBackground(rbg(0x08FFFFFF, 0x17FFFFFF, 14));
+        r.addView(txt(label, 0xFFE8ECFF, 15, true), lpw(1f));
+        r.addView(txt(isRtlLang() ? "‹" : "›", 0xFF55608F, 18, true));
+        r.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openExternal(url); } });
+        return r;
+    }
     protected void openHelpCenter() {
         if (helpDlg != null) { try { helpDlg.dismiss(); } catch (Exception ignore) {} }
         final Dialog d = sheetDialog(true);
@@ -1150,6 +1230,9 @@ abstract class Settings extends ShareCard {
         acts.addView(copy, cl);
         card.addView(acts);
         b.addView(card, lpm(0, 0, 0, 18));
+        b.addView(txt(L("شروحات وفيديوهات", "Guides & videos"), 0xFF6F7BB3, 13, true), lpm(4, 6, 4, 8));
+        if (LINK_YT_GUIDE.length() > 0) b.addView(helpLinkRow(L("شرح استخدام التطبيق", "How to use the app"), LINK_YT_GUIDE), lpm(0, 0, 0, 8));
+        b.addView(helpLinkRow(L("قناتنا على يوتيوب", "Our YouTube channel"), LINK_YT), lpm(0, 0, 0, 18));
         b.addView(txt(L("أسئلة شائعة", "FAQ"), 0xFF6F7BB3, 13, true), lpm(4, 6, 4, 8));
         for (final String[] q : faqItems()) {
             final LinearLayout item = new LinearLayout(this);
