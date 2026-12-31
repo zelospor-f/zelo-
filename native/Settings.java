@@ -260,7 +260,7 @@ abstract class Settings extends ShareCard {
         SocialIcon(Context c, int kind) { super(c); this.kind = kind; }
         @Override protected void onDraw(Canvas cv) {
             float u = Math.min(getWidth(), getHeight()) / 24f;
-            pt.setColor(GOLD); pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(1.7f * u);
+            pt.setColor(GOLD); pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(1.7f);
             pt.setStrokeCap(Paint.Cap.ROUND); pt.setStrokeJoin(Paint.Join.ROUND);
             cv.save(); cv.scale(u, u);
             Path q = new Path();
