@@ -351,7 +351,7 @@ public abstract class VideoEngine extends Stories {
     protected int vErrPos = -1;
 
     protected FrameLayout.LayoutParams vFullLp() {
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.TOP);
         lp.bottomMargin = vVidBottom;
         return lp;
     }
