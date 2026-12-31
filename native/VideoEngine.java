@@ -80,17 +80,17 @@ public abstract class VideoEngine extends Stories {
 
     protected int vPos = 0;
 
-    protected VideoView vVv;
+    protected ZVideoView vVv;
 
-    protected android.media.MediaPlayer vMp;
+    protected ZVideoView.ZMp vMp;
 
-    protected VideoView vSb;          // مشغّل احتياطي يحمّل الفيديو التالي مسبقًا (تمرير فوري)
+    protected ZVideoView vSb;          // مشغّل احتياطي يحمّل الفيديو التالي مسبقًا (تمرير فوري)
 
     protected int vSbPos = -1;
 
     protected boolean vSbReady = false;
 
-    protected VideoView vPv;          // مشغّل احتياطي للفيديو السابق
+    protected ZVideoView vPv;          // مشغّل احتياطي للفيديو السابق
 
     protected int vPvPos = -1;
 
@@ -230,20 +230,20 @@ public abstract class VideoEngine extends Stories {
 
     protected final Runnable vCoverSafe = new Runnable() { @Override public void run() { vCoverHide(); } };
 
-    protected VideoView vNewVv() {
-        final VideoView v = new VideoView(this);
-        v.setOnInfoListener(new android.media.MediaPlayer.OnInfoListener() {
-            @Override public boolean onInfo(android.media.MediaPlayer mp, int what, int extra) {
-                if (what == android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && v == vVv) vCoverHide();
+    protected ZVideoView vNewVv() {
+        final ZVideoView v = new ZVideoView(this);
+        v.setOnInfoListener(new ZVideoView.InfoL() {
+            @Override public boolean onInfo(ZVideoView.ZMp mp, int what, int extra) {
+                if (what == ZVideoView.INFO_RENDERING_START && v == vVv) vCoverHide();
                 if (v == vVv) {
-                    if (what == android.media.MediaPlayer.MEDIA_INFO_BUFFERING_START) vBuffering = true;
-                    else if (what == android.media.MediaPlayer.MEDIA_INFO_BUFFERING_END) vBuffering = false;
+                    if (what == ZVideoView.INFO_BUFFERING_START) vBuffering = true;
+                    else if (what == ZVideoView.INFO_BUFFERING_END) vBuffering = false;
                 }
                 return false;
             }
         });
-        v.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
-            @Override public void onPrepared(android.media.MediaPlayer mp) {
+        v.setOnPreparedListener(new ZVideoView.PreparedL() {
+            @Override public void onPrepared(ZVideoView.ZMp mp) {
                 v.setTag(mp);
                 mp.setLooping(true);
                 if (v == vVv) {
@@ -266,8 +266,8 @@ public abstract class VideoEngine extends Stories {
                 }
             }
         });
-        v.setOnErrorListener(new android.media.MediaPlayer.OnErrorListener() {
-            @Override public boolean onError(android.media.MediaPlayer mp, int w, int e) {
+        v.setOnErrorListener(new ZVideoView.ErrorL() {
+            @Override public boolean onError(ZVideoView.ZMp mp, int w, int e) {
                 if (v == vVv) toast(L("تعذّر تشغيل الفيديو", "Could not play the video"));
                 else if (v == vPv) { vPvReady = false; vPvPos = -1; }
                 else { vSbReady = false; vSbPos = -1; }
@@ -307,34 +307,34 @@ public abstract class VideoEngine extends Stories {
         vPv.setVideoURI(android.net.Uri.fromFile(f));
     }
 
-    protected void vSetSmall(VideoView v) {
+    protected void vSetSmall(ZVideoView v) {
         v.setLayoutParams(new FrameLayout.LayoutParams(1, 1, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
     }
 
-    protected void vResetView(VideoView v) {
+    protected void vResetView(ZVideoView v) {
         try { v.stopPlayback(); } catch (Exception ignore) {}
         v.setTag(null);
         vSetSmall(v);
     }
 
-    protected void vHold(VideoView v) {
+    protected void vHold(ZVideoView v) {
         try { v.pause(); } catch (Exception ignore) {}
         Object t = v.getTag();
-        if (t instanceof android.media.MediaPlayer) { try { ((android.media.MediaPlayer) t).setVolume(0f, 0f); } catch (Exception ignore) {} }
+        if (t instanceof ZVideoView.ZMp) { try { ((ZVideoView.ZMp) t).setVolume(0f, 0f); } catch (Exception ignore) {} }
     }
 
     protected void vShowCurrent() {
         vWatchReset();
         vVv.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
         Object t = vVv.getTag();
-        vMp = t instanceof android.media.MediaPlayer ? (android.media.MediaPlayer) t : null;
+        vMp = t instanceof ZVideoView.ZMp ? (ZVideoView.ZMp) t : null;
         if (vMp != null) { try { vMp.setVolume(vMuted ? 0f : 1f, vMuted ? 0f : 1f); } catch (Exception ignore) {} }
         try { vVv.seekTo(0); } catch (Exception ignore) {}
         try { vVv.start(); } catch (Exception ignore) {}
     }
 
     // يتأكد أن المشغّل الاحتياطي ما زال حيًّا (بعد إعلان المكافأة قد تُدمَّر الواجهة فيبقى مشغّلًا ميتًا يعرض شاشة فارغة)
-    protected boolean vViewAlive(VideoView v) {
+    protected boolean vViewAlive(ZVideoView v) {
         try { return v != null && v.getDuration() > 0; } catch (Throwable t) { return false; }
     }
 
@@ -345,7 +345,7 @@ public abstract class VideoEngine extends Stories {
             boolean oldOk = vMp != null;
             vPos = n;
             vLoadMeta();
-            VideoView old = vVv, oldPrev = vPv;
+            ZVideoView old = vVv, oldPrev = vPv;
             vVv = vSb;
             vPv = old;
             vSb = oldPrev;
@@ -366,7 +366,7 @@ public abstract class VideoEngine extends Stories {
             boolean oldOk = vMp != null;
             vPos = n;
             vLoadMeta();
-            VideoView old = vVv, oldNext = vSb;
+            ZVideoView old = vVv, oldNext = vSb;
             vVv = vPv;
             vSb = old;
             vPv = oldNext;
@@ -403,7 +403,7 @@ public abstract class VideoEngine extends Stories {
         // لا نزاحم الفيديو الحالي على الشبكة: التحميل المسبق للتالي يبدأ بعد جاهزية الحالي (في onPrepared)
         if (vcf.exists() && vcf.length() > 0) vH.post(new Runnable() { @Override public void run() { if (vDlg != null) vPrefetch(); } });
         // مراقب: إن لم يبدأ الفيديو خلال 5 ثوانٍ نعيد المحاولة مرة واحدة
-        final int wPos = vPos; final String wUrl = vuLoad; final VideoView wV = vVv;
+        final int wPos = vPos; final String wUrl = vuLoad; final ZVideoView wV = vVv;
         vH.postDelayed(new Runnable() { @Override public void run() {
             try {
                 if (vDlg != null && vVv == wV && vPos == wPos && vMp == null && !vAdOn) {

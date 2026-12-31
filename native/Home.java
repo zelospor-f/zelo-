@@ -405,48 +405,15 @@ public class Home extends VideoEngine {
         }
     }
 
-    // ---------- إعادة بناء مشغّلات الفيديو بعد العودة من إعلان/تطبيق آخر ----------
-    // بعد إعلان بملء الشاشة تتلف أسطح العرض في نافذة الفيديو فيبقى الصوت ويظهر ما خلفه بدل الصورة
-    protected boolean vSurfLost = false;
-    protected int vRebuildTries = 0;
-    protected final Runnable vRebuildRun = new Runnable() { @Override public void run() { vRebuildSurfaces(); } };
-
+    // إيقاف الفيديو عند مغادرة التطبيق (أو ظهور إعلان بملء الشاشة) واستئنافه عند العودة
     @Override protected void onPause() {
-        try { if (vDlg != null && vDlg.isShowing()) vSurfLost = true; } catch (Throwable ignore) {}
+        try { if (vDlg != null && vDlg.isShowing() && vVv != null) vVv.pause(); } catch (Throwable ignore) {}
         super.onPause();
     }
 
     @Override protected void onResume() {
         super.onResume();
-        try {
-            if (vSurfLost) { vSurfLost = false; vRebuildTries = 0; vH.removeCallbacks(vRebuildRun); vH.postDelayed(vRebuildRun, 450); }
-        } catch (Throwable ignore) {}
-    }
-
-    protected void vRebuildSurfaces() {
-        try {
-            if (vDlg == null || !vDlg.isShowing() || vFl == null || vVv == null) return;
-            if ((vAdOn || vRwBusy) && vRebuildTries < 12) { vRebuildTries++; vH.postDelayed(vRebuildRun, 500); return; }
-            int pos = 0;
-            try { pos = vVv.getCurrentPosition(); } catch (Throwable ignore) {}
-            VideoView o1 = vVv, o2 = vPv, o3 = vSb;
-            try { vH.removeCallbacks(vCoverSafe); } catch (Throwable ignore) {}
-            try { o1.stopPlayback(); } catch (Throwable ignore) {}
-            try { if (o2 != null) o2.stopPlayback(); } catch (Throwable ignore) {}
-            try { if (o3 != null) o3.stopPlayback(); } catch (Throwable ignore) {}
-            vFl.removeView(o1);
-            if (o2 != null) vFl.removeView(o2);
-            if (o3 != null) vFl.removeView(o3);
-            vPv = vNewVv(); vPvPos = -1; vPvReady = false;
-            vSb = vNewVv(); vSbPos = -1; vSbReady = false;
-            vVv = vNewVv();
-            vFl.addView(vPv, 0, new FrameLayout.LayoutParams(1, 1, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
-            vFl.addView(vSb, 1, new FrameLayout.LayoutParams(1, 1, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
-            vFl.addView(vVv, 2, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
-            vMp = null;
-            vResumeAt = pos;
-            vLoad();
-        } catch (Throwable t) {}
+        try { if (vDlg != null && vDlg.isShowing() && vVv != null && !vPaused && !vAdOn && !vRwBusy) vVv.start(); } catch (Throwable ignore) {}
     }
 
     protected void vSwipeNext() {
