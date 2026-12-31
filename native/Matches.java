@@ -755,71 +755,181 @@ abstract class Matches extends Leaderboard {
         return n.length() > 0 ? n : (m.isNull("username") ? "" : m.optString("username", ""));
     }
 
+    // ---------- تصميم بطاقة التحدّي (كحلي وذهبي) ----------
+    protected View fcCrest(String team, int sz) {
+        String ck = team == null ? "" : team.trim().toLowerCase();
+        String u = TEAM_CREST.get(ck);
+        return lbAvatar(u == null ? "" : u, initial(teamName(team)), sz, 0x40FFFFFF, true, 1);
+    }
+    // أرقام النتيجة: كل رقم في خانة، وصاحب الأرض أولًا مهما كان اتجاه اللغة
+    protected View fcScoreBoxes(int h, int a, int sp, boolean gold) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER);
+        int bw = dp(gold ? 0 : sp + 14), bh = dp(gold ? 0 : sp + 16);
+        TextView t1 = txt(String.valueOf(h), gold ? GOLD : Color.WHITE, sp, true);
+        TextView t2 = txt(String.valueOf(a), gold ? GOLD : Color.WHITE, sp, true);
+        TextView d = txt("-", 0xFF6F7BB8, Math.max(12, sp - 4), false);
+        t1.setGravity(Gravity.CENTER); t2.setGravity(Gravity.CENTER);
+        if (!gold) {
+            t1.setBackground(rbg(0xFF1D2766, 0xFF39448A, 8)); t2.setBackground(rbg(0xFF1D2766, 0xFF39448A, 8));
+            r.addView(t1, new LinearLayout.LayoutParams(bw, bh)); r.addView(d, lpm(5, 0, 5, 0)); r.addView(t2, new LinearLayout.LayoutParams(bw, bh));
+        } else {
+            r.addView(t1); r.addView(d, lpm(8, 0, 8, 0)); r.addView(t2);
+        }
+        return r;
+    }
+    protected TextView fcBadge(String text, int kind) {
+        // kind: 1 = نتيجة دقيقة (ذهبي ممتلئ)، 2 = أصاب الفائز (كحلي بحواف ذهبية)، 3 = لم يصب (باهت)، 0 = محايد
+        int fill, stroke, col;
+        if (kind == 1) { fill = GOLD; stroke = GOLD; col = NAVY; }
+        else if (kind == 2) { fill = 0xCC0A1033; stroke = GOLD; col = GOLD; }
+        else if (kind == 3) { fill = 0x800A1033; stroke = 0xFF4A5490; col = 0xFF7F89B8; }
+        else { fill = 0x14FFFFFF; stroke = 0x26FFFFFF; col = MUTED; }
+        TextView t = txt(text, col, 11, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(10), dp(6), dp(10), dp(6));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill); g.setCornerRadius(dp(14)); g.setStroke(dp(1), stroke);
+        t.setBackground(g);
+        return t;
+    }
+    protected TextView fcTeamTxt(String team, int sp, int color, boolean bold, int maxDp) {
+        TextView t = txt(teamName(team), color, sp, bold);
+        t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        if (maxDp > 0) t.setMaxWidth(dp(maxDp));
+        return t;
+    }
+    protected View fcPersonRow(JSONObject m, JSONObject c, boolean isMe, String state, boolean anyExact) {
+        String ta = c.optString("team_a", ""), tb = c.optString("team_b", "");
+        boolean winner = m.optBoolean("winner");
+        String level = m.isNull("level") ? "" : m.optString("level", "");
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(8), dp(8), dp(8), dp(8));
+        if (winner) row.setBackground(rbg(0x1AF5C35A, 0x99F5C35A, 16));
+        String nm = isMe ? L("أنت", "You") : memberName(m);
+        String ph = m.isNull("photo_url") ? "" : m.optString("photo_url", "");
+        row.addView(lbAvatar(ph, initial(nm), 46, winner ? GOLD : 0x40FFFFFF, false, 2), new LinearLayout.LayoutParams(dp(46), dp(46)));
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setPadding(dp(10), 0, dp(10), 0);
+        TextView n = txt(nm, isMe ? GOLD : Color.WHITE, 14, true);
+        n.setSingleLine(true); n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        info.addView(n);
+        boolean hasPred = !m.isNull("pred_home") && !m.isNull("pred_away");
+        String status = m.optString("status", "");
+        LinearLayout g = new LinearLayout(this);
+        g.setGravity(Gravity.CENTER_VERTICAL);
+        if (hasPred) {
+            TextView hT = fcTeamTxt(ta, 12, 0xFFDFE4FF, false, 0); hT.setGravity(Gravity.END);
+            TextView aT = fcTeamTxt(tb, 12, 0xFFDFE4FF, false, 0); aT.setGravity(Gravity.START);
+            g.addView(hT, lpw(1f));
+            g.addView(fcScoreBoxes(m.optInt("pred_home"), m.optInt("pred_away"), 13, false), lpm(6, 0, 6, 0));
+            g.addView(aT, lpw(1f));
+        } else if ("invited".equals(status)) {
+            g.addView(txt(L("لم يردّ بعد", "No reply yet"), MUTED, 12, false));
+        } else if (m.optBoolean("predicted")) {
+            g.addView(txt(L("تخمينه", "Their guess") + ": " + L("يظهر عند صافرة البداية", "Shown at kick-off"), MUTED, 12, false));
+        } else {
+            g.addView(txt(L("لم يتوقع بعد", "Not predicted yet"), MUTED, 12, false));
+        }
+        info.addView(g, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        ((LinearLayout.LayoutParams) g.getLayoutParams()).setMargins(0, dp(4), 0, 0);
+        row.addView(info, lpw(1f));
+        TextView badge = null;
+        if (level.equals("exact")) badge = fcBadge(L("نتيجة دقيقة", "Exact score"), 1);
+        else if (level.equals("direction")) badge = fcBadge(L("أصاب الفائز", "Got the winner"), 2);
+        else if (level.equals("wrong")) badge = fcBadge(L("لم يصب الفائز", "Missed"), 3);
+        else if (!state.equals("settled") && hasPred && isMe) badge = fcBadge(L("محفوظ", "Saved"), 0);
+        else if (!state.equals("settled") && !hasPred && m.optBoolean("predicted")) badge = fcBadge(L("مخفي", "Hidden"), 0);
+        if (badge != null) row.addView(badge);
+        return row;
+    }
+
     protected View fcCard(final JSONObject c) {
         String state = c.optString("state", "");
-        String stT; int stC = 0xFFFFD98A;
-        if (state.equals("settled")) { stT = L("انتهى", "Finished"); stC = 0xFFC9D3FF; }
+        String stT; int stC = GOLD;
+        if (state.equals("settled")) { stT = L("انتهت", "Finished"); stC = 0xFFC9D3FF; }
         else if (state.equals("waiting")) stT = L("بانتظار التأكيد", "Confirming");
         else if (state.equals("live")) stT = L("جارية", "Live");
         else stT = "invited".equals(c.optString("my_status")) ? L("دعوة", "Invite") : L("لم تبدأ", "Not started");
         JSONArray members = c.optJSONArray("members");
         if (members == null) members = new JSONArray();
-        String score = "";
-        if (state.equals("settled")) score = c.optInt("home_score") + " - " + c.optInt("away_score");
-        else if (state.equals("live") && !c.isNull("live_home") && !c.isNull("live_away")) score = c.optInt("live_home") + " - " + c.optInt("live_away");
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(14), dp(14), dp(14), dp(14));
+        card.setPadding(dp(14), dp(14), dp(14), dp(12));
         boolean focus = fcFocus != null && fcFocus.equals(String.valueOf(c.optLong("id")));
-        card.setBackground(rbg(CARD, focus ? GOLD : (state.equals("waiting") ? 0x80F5C35A : 0x1AFFFFFF), 20));
-        LinearLayout hd = new LinearLayout(this);
-        hd.setGravity(Gravity.CENTER_VERTICAL);
-        hd.addView(txt(teamName(c.optString("team_a", "")) + " × " + teamName(c.optString("team_b", "")), Color.WHITE, 15, true), lpw(1f));
-        TextView stv = txt(stT + (score.length() > 0 ? " · " + score : ""), stC, 12, true);
-        stv.setPadding(dp(10), dp(4), dp(10), dp(4));
+        GradientDrawable cbg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0xFF141C52, 0xFF0F1646 });
+        cbg.setCornerRadius(dp(22));
+        cbg.setStroke(dp(2), focus ? GOLD : 0xCCF5C35A);
+        card.setBackground(cbg);
+        // أعلى البطاقة: الحالة + سطر توضيحي
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView stv = txt(stT, stC, 12, true);
+        stv.setPadding(dp(12), dp(4), dp(12), dp(4));
         stv.setBackground(rbg(0x14FFFFFF, 0, 20));
-        hd.addView(stv);
-        card.addView(hd);
+        top.addView(stv);
+        TextView cap = txt(state.equals("settled") ? L("النتيجة النهائية", "Final score") : (state.equals("open") ? L("تُكشف التوقعات عند صافرة البداية", "Guesses are revealed at kick-off") : ""), MUTED, 11, false);
+        cap.setGravity(Gravity.CENTER);
+        top.addView(cap, lpw(1f));
+        card.addView(top);
+        // سطر المباراة: شعار + اسم + النتيجة + اسم + شعار
+        String ta = c.optString("team_a", ""), tb = c.optString("team_b", "");
+        LinearLayout mt = new LinearLayout(this);
+        mt.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout homeBox = new LinearLayout(this); homeBox.setGravity(Gravity.CENTER_VERTICAL);
+        homeBox.addView(fcCrest(ta, 36));
+        TextView hn = fcTeamTxt(ta, 14, Color.WHITE, true, 0); hn.setPadding(dp(8), 0, dp(8), 0);
+        homeBox.addView(hn, lpw(1f));
+        LinearLayout awayBox = new LinearLayout(this); awayBox.setGravity(Gravity.CENTER_VERTICAL);
+        TextView an = fcTeamTxt(tb, 14, Color.WHITE, true, 0); an.setPadding(dp(8), 0, dp(8), 0);
+        awayBox.addView(an, lpw(1f));
+        awayBox.addView(fcCrest(tb, 36));
+        mt.addView(homeBox, lpw(1f));
+        View mid;
+        if (state.equals("settled")) mid = fcScoreBoxes(c.optInt("home_score"), c.optInt("away_score"), 24, true);
+        else if (state.equals("live") && !c.isNull("live_home") && !c.isNull("live_away")) mid = fcScoreBoxes(c.optInt("live_home"), c.optInt("live_away"), 24, true);
+        else mid = txt("VS", 0xFF6F7BB8, 16, true);
+        mt.addView(mid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        mt.addView(awayBox, lpw(1f));
+        card.addView(mt, lpm(0, 12, 0, 8));
+        View sep = new View(this); sep.setBackgroundColor(0x14FFFFFF);
+        card.addView(sep, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
         String me = uid == null ? "" : uid;
         List<String> winners = new ArrayList<String>();
         JSONObject mine = null;
+        boolean anyExact = false;
         for (int i = 0; i < members.length(); i++) {
             JSONObject m = members.optJSONObject(i);
             if (m == null) continue;
             if (m.optBoolean("winner")) winners.add(me.equals(m.optString("user_id")) ? L("أنت", "You") : memberName(m));
+            if ("exact".equals(m.optString("level", ""))) anyExact = true;
             if (me.equals(m.optString("user_id"))) mine = m;
         }
         if (state.equals("waiting")) {
-            TextView b = txt(L("انتهت المباراة. نؤكد النتيجة الآن وسيظهر الفائز هنا تلقائياً وسيصلك إشعار.", "The match is over. We are confirming the result; the winner will appear here and you will get a notification."), 0xFFC9D3FF, 13, false);
+            TextView b = txt(L("انتهت المباراة. نؤكد النتيجة الآن وسيظهر الفائز هنا تلقائياً وسيصلك إشعار.", "The match is over. We are confirming the result now; the winner will appear here and you will get a notification."), MUTED, 13, false);
             b.setPadding(0, dp(11), 0, 0);
             card.addView(b);
-        } else if (state.equals("settled")) {
-            String t = "🏆 " + (winners.isEmpty() ? L("لم يُصب أحد النتيجة", "Nobody got it right") : L("الفائزون: ", "Winners: ") + android.text.TextUtils.join(L("، ", ", "), winners));
-            TextView b = txt(t, 0xFFFFD98A, 14, true);
-            b.setPadding(dp(12), dp(10), dp(12), dp(10));
-            b.setBackground(rbg(0x1FF5C35A, 0x66F5C35A, 14));
-            card.addView(b, lpm(0, 11, 0, 0));
         }
         LinearLayout rows = new LinearLayout(this);
         rows.setOrientation(LinearLayout.VERTICAL);
         for (int i = 0; i < members.length(); i++) {
             JSONObject m = members.optJSONObject(i);
             if (m == null) continue;
-            boolean isMe = me.equals(m.optString("user_id"));
-            LinearLayout r = new LinearLayout(this);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.addView(txt(isMe ? L("أنت", "You") : memberName(m), m.optBoolean("winner") ? 0xFFFFD98A : Color.WHITE, 14, true), lpw(1f));
-            TextView right;
-            if ("invited".equals(m.optString("status"))) right = txt(L("لم يردّ بعد", "No reply yet"), MUTED, 14, false);
-            else if (!m.isNull("pred_home") && !m.isNull("pred_away")) {
-                int col = state.equals("settled") ? (m.optBoolean("winner") ? 0xFF7EE0C3 : 0xFFFF8F8F) : Color.WHITE;
-                right = txt(m.optInt("pred_home") + " - " + m.optInt("pred_away") + (state.equals("settled") ? (m.optBoolean("winner") ? " ✓" : " ✗") : ""), col, 14, true);
-            } else if (m.optBoolean("predicted")) right = txt(L("مخفي حتى بداية المباراة", "Hidden until kick-off"), MUTED, 14, false);
-            else right = txt(L("لم يتوقع بعد", "Not predicted yet"), MUTED, 14, false);
-            r.addView(right);
-            rows.addView(r, lpm(0, 0, 0, 7));
+            rows.addView(fcPersonRow(m, c, me.equals(m.optString("user_id")), state, anyExact), lpm(0, 2, 0, 2));
         }
-        card.addView(rows, lpm(0, 11, 0, 0));
+        card.addView(rows, lpm(0, 8, 0, 0));
+        if (state.equals("settled")) {
+            String t;
+            if (winners.isEmpty()) t = L("لم يُصب أحد الفريق الفائز", "Nobody got the winner right");
+            else if (anyExact) t = L("أصاب النتيجة الدقيقة: ", "Exact score: ") + android.text.TextUtils.join(L("، ", ", "), winners);
+            else t = L("أصاب الفريق الفائز: ", "Got the winner: ") + android.text.TextUtils.join(L("، ", ", "), winners) + "\n" + L("لم يصب أحد النتيجة الدقيقة", "Nobody got the exact score");
+            TextView b = txt(t, winners.isEmpty() ? MUTED : 0xFFFFD98A, 13, true);
+            b.setPadding(dp(12), dp(9), dp(12), dp(9));
+            b.setBackground(rbg(winners.isEmpty() ? 0x0DFFFFFF : 0x1FF5C35A, winners.isEmpty() ? 0x1AFFFFFF : 0x66F5C35A, 14));
+            card.addView(b, lpm(0, 8, 0, 0));
+        }
         final long cid = c.optLong("id");
         if (state.equals("open") && mine != null && !mine.optBoolean("predicted")) {
             TextView p = gpBtn(L("توقّع هذه المباراة", "Predict this match"), false, true);
