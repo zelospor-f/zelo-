@@ -420,6 +420,15 @@ public class Home extends VideoEngine {
         } catch (Throwable ignore) {}
     }
 
+    // نفس شكل أزرار التطبيق (مربع بزوايا مدوّرة وإطار ذهبي)، لكن بخلفية كحلية مصمتة تقريبًا لتبدو كما هي فوق الفيديو
+    protected GradientDrawable vBtnBg() {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0xE60A1033);
+        g.setCornerRadius(dp(12));
+        g.setStroke(dp(1), 0x59F5C35A);
+        return g;
+    }
+
     // ---------- زر المتابعة داخل البطاقة الجانبية + فتح ملف الناشر ----------
     protected LinearLayout vFollowBox;
     protected FollowIc vFollowIc;
@@ -490,7 +499,7 @@ public class Home extends VideoEngine {
             boolean f = followSet.contains(ow);
             vFollowIc.set(f);
             vFollowTx.setText(f ? L("تتابعه", "Following") : L("متابعة", "Follow"));
-            vFollowTx.setTextColor(f ? 0xCCFFFFFF : GOLD);
+            vFollowTx.setTextColor(GOLD);
         } catch (Throwable ignore) {}
     }
 
@@ -697,18 +706,19 @@ public class Home extends VideoEngine {
 
         // الأعلى: رجوع + قائمة
         TextView back = backBtn(new Runnable() { @Override public void run() { d.dismiss(); } });
+        back.setBackground(vBtnBg());
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(40), dp(40), Gravity.TOP | Gravity.LEFT);
         bl.setMargins(dp(14), statusH() + dp(8), 0, 0);
         fl.addView(back, bl);
         vBackV = back;
-        TextView more = tv(Color.WHITE, 22, true);
+        TextView more = tv(GOLD, 22, true);
         more.setText("⋮");
         more.setGravity(Gravity.CENTER);
-        more.setBackground(oval(0xCC2A2A2A, 0x00000000));
+        more.setBackground(vBtnBg());
         more.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { if (vPos < vList.size()) showMenu(vList.get(vPos)); }
         });
-        FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP | Gravity.RIGHT);
+        FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(dp(40), dp(40), Gravity.TOP | Gravity.RIGHT);
         ml.setMargins(0, statusH() + dp(8), dp(14), 0);
         fl.addView(more, ml);
 
