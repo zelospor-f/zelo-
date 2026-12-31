@@ -821,6 +821,7 @@ abstract class Matches extends Leaderboard {
         info.setPadding(dp(10), 0, dp(10), 0);
         TextView n = txt(nm, isMe ? GOLD : Color.WHITE, 14, true);
         n.setSingleLine(true); n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        n.setTextDirection(View.TEXT_DIRECTION_LOCALE); n.setGravity(Gravity.START);
         info.addView(n);
         boolean hasPred = !m.isNull("pred_home") && !m.isNull("pred_away");
         String status = m.optString("status", "");
@@ -886,10 +887,10 @@ abstract class Matches extends Leaderboard {
         mt.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout homeBox = new LinearLayout(this); homeBox.setGravity(Gravity.CENTER_VERTICAL);
         homeBox.addView(fcCrest(ta, 36));
-        TextView hn = fcTeamTxt(ta, 14, Color.WHITE, true, 0); hn.setPadding(dp(8), 0, dp(8), 0); hn.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        TextView hn = fcTeamTxt(ta, 14, Color.WHITE, true, 0); hn.setPadding(dp(8), 0, dp(8), 0); hn.setGravity(Gravity.START | Gravity.CENTER_VERTICAL); hn.setSingleLine(false); hn.setMaxLines(2); hn.setEllipsize(android.text.TextUtils.TruncateAt.END);
         homeBox.addView(hn, lpw(1f));
         LinearLayout awayBox = new LinearLayout(this); awayBox.setGravity(Gravity.CENTER_VERTICAL);
-        TextView an = fcTeamTxt(tb, 14, Color.WHITE, true, 0); an.setPadding(dp(8), 0, dp(8), 0); an.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        TextView an = fcTeamTxt(tb, 14, Color.WHITE, true, 0); an.setPadding(dp(8), 0, dp(8), 0); an.setGravity(Gravity.END | Gravity.CENTER_VERTICAL); an.setSingleLine(false); an.setMaxLines(2); an.setEllipsize(android.text.TextUtils.TruncateAt.END);
         awayBox.addView(an, lpw(1f));
         awayBox.addView(fcCrest(tb, 36));
         mt.addView(homeBox, lpw(1f));
