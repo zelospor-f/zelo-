@@ -17,6 +17,7 @@ import org.json.JSONObject;
 
 // رحلة 30 يومًا: مهام يومية وأسبوعية وجوائز بالكورة وجائزة كبرى لأول ثلاثة
 abstract class Journey extends Base {
+    protected abstract boolean isAdmin();
     private long jLastSync = 0;
     protected boolean jHasUnclaimed = false;
     private JSONObject jLast = null;
@@ -72,7 +73,7 @@ abstract class Journey extends Base {
     private LinearLayout jCard() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(jbg(0x22FFFFFF, 0x66F5C35A, 16));
+        c.setBackground(jbg(0xCC141E5A, 0x99F5C35A, 16));
         c.setPadding(dp(14), dp(12), dp(14), dp(12));
         return c;
     }
@@ -87,7 +88,7 @@ abstract class Journey extends Base {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackground(jbg(0x22FFFFFF, done ? 0x99F5C35A : 0x33FFFFFF, 14));
+        row.setBackground(jbg(0xB3141E5A, done ? 0xCCF5C35A : 0x40FFFFFF, 14));
         row.setPadding(dp(12), dp(10), dp(12), dp(10));
         row.setLayoutParams(jlp(0, 0, 0, 8));
         TextView dot = tv(done ? NAVY : 0x99FFFFFF, 14, true);
@@ -149,6 +150,30 @@ abstract class Journey extends Base {
         return b;
     }
 
+    // تلميح يظهر مرة واحدة فقط تحت زر النجمة
+    protected void journeyTip(final FrameLayout cov) {
+        try {
+            final android.content.SharedPreferences sp = getSharedPreferences("zn_journey", MODE_PRIVATE);
+            if (sp.getBoolean("tip", false)) return;
+            sp.edit().putBoolean("tip", true).apply();
+            final LinearLayout tip = new LinearLayout(this);
+            tip.setOrientation(LinearLayout.VERTICAL);
+            tip.setBackground(jbg(0xF20E1440, GOLD, 14));
+            tip.setPadding(dp(14), dp(10), dp(14), dp(10));
+            TextView a = tv(GOLD, 14, true);
+            a.setText(L("رحلة 30 يومًا", "30-day journey"));
+            tip.addView(a);
+            TextView b = tv(0xFFFFFFFF, 12, false);
+            b.setText(L("أنجز مهامك اليومية واجمع الكورة، وتنافس على الجائزة الكبرى", "Finish daily tasks, collect Kora and compete for the grand prize"));
+            tip.addView(b, jlp(0, 3, 0, 0));
+            FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(dp(240), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+            tl.setMargins(dp(12), statusH() + dp(58), dp(12), 0);
+            tip.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { cov.removeView(tip); } });
+            cov.addView(tip, tl);
+            tip.postDelayed(new Runnable() { @Override public void run() { try { cov.removeView(tip); } catch (Throwable ignore) {} } }, 7000);
+        } catch (Throwable ignore) {}
+    }
+
     // ---------- الصفحة ----------
     protected void openJourney() {
         final Dialog d = sheetDialog(true);
@@ -182,16 +207,37 @@ abstract class Journey extends Base {
         pool.execute(new Runnable() {
             @Override public void run() {
                 try {
-                    final JSONObject st = new JSONObject(rpc("journey_sync", "{}"));
-                    jLast = st; jLastSync = System.currentTimeMillis();
+                    JSONObject st0 = new JSONObject(rpc("journey_sync", "{}"));
+                    final boolean prev = isAdmin() && !"running".equals(st0.optString("state"));
+                    if (prev) st0 = jSample();
+                    final JSONObject st = st0;
+                    if (!prev) { jLast = st; jLastSync = System.currentTimeMillis(); }
                     runOnUiThread(new Runnable() { @Override public void run() {
-                        try { body.removeAllViews(); fillJourney(body, st); loadBalance(); } catch (Throwable e) { jFail(body); }
+                        try {
+                            body.removeAllViews();
+                            if (prev) {
+                                TextView pv = tv(GOLD, 12, true);
+                                pv.setText(L("معاينة للمدير فقط — أرقام تجريبية", "Admin-only preview — sample numbers"));
+                                pv.setGravity(Gravity.CENTER);
+                                body.addView(pv, jlp(0, 0, 0, 8));
+                            }
+                            fillJourney(body, st); loadBalance();
+                        } catch (Throwable e) { jFail(body); }
                     } });
                 } catch (Throwable e) {
                     runOnUiThread(new Runnable() { @Override public void run() { jFail(body); } });
                 }
             }
         });
+    }
+
+    private JSONObject jSample() throws Exception {
+        return new JSONObject("{\"state\":\"running\",\"round\":{\"day\":3,\"days\":30,\"week\":1},"
+            + "\"today\":{\"comment\":3,\"post\":0,\"pred\":2,\"invites\":1},"
+            + "\"week\":{\"n\":1,\"req\":{\"login\":5,\"pred\":3,\"post\":1,\"comment\":3,\"invites\":3},\"have\":{\"login\":3,\"pred\":2,\"post\":0,\"comment\":3,\"invites\":1}},"
+            + "\"weeks\":[{\"n\":1,\"claimed\":false,\"prize\":100},{\"n\":2,\"claimed\":false,\"prize\":150},{\"n\":3,\"claimed\":false,\"prize\":200},{\"n\":4,\"claimed\":false,\"prize\":250}],"
+            + "\"days\":[\"done\",\"done\",\"today\",\"future\",\"future\",\"future\",\"future\"],"
+            + "\"prizes\":{\"p1\":5000,\"p2\":3000,\"p3\":2000},\"winners\":[]}");
     }
 
     private void jFail(LinearLayout body) {
@@ -213,7 +259,7 @@ abstract class Journey extends Base {
             b.setText(L("أنجز مهامك اليومية واجمع الكورة، وتنافس على الجائزة الكبرى", "Finish daily tasks, collect Kora and compete for the grand prize"));
             c.addView(b, jlp(0, 6, 0, 0));
             body.addView(c, jlp(0, 0, 0, 8));
-            jPrizes(body, st);
+            if (st.optJSONObject("prizes") != null) jPrizes(body, st);
             return;
         }
         JSONObject today = st.optJSONObject("today");

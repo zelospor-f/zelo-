@@ -397,6 +397,7 @@ abstract class Profile extends WeeklyMatchRankings {
             sl.setMargins(dp(12), statusH() + dp(8) + dp(48), dp(12), 0);
             cov.addView(adminShieldButton(), sl);
         }
+        if (mine) journeyTip(cov);
         View fade = new View(this);
         fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x000A1033 & 0x00FFFFFF, NAVY }));
         cov.addView(fade, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(140), Gravity.TOP));
