@@ -83,29 +83,45 @@ abstract class Journey extends Base {
         t.setLayoutParams(jlp(4, 14, 4, 6));
         return t;
     }
-    // صف مهمة: اسم + تقدّم + علامة
+    // صف مهمة: دائرة/علامة على اليمين، اسم ووصف، وكبسولة ذهبية على اليسار
     private View jRow(String name, String sub, boolean done, String trail) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackground(jbg(0xB3141E5A, done ? 0xCCF5C35A : 0x40FFFFFF, 14));
+        row.setBackground(jbg(done ? 0x33F5C35A : 0xB3141E5A, done ? 0xCCF5C35A : 0x40FFFFFF, 14));
         row.setPadding(dp(12), dp(10), dp(12), dp(10));
         row.setLayoutParams(jlp(0, 0, 0, 8));
-        TextView dot = tv(done ? NAVY : 0x99FFFFFF, 14, true);
+        TextView dot = tv(NAVY, 15, true);
         dot.setGravity(Gravity.CENTER);
         dot.setText(done ? "✓" : "");
-        dot.setBackground(done ? oval(GOLD, 0) : oval(0x00000000, 0x66FFFFFF));
-        row.addView(dot, new LinearLayout.LayoutParams(dp(26), dp(26)));
+        dot.setBackground(done ? oval(GOLD, 0) : oval(0x00000000, 0x99F5C35A));
+        row.addView(dot, new LinearLayout.LayoutParams(dp(28), dp(28)));
         LinearLayout mid = new LinearLayout(this);
         mid.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        ml.setMarginStart(dp(10)); ml.setMarginEnd(dp(10));
-        TextView a = tv(0xFFFFFFFF, 14, true); a.setText(name);
+        ml.setMarginStart(dp(12)); ml.setMarginEnd(dp(10));
+        TextView a = tv(0xFFFFFFFF, 15, true); a.setText(name);
         mid.addView(a);
-        if (sub != null && sub.length() > 0) { TextView b = tv(0xB3FFFFFF, 12, false); b.setText(sub); mid.addView(b); }
+        if (sub != null && sub.length() > 0) { TextView b = tv(0x99FFFFFF, 12, false); b.setText(sub); mid.addView(b); }
         row.addView(mid, ml);
-        if (trail != null && trail.length() > 0) { TextView t = tv(GOLD, 13, true); t.setText(trail); row.addView(t); }
+        if (trail != null && trail.length() > 0) {
+            TextView t = tv(GOLD, 13, true); t.setText("\u2066" + trail + "\u2069"); t.setGravity(Gravity.CENTER);
+            t.setBackground(jbg(0x00000000, 0xAAF5C35A, 12));
+            t.setPadding(dp(10), dp(3), dp(10), dp(3));
+            row.addView(t);
+        }
         return row;
+    }
+    private View jStat(int n, String label) {
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(jbg(0x33000000, 0x55F5C35A, 10));
+        b.setPadding(dp(4), dp(8), dp(4), dp(8));
+        TextView x = tv(0xFFFFFFFF, 20, true); x.setText(String.valueOf(n)); x.setGravity(Gravity.CENTER);
+        TextView y = tv(0xB3FFFFFF, 12, false); y.setText(label); y.setGravity(Gravity.CENTER);
+        b.addView(x); b.addView(y);
+        return b;
     }
     private String jn(JSONObject o, String k) { return String.valueOf(o == null ? 0 : o.optInt(k, 0)); }
 
@@ -166,11 +182,14 @@ abstract class Journey extends Base {
             TextView b = tv(0xFFFFFFFF, 12, false);
             b.setText(L("أنجز مهامك اليومية واجمع الكورة، وتنافس على الجائزة الكبرى", "Finish daily tasks, collect Kora and compete for the grand prize"));
             tip.addView(b, jlp(0, 3, 0, 0));
-            FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(dp(240), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+            FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(dp(280), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
             tl.setMargins(dp(12), statusH() + dp(58), dp(12), 0);
-            tip.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { cov.removeView(tip); } });
-            cov.addView(tip, tl);
-            tip.postDelayed(new Runnable() { @Override public void run() { try { cov.removeView(tip); } catch (Throwable ignore) {} } }, 7000);
+            // يُضاف فوق كل شيء (حتى فوق صورة الملف الشخصي)
+            final ViewGroup top = (ViewGroup) getWindow().getDecorView().findViewById(android.R.id.content);
+            tip.setElevation(dp(24));
+            tip.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { try { top.removeView(tip); } catch (Throwable ignore) {} } });
+            top.addView(tip, tl);
+            tip.postDelayed(new Runnable() { @Override public void run() { try { top.removeView(tip); } catch (Throwable ignore) {} } }, 7000);
         } catch (Throwable ignore) {}
     }
 
@@ -185,7 +204,7 @@ abstract class Journey extends Base {
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(backBtn(new Runnable() { @Override public void run() { d.dismiss(); } }));
-        TextView title = tv(0xFFFFFFFF, 20, true);
+        TextView title = tv(GOLD, 22, true);
         title.setText(L("مهام اليوم", "Today's tasks"));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tl.setMarginStart(dp(12));
@@ -195,9 +214,22 @@ abstract class Journey extends Base {
         sv.setVerticalScrollBarEnabled(false);
         final LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(0, 0, 0, dp(24));
+        body.setPadding(0, 0, 0, dp(40) + navH());
         sv.addView(body, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        title.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View v) {
+                try {
+                    body.removeAllViews();
+                    TextView pv = tv(GOLD, 12, true);
+                    pv.setText(L("معاينة — أرقام تجريبية", "Preview — sample numbers"));
+                    pv.setGravity(Gravity.CENTER);
+                    body.addView(pv, jlp(0, 0, 0, 8));
+                    fillJourney(body, jSample());
+                } catch (Throwable ignore) {}
+                return true;
+            }
+        });
         TextView ld = tv(0xB3FFFFFF, 14, false);
         ld.setText(L("جارٍ التحميل…", "Loading…"));
         ld.setGravity(Gravity.CENTER);
@@ -273,26 +305,76 @@ abstract class Journey extends Base {
 
         // مهام اليوم
         int tComment = today.optInt("comment"), tPost = today.optInt("post"), tPred = today.optInt("pred"), tInv = today.optInt("invites");
-        boolean dLogin = running, dComment = tComment >= 3, dPost = tPost >= 1, dPred = tPred >= 1, dInv = tInv >= 1;
+        boolean dLogin = running, dComment = tComment >= 3, dPost = tPost >= 1, dPred = tPred >= 2, dInv = tInv >= 1;
         int done = (dLogin ? 1 : 0) + (dComment ? 1 : 0) + (dPost ? 1 : 0) + (dPred ? 1 : 0) + (dInv ? 1 : 0);
+        int wDay = ((day - 1) % 7) + 1;
 
         // بطاقة الملخص
         LinearLayout sum = jCard();
+        sum.setBackground(jbg(0xFF141E5A, GOLD, 18));
         LinearLayout sr = new LinearLayout(this);
         sr.setOrientation(LinearLayout.HORIZONTAL);
         sr.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout st1 = new LinearLayout(this);
         st1.setOrientation(LinearLayout.VERTICAL);
-        TextView s1 = tv(0xFFFFFFFF, 17, true);
+        TextView s1 = tv(GOLD, 21, true);
         s1.setText(L("أنجزت", "Done") + " " + done + " " + L("من أصل", "out of") + " 5 " + L("مهام", "tasks"));
         st1.addView(s1);
         TextView s2 = tv(0xCCFFFFFF, 13, false);
-        s2.setText(L("يوم", "Day") + " " + day + " " + L("من أصل", "out of") + " " + (round == null ? 30 : round.optInt("days", 30)) + "  ·  " + L("الأسبوع", "Week") + " " + wk);
+        s2.setText(L("الأسبوع", "Week") + " " + wk + "  ·  " + L("يوم", "Day") + " " + day + " " + L("من أصل", "out of") + " " + (round == null ? 30 : round.optInt("days", 30)));
         st1.addView(s2, jlp(0, 2, 0, 0));
         sr.addView(st1, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         sr.addView(new JRing(done / 5f, (done * 100 / 5) + "%"), new LinearLayout.LayoutParams(dp(72), dp(72)));
         sum.addView(sr);
-        // أيام الأسبوع
+        LinearLayout stats = new LinearLayout(this);
+        stats.setOrientation(LinearLayout.HORIZONTAL);
+        int[] sv = { tComment, tPred, tPost, tInv };
+        String[] sl = { L("تعليقات", "Comments"), L("توقّعات", "Predictions"), L("منشورات", "Posts"), L("دعوات", "Invites") };
+        for (int i = 0; i < 4; i++) {
+            LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            q.setMargins(dp(3), 0, dp(3), 0);
+            stats.addView(jStat(sv[i], sl[i]), q);
+        }
+        sum.addView(stats, jlp(0, 12, 0, 0));
+        body.addView(sum, jlp(0, 0, 0, 4));
+
+        body.addView(jHead(L("ماذا فعلت اليوم", "What you did today")));
+        body.addView(jRow(L("دخول يومي", "Daily check-in"), L("تم احتسابه", "Counted"), dLogin, "+2"));
+        body.addView(jRow(L("علّق على 3 منشورات", "Comment on 3 posts"), L("أنجزت", "Done") + " " + Math.min(tComment, 3) + " " + L("من أصل", "out of") + " 3", dComment, Math.min(tComment, 3) + "/3"));
+        body.addView(jRow(L("توقّع مباراتين", "Predict 2 matches"), L("أنجزت", "Done") + " " + Math.min(tPred, 2) + " " + L("من أصل", "out of") + " 2", dPred, Math.min(tPred, 2) + "/2"));
+        body.addView(jRow(L("انشر منشورًا أو فيديو", "Post something or a video"), dPost ? L("نشرت اليوم", "You posted today") : L("لم تنشر اليوم بعد", "You haven't posted yet"), dPost, Math.min(tPost, 1) + "/1"));
+        body.addView(jRow(L("ادعُ صديقًا", "Invite a friend"), L("تُحتسب عندما يشارك فعلًا", "Counts once they really take part"), dInv,
+            have == null || req == null ? "" : L("هذا الأسبوع", "This week") + " " + have.optInt("invites") + "/" + req.optInt("invites")));
+
+        // تقدّمك هذا الأسبوع
+        body.addView(jHead(L("تقدّمك هذا الأسبوع", "Your progress this week")));
+        LinearLayout pc = jCard();
+        pc.setBackground(jbg(0xFF141E5A, GOLD, 16));
+        LinearLayout pr = new LinearLayout(this);
+        pr.setOrientation(LinearLayout.HORIZONTAL);
+        TextView p1 = tv(0xFFFFFFFF, 14, true);
+        p1.setText(L("جائزة الأسبوع", "Week prize") + " " + wk + " " + L("عند اليوم", "at day") + " " + (wk * 7));
+        pr.addView(p1, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView p2 = tv(GOLD, 13, true);
+        p2.setText(L("بقي", "Left") + " " + Math.max(0, 7 - wDay) + " " + L("أيام", "days"));
+        pr.addView(p2);
+        pc.addView(pr);
+        FrameLayout bar = new FrameLayout(this);
+        bar.setBackground(jbg(0x33FFFFFF, 0, 5));
+        View fill = new View(this);
+        fill.setBackground(jbg(GOLD, 0, 5));
+        bar.addView(fill, new FrameLayout.LayoutParams(0, dp(10), Gravity.START));
+        final View fillF = fill; final int frac = wDay;
+        bar.post(new Runnable() { @Override public void run() {
+            try { ViewGroup.LayoutParams lp = fillF.getLayoutParams(); lp.width = ((View) fillF.getParent()).getWidth() * frac / 7; fillF.setLayoutParams(lp); } catch (Throwable ignore) {}
+        } });
+        pc.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(10)));
+        ((LinearLayout.LayoutParams) bar.getLayoutParams()).setMargins(0, dp(10), 0, dp(8));
+        if (req != null) {
+            TextView cap = tv(0xB3FFFFFF, 12, false);
+            cap.setText(L("تكتمل عندما تُنجز كل البنود ويصل عدد دعواتك إلى", "Completes when every goal is done and your invites reach") + " " + req.optInt("invites"));
+            pc.addView(cap);
+        }
         JSONArray days = st.optJSONArray("days");
         if (days != null) {
             LinearLayout dr = new LinearLayout(this);
@@ -309,16 +391,9 @@ abstract class Journey extends Base {
                 cl.setMargins(dp(3), 0, dp(3), 0);
                 dr.addView(c, cl);
             }
-            sum.addView(dr, jlp(0, 12, 0, 0));
+            pc.addView(dr, jlp(0, 12, 0, 0));
         }
-        body.addView(sum, jlp(0, 0, 0, 4));
-
-        body.addView(jHead(L("ماذا فعلت اليوم", "What you did today")));
-        body.addView(jRow(L("دخول يومي", "Daily check-in"), null, dLogin, "+2"));
-        body.addView(jRow(L("علّق على منشورات", "Comment on posts"), tComment + " / 3", dComment, "+1"));
-        body.addView(jRow(L("توقّع مباراة", "Predict a match"), tPred + " / 1", dPred, "+3"));
-        body.addView(jRow(L("انشر منشورًا أو فيديو", "Post something"), tPost + " / 1", dPost, "+5"));
-        body.addView(jRow(L("ادعُ صديقًا", "Invite a friend"), tInv + " / 1", dInv, "+20"));
+        body.addView(pc, jlp(0, 0, 0, 4));
 
         // شروط هذا الأسبوع
         if (req != null && have != null) {
@@ -331,7 +406,7 @@ abstract class Journey extends Base {
         }
 
         // جوائز الأسابيع
-        body.addView(jHead(L("تقدّمك هذا الأسبوع", "Your progress")));
+        body.addView(jHead(L("جوائز الأسابيع", "Weekly prizes")));
         JSONArray weeks = st.optJSONArray("weeks");
         LinearLayout wc = jCard();
         if (weeks != null) {
@@ -353,6 +428,9 @@ abstract class Journey extends Base {
         TextView note = tv(0xB3FFFFFF, 12, false);
         note.setText(L("تُصرف جائزة الأسبوع تلقائيًا عند اكتمال كل شروطه، ولا تُعوَّض إن فاتت", "A week's prize is paid automatically when all its goals are met, and can't be made up later"));
         wc.addView(note, jlp(0, 8, 0, 0));
+        TextView extra1 = tv(GOLD, 12, true);
+        extra1.setText(L("جوائز إضافية فوق الكورة التي تكسبها من نشاطك داخل التطبيق", "Extra prizes on top of the Kora you earn from your activity in the app"));
+        wc.addView(extra1, jlp(0, 6, 0, 0));
         body.addView(wc, jlp(0, 0, 0, 4));
 
         jPrizes(body, st);
@@ -363,7 +441,10 @@ abstract class Journey extends Base {
         LinearLayout c = jCard();
         TextView n = tv(0xCCFFFFFF, 13, false);
         n.setText(L("لأول ثلاثة يكملون الأسابيع الأربعة بكل شروطها، وتُدفع على أربع دفعات أسبوعية فوق ما جمعوه", "For the first three to complete all four weeks, paid in four weekly parts on top of what they earned"));
-        c.addView(n, jlp(0, 0, 0, 8));
+        c.addView(n, jlp(0, 0, 0, 6));
+        TextView extra2 = tv(GOLD, 12, true);
+        extra2.setText(L("جوائز إضافية فوق الكورة التي تكسبها من نشاطك داخل التطبيق", "Extra prizes on top of the Kora you earn from your activity in the app"));
+        c.addView(extra2, jlp(0, 0, 0, 8));
         JSONObject p = st.optJSONObject("prizes");
         String[] lab = { L("المركز الأول", "1st place"), L("المركز الثاني", "2nd place"), L("المركز الثالث", "3rd place") };
         String[] ks = { "p1", "p2", "p3" };
