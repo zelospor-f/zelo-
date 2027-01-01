@@ -710,32 +710,7 @@ abstract class Journey extends Base {
 
     private void jPrizes(LinearLayout body, JSONObject st) {
         jEarn(body, st);
-        body.addView(jHead(L("الجائزة الكبرى", "Grand prize")));
         LinearLayout c = jCard();
-        JSONArray bd = st.optJSONArray("board");
-        if (bd != null && bd.length() > 0) {
-            TextView h0 = tv(GOLD, 13, true);
-            h0.setText(L("الترتيب الآن", "Current ranking"));
-            c.addView(h0, jlp(0, 10, 0, 2));
-            for (int i = 0; i < bd.length(); i++) {
-                JSONObject w = bd.optJSONObject(i);
-                LinearLayout r = new LinearLayout(this);
-                r.setOrientation(LinearLayout.HORIZONTAL);
-                TextView a = tv(0xFFFFFFFF, 13, false); a.setText(w.optInt("place") + ".  " + w.optString("name", ""));
-                r.addView(a, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                TextView b = tv(GOLD, 13, true); b.setText(w.optInt("score") + " " + L("كورة", "Kora"));
-                r.addView(b);
-                c.addView(r, jlp(0, 2, 0, 2));
-            }
-        }
-        JSONObject rk = st.optJSONObject("rank");
-        if (rk != null) {
-            TextView mr = tv(GOLD, 13, true);
-            mr.setText(rk.optBoolean("eligible")
-                ? L("ترتيبك", "Your rank") + " " + rk.optInt("place") + "  ·  " + rk.optInt("score") + " " + L("كورة", "Kora")
-                : L("لم تدخل الترتيب بعد. أكمل شروط أسبوع واحد", "You're not ranked yet. Complete one week's goals"));
-            c.addView(mr, jlp(0, 8, 0, 0));
-        }
         JSONArray ws = st.optJSONArray("winners");
         if (ws != null && ws.length() > 0) {
             TextView h = tv(GOLD, 13, true);
@@ -758,6 +733,9 @@ abstract class Journey extends Base {
             m.setPadding(dp(10), dp(8), dp(10), dp(8));
             c.addView(m, jlp(0, 10, 0, 0));
         }
-        body.addView(c, jlp(0, 0, 0, 4));
+        if (c.getChildCount() > 0) {
+            body.addView(jHead(L("الجائزة الكبرى", "Grand prize")));
+            body.addView(c, jlp(0, 0, 0, 4));
+        }
     }
 }

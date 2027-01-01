@@ -403,11 +403,13 @@ abstract class Stories extends FollowList {
             stMenuCell(49, 0xFF14F195, L("كيف تكسب", "How to earn"), new Runnable() { @Override public void run() { openPointsPage(); } }),
             stMenuCell(41, 0xFFF5C35A, L("الترتيب", "Ranking"), new Runnable() { @Override public void run() { openLeagueTable(); } }),
             stMenuCell(40, 0xFF50AAFF, L("الرادار", "Radar"), new Runnable() { @Override public void run() { openFanRadar(); } }),
-            stMenuCell(45, 0xFFA678FF, L("الاشتراكات", "Plans"), new Runnable() { @Override public void run() { openSubscriptions(); } }) };
+            stMenuCell(45, 0xFFA678FF, L("الاشتراكات", "Plans"), new Runnable() { @Override public void run() { openSubscriptions(); } }),
+            stMenuCell(36, 0xFFF5C35A, L("المهام", "Tasks"), new Runnable() { @Override public void run() { openJourney(); } }) };
         for (int q = 0; q < cells.length; q += 2) {
             LinearLayout row = new LinearLayout(this);
             row.addView(cells[q]);
-            row.addView(cells[q + 1]);
+            if (q + 1 < cells.length) row.addView(cells[q + 1]);
+            else { View sp = new View(this); LinearLayout.LayoutParams spl = new LinearLayout.LayoutParams(0, 1, 1f); spl.setMargins(dp(4), dp(4), dp(4), dp(4)); row.addView(sp, spl); }
             box.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         int sw = getResources().getDisplayMetrics().widthPixels;

@@ -384,20 +384,11 @@ abstract class Profile extends WeeklyMatchRankings {
         FrameLayout.LayoutParams l2 = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP | Gravity.END);
         l2.setMargins(dp(12), statusH() + dp(8), dp(12), 0);
         cov.addView(cRight, l2);
-        if (mine) {
-            View jsb = journeyStarButton();
-            FrameLayout.LayoutParams jl = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP | Gravity.END);
-            jl.setMargins(dp(12), statusH() + dp(8), dp(12), 0);
-            jl.setMarginEnd(dp(12) + dp(48));
-            cov.addView(jsb, jl);
-            journeyTick();
-        }
         if (mine && isAdmin()) {
             FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP | Gravity.END);
             sl.setMargins(dp(12), statusH() + dp(8) + dp(48), dp(12), 0);
             cov.addView(adminShieldButton(), sl);
         }
-        if (mine) journeyTip(cov);
         View fade = new View(this);
         fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x000A1033 & 0x00FFFFFF, NAVY }));
         cov.addView(fade, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(140), Gravity.TOP));
