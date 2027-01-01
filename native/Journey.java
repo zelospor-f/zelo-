@@ -339,7 +339,7 @@ abstract class Journey extends Base {
         body.addView(sum, jlp(0, 0, 0, 4));
 
         body.addView(jHead(L("ماذا فعلت اليوم", "What you did today")));
-        body.addView(jRow(L("دخول يومي", "Daily check-in"), L("تم احتسابه", "Counted"), dLogin, "+2"));
+        body.addView(jRow(L("دخول يومي", "Daily check-in"), L("تم احتسابه", "Counted"), dLogin, ""));
         body.addView(jRow(L("علّق على 3 منشورات", "Comment on 3 posts"), L("أنجزت", "Done") + " " + Math.min(tComment, 3) + " " + L("من أصل", "out of") + " 3", dComment, Math.min(tComment, 3) + "/3"));
         body.addView(jRow(L("توقّع مباراتين", "Predict 2 matches"), L("أنجزت", "Done") + " " + Math.min(tPred, 2) + " " + L("من أصل", "out of") + " 2", dPred, Math.min(tPred, 2) + "/2"));
         body.addView(jRow(L("انشر منشورًا أو فيديو", "Post something or a video"), dPost ? L("نشرت اليوم", "You posted today") : L("لم تنشر اليوم بعد", "You haven't posted yet"), dPost, Math.min(tPost, 1) + "/1"));
@@ -440,11 +440,8 @@ abstract class Journey extends Base {
         body.addView(jHead(L("الجائزة الكبرى", "Grand prize")));
         LinearLayout c = jCard();
         TextView n = tv(0xCCFFFFFF, 13, false);
-        n.setText(L("لأكثر ثلاثة جمعوا كورة من الرحلة (مهام ودعوات) عند نهاية اليوم 30، وتُدفع على أربع دفعات أسبوعية فوق ما جمعوه. يدخل الترتيب من أخذ جائزة أسبوع واحد على الأقل", "For the three who collect the most Kora from the journey (tasks and invites) by day 30, paid in four weekly parts on top of what they earned. You enter the ranking after earning at least one weekly prize"));
+        n.setText(L("لأكثر ثلاثة جمعوا كورة من الرحلة (جوائز الأسابيع والدعوات) عند نهاية اليوم 30. جوائز أسابيعك ودعواتك حتى 50 دعوة تكتمل إلى المبلغ المكتوب لمركزك، والدعوات الزائدة فوقه، وتُدفع التكملة على أربع دفعات أسبوعية. يدخل الترتيب من أخذ جائزة أسبوع واحد على الأقل", "For the three who collect the most Kora from the journey (weekly prizes and invites) by day 30. Your weekly prizes and invites up to 50 are topped up to your place's amount, extra invites on top, and the top-up is paid in four weekly parts. You enter the ranking after earning at least one weekly prize"));
         c.addView(n, jlp(0, 0, 0, 6));
-        TextView extra2 = tv(GOLD, 12, true);
-        extra2.setText(L("جوائز إضافية فوق الكورة التي تكسبها من نشاطك داخل التطبيق", "Extra prizes on top of the Kora you earn from your activity in the app"));
-        c.addView(extra2, jlp(0, 0, 0, 8));
         JSONObject p = st.optJSONObject("prizes");
         String[] lab = { L("المركز الأول", "1st place"), L("المركز الثاني", "2nd place"), L("المركز الثالث", "3rd place") };
         String[] ks = { "p1", "p2", "p3" };
