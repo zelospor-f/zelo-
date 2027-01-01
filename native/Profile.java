@@ -453,6 +453,16 @@ abstract class Profile extends WeeklyMatchRankings {
         LinearLayout.LayoutParams cil2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cil2.setMarginStart(dp(8));
         userRow.addView(copyId, cil2);
+        final boolean[] tfm = { false }; // هل هذا الشخص يتابعني؟
+        final Runnable[] pfRef = { null };
+        final TextView fmPill = tv(GOLD, 11, true);
+        fmPill.setText(L("يتابعك", "Follows you"));
+        fmPill.setPadding(dp(8), dp(3), dp(8), dp(3));
+        fmPill.setBackground(rbg(0x1AF5C35A, 0x66F5C35A, 12));
+        fmPill.setVisibility(View.GONE);
+        LinearLayout.LayoutParams fpl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        fpl.setMarginStart(dp(8));
+        if (!mine) userRow.addView(fmPill, fpl);
         idb.addView(userRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         final LinearLayout chipsBox = new LinearLayout(this);
         chipsBox.setGravity(Gravity.CENTER);
@@ -518,7 +528,7 @@ abstract class Profile extends WeeklyMatchRankings {
             final Runnable paintFollow = new Runnable() {
                 @Override public void run() {
                     boolean f = followSet.contains(target);
-                    fb.setText(f ? L("إلغاء المتابعة", "Unfollow") : L("متابعة", "Follow"));
+                    fb.setText(f ? L("إلغاء المتابعة", "Unfollow") : (tfm[0] ? L("ردّ المتابعة", "Follow back") : L("متابعة", "Follow")));
                     fb.setTextColor(f ? GOLD : NAVY);
                     GradientDrawable fg = new GradientDrawable();
                     fg.setColor(f ? CARD : GOLD);
@@ -528,6 +538,21 @@ abstract class Profile extends WeeklyMatchRankings {
                 }
             };
             paintFollow.run();
+            pfRef[0] = paintFollow;
+            pool.execute(new Runnable() {
+                @Override public void run() {
+                    try {
+                        JSONArray fm = new JSONArray(get("user_follows?select=follower_id&follower_id=eq." + target + "&following_id=eq." + uid + "&limit=1"));
+                        if (fm.length() > 0) {
+                            tfm[0] = true;
+                            runOnUiThread(new Runnable() { @Override public void run() {
+                                fmPill.setVisibility(View.VISIBLE);
+                                if (pfRef[0] != null) pfRef[0].run();
+                            } });
+                        }
+                    } catch (Exception ignoreFm) {}
+                }
+            });
             fb.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { toggleFollowUser(target); paintFollow.run(); }
             });
@@ -680,6 +705,7 @@ abstract class Profile extends WeeklyMatchRankings {
         lv.setSelector(new ColorDrawable(Color.TRANSPARENT));
         lv.setClipToPadding(false);
         lv.setPadding(0, 0, 0, dp(20));
+        lv.setVerticalScrollBarEnabled(false);
         lv.addHeaderView(hdr, null, false);
         final BaseAdapter pad = new BaseAdapter() {
             @Override public int getCount() { return plist.size(); }
@@ -726,7 +752,14 @@ abstract class Profile extends WeeklyMatchRankings {
             nav.addView(navItem(9, L("الرسائل", "Messages"), "nav:messages", false), new LinearLayout.LayoutParams(0, dp(64), 1f));
             nav.addView(navItem(10, L("الملف الشخصي", "Profile"), null, true), new LinearLayout.LayoutParams(0, dp(64), 1f));
             root.addView(nav);
+        } else {
+            root.setPadding(0, 0, 0, navH() - dp(8)); // مسافة فوق أزرار الهاتف حتى لا تغطي المنشور
         }
+        root.setBackgroundColor(NAVY);
+        try {
+            d.getWindow().setNavigationBarColor(NAVY);
+            if (android.os.Build.VERSION.SDK_INT >= 29) d.getWindow().setNavigationBarContrastEnforced(false);
+        } catch (Exception ignoreNb) {}
         d.setContentView(root);
         d.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override public void onDismiss(DialogInterface di) {
