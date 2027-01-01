@@ -101,6 +101,7 @@ abstract class Leaderboard extends GuessPlayer {
         String name = "", sub = "", photo = "", unit = "", meText = "", clubId = "";
         long pts = 0;
         boolean logo = false, me = false;
+        int rk = 0;
     }
 
     protected String ldTab = "clubs";
@@ -177,8 +178,9 @@ abstract class Leaderboard extends GuessPlayer {
         bar.setBackground(bg);
         for (int i = 0; i < labels.length; i++) {
             final int idx = i;
-            TextView t = tv(i == on ? NAVY : MUTED, 14, true);
+            TextView t = tv(i == on ? NAVY : MUTED, labels.length > 3 ? 12 : 14, true);
             t.setText(labels[i]);
+            if (labels.length > 3) t.setSingleLine(true);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, dp(9), 0, dp(9));
             GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, i == on ? new int[] { 0xFFFFE7AD, 0xFFF5C35A } : new int[] { 0, 0 });
@@ -228,8 +230,8 @@ abstract class Leaderboard extends GuessPlayer {
         ldRoot.addView(head, hl);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tl.setMargins(0, 0, 0, dp(14));
-        ldRoot.addView(lbTabBar(new String[] { L("الأندية", "Clubs"), L("التحديات", "Challenges"), T("الدعوات") }, ldTab.equals("clubs") ? 0 : (ldTab.equals("challenges") ? 1 : 2), new TabPick() {
-            @Override public void on(int i) { ldTab = i == 0 ? "clubs" : (i == 1 ? "challenges" : "invites"); ldDraw(); }
+        ldRoot.addView(lbTabBar(new String[] { L("الأندية", "Clubs"), L("التحديات", "Challenges"), T("الدعوات"), T("مسابقة المهام") }, ldTab.equals("clubs") ? 0 : (ldTab.equals("challenges") ? 1 : (ldTab.equals("invites") ? 2 : 3)), new TabPick() {
+            @Override public void on(int i) { ldTab = i == 0 ? "clubs" : (i == 1 ? "challenges" : (i == 2 ? "invites" : "journey")); ldDraw(); }
         }), tl);
         if (ldTab.equals("invites")) {
             LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -255,7 +257,7 @@ abstract class Leaderboard extends GuessPlayer {
                 final long[] barPts = { 0 };
                 boolean ok = true;
                 try {
-                    if (tab.equals("clubs")) ldClubsData(list, bar, barPts); else if (tab.equals("invites")) ldInvitesData(list, bar, barPts); else ldChallengesData(list, bar, barPts);
+                    if (tab.equals("clubs")) ldClubsData(list, bar, barPts); else if (tab.equals("invites")) ldInvitesData(list, bar, barPts); else if (tab.equals("journey")) ldJourneyData(list, bar, barPts); else ldChallengesData(list, bar, barPts);
                 } catch (Exception e) { ok = false; }
                 final boolean fok = ok;
                 runOnUiThread(new Runnable() {
@@ -263,6 +265,11 @@ abstract class Leaderboard extends GuessPlayer {
                         if (ldRoot == null || !tab.equals(ldTab)) return;
                         body.removeAllViews();
                         if (!fok) { body.addView(lbEmpty(L("تعذّر تحميل البيانات", "Could not load data"))); return; }
+                        if (list.isEmpty() && tab.equals("journey")) {
+                            body.addView(lbEmpty(T("لا أحد في الترتيب بعد. أكمل مهام أسبوع لتكون الأول")));
+                            ldShowBar(0, bar[0], bar[1], 0);
+                            return;
+                        }
                         if (list.isEmpty()) {
                             body.addView(lbEmpty(tab.equals("clubs") ? tr("noClubsYet", "لا توجد أندية بعد. كن أول من يختار ناديه!", "No clubs yet. Be the first to pick yours!") : (tab.equals("invites") ? T("لا توجد دعوات مؤكَّدة بعد") : L("لا توجد نتائج هذا الأسبوع بعد", "No results this week yet"))));
                             return;
@@ -281,10 +288,11 @@ abstract class Leaderboard extends GuessPlayer {
                             body.addView(wk, wl);
                         }
                         body.addView(ldPodium(list));
-                        for (int i = 3; i < list.size(); i++) body.addView(ldRow(list.get(i), i + 1));
+                        for (int i = 3; i < list.size(); i++) body.addView(ldRow(list.get(i), list.get(i).rk > 0 ? list.get(i).rk : i + 1));
                         int mine = -1;
                         for (int i = 0; i < list.size(); i++) if (list.get(i).me) { mine = i; break; }
-                        if (mine >= 0) ldShowBar(mine + 1, bar[0], bar[1], barPts[0]);
+                        if (mine >= 0) ldShowBar(list.get(mine).rk > 0 ? list.get(mine).rk : mine + 1, bar[0], bar[1], barPts[0]);
+                        else if (tab.equals("journey")) ldShowBar(0, bar[0], bar[1], barPts[0]);
                     }
                 });
             }
@@ -393,6 +401,27 @@ abstract class Leaderboard extends GuessPlayer {
             it.meText = L("أنت", "You");
             out.add(it);
             if (it.me) { bar[0] = T("مركزك في الدعوات"); bar[1] = ""; barPts[0] = it.pts; }
+        }
+    }
+
+    // ترتيب مسابقة المهام: أول 10 + ترتيبي (الدالة journey_top)
+    protected void ldJourneyData(List<LbItem> out, String[] bar, long[] barPts) throws Exception {
+        JSONArray rows = new JSONArray(rpc("journey_top", "{}"));
+        bar[0] = T("مركزك في المسابقة"); bar[1] = T("أكمل مهام أسبوع لتدخل الترتيب"); barPts[0] = 0;
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject x = rows.getJSONObject(i);
+            LbItem it = new LbItem();
+            it.rk = x.optInt("rk", 0);
+            it.name = x.optString("username", "").length() > 0 && !x.isNull("username") ? x.optString("username") : L("مستخدم", "User");
+            it.pts = x.optLong("score", 0);
+            it.photo = x.isNull("photo_url") ? "" : x.optString("photo_url", "");
+            it.unit = L("كورة", "Kora");
+            it.sub = x.optInt("invites", 0) + " " + T("دعوة");
+            it.me = x.optBoolean("is_me", false);
+            it.meText = L("أنت", "You");
+            if (it.me) { bar[1] = x.optInt("invites", 0) + " " + T("دعوة"); barPts[0] = it.pts; }
+            if (it.rk > 10) continue;   // صفّي خارج العشرة يظهر في الشريط السفلي فقط
+            out.add(it);
         }
     }
 
@@ -545,7 +574,7 @@ abstract class Leaderboard extends GuessPlayer {
         b.setBackground(g);
         b.setElevation(dp(8));
         TextView rk = tv(GOLD, 18, true);
-        rk.setText("#" + rank);
+        rk.setText(rank > 0 ? "#" + rank : "\u2013");
         rk.setGravity(Gravity.CENTER);
         b.addView(rk, new LinearLayout.LayoutParams(dp(40), ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout mid = new LinearLayout(this);

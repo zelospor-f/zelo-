@@ -20,6 +20,7 @@ abstract class Journey extends Base {
     protected abstract boolean isAdmin();
     protected abstract void pgClose();
     protected abstract void openCompose();
+    protected abstract void openLeaders(String which);
     private Dialog jDlg;
     private long jLastSync = 0;
     protected boolean jHasUnclaimed = false;
@@ -38,6 +39,24 @@ abstract class Journey extends Base {
             p.setStyle(Paint.Style.FILL); p.setTextAlign(Paint.Align.CENTER); p.setColor(0xFFFFFFFF);
             p.setTextSize(dp(16)); p.setFakeBoldText(true);
             c.drawText(label, w / 2f, h / 2f + dp(6), p);
+        }
+    }
+
+    // تاج بخطوط للزر
+    protected static class JCrown extends android.graphics.drawable.Drawable {
+        final int px, color; final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        JCrown(int px, int color) { this.px = px; this.color = color; }
+        @Override public int getIntrinsicWidth() { return px; }
+        @Override public int getIntrinsicHeight() { return px; }
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(android.graphics.ColorFilter f) {}
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        @Override public void draw(Canvas c) {
+            c.save(); c.translate(getBounds().left, getBounds().top); float sc = px / 24f; c.scale(sc, sc);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2f); p.setStrokeJoin(Paint.Join.ROUND); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(color);
+            android.graphics.Path a = new android.graphics.Path();
+            a.moveTo(3, 18.5f); a.lineTo(2, 7); a.lineTo(8, 12); a.lineTo(12, 4.5f); a.lineTo(16, 12); a.lineTo(22, 7); a.lineTo(21, 18.5f); a.close();
+            c.drawPath(a, p); c.restore();
         }
     }
 
@@ -129,6 +148,44 @@ abstract class Journey extends Base {
             row.addView(g, gl);
         }
         return row;
+    }
+    // بطاقة «ترتيبك في المسابقة» تفتح المتصدرين
+    private View jRankCard(JSONObject st) {
+        JSONObject rk = st.optJSONObject("rank");
+        boolean el = rk != null && rk.optBoolean("eligible") && rk.optInt("place", 0) > 0;
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0xFF14206B, 0xFF1B2A86 });
+        g.setCornerRadius(dp(18)); g.setStroke(dp(2), GOLD);
+        r.setBackground(g);
+        r.setPadding(dp(14), dp(12), dp(14), dp(12));
+        TextView n = tv(GOLD, 24, true);
+        n.setText("\u2066" + (el ? "#" + rk.optInt("place") : "\u2013") + "\u2069");
+        n.setGravity(Gravity.CENTER);
+        r.addView(n, new LinearLayout.LayoutParams(dp(62), ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout mid = new LinearLayout(this);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        TextView t1 = tv(0xFFFFFFFF, 15, true); t1.setText(L("ترتيبك في المسابقة", "Your contest rank"));
+        mid.addView(t1);
+        TextView t2 = tv(0xCCFFFFFF, 12, false);
+        t2.setText(el ? L("اضغط لفتح المتصدرين", "Tap to open the leaders") : L("أكمل مهام أسبوع لتدخل الترتيب", "Finish one week's tasks to enter the ranking"));
+        mid.addView(t2);
+        r.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (el) {
+            TextView sc = tv(GOLD, 14, true);
+            sc.setText("\u2066" + rk.optInt("score") + " " + L("كورة", "Kora") + "\u2069");
+            r.addView(sc);
+        }
+        TextView ar = tv(NAVY, 24, true);
+        ar.setText(isRtlLang() ? "‹" : "›");
+        ar.setGravity(Gravity.CENTER);
+        ar.setBackground(oval(GOLD, 0));
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(38), dp(38));
+        al.setMarginStart(dp(10));
+        r.addView(ar, al);
+        r.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { try { openLeaders("journey"); } catch (Throwable ignore) {} } });
+        return r;
     }
     private View jStat(int n, String label) {
         LinearLayout b = new LinearLayout(this);
@@ -228,6 +285,17 @@ abstract class Journey extends Base {
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tl.setMarginStart(dp(12));
         top.addView(title, tl);
+        TextView lb = tv(NAVY, 14, true);
+        lb.setText(L("المتصدرون", "Leaders"));
+        lb.setGravity(Gravity.CENTER);
+        lb.setCompoundDrawablePadding(dp(6));
+        lb.setCompoundDrawablesRelativeWithIntrinsicBounds(new JCrown(dp(18), NAVY), null, null, null);
+        lb.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0xFFF5C35A, 0xFFFFE7AD }));
+        ((GradientDrawable) lb.getBackground()).setCornerRadius(dp(22));
+        lb.setPadding(dp(14), dp(8), dp(14), dp(8));
+        lb.setContentDescription(L("المتصدرون", "Leaders"));
+        lb.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { try { openLeaders("journey"); } catch (Throwable ignore) {} } });
+        top.addView(lb, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(top, jlp(0, 0, 0, 8));
         final ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
@@ -469,6 +537,7 @@ abstract class Journey extends Base {
         }
         sum.addView(stats, jlp(0, 12, 0, 0));
         body.addView(sum, jlp(0, 0, 0, 4));
+        body.addView(jRankCard(st), jlp(0, 6, 0, 4));
 
         body.addView(jHead(L("ماذا فعلت اليوم", "What you did today")));
         body.addView(jRow(L("دخول يومي", "Daily check-in"), L("تم احتسابه", "Counted"), dLogin, ""));
