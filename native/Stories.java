@@ -403,8 +403,7 @@ abstract class Stories extends FollowList {
             stMenuCell(49, 0xFF14F195, L("كيف تكسب", "How to earn"), new Runnable() { @Override public void run() { openPointsPage(); } }),
             stMenuCell(41, 0xFFF5C35A, L("الترتيب", "Ranking"), new Runnable() { @Override public void run() { openLeagueTable(); } }),
             stMenuCell(40, 0xFF50AAFF, L("الرادار", "Radar"), new Runnable() { @Override public void run() { openFanRadar(); } }),
-            stMenuCell(45, 0xFFA678FF, L("الاشتراكات", "Plans"), new Runnable() { @Override public void run() { openSubscriptions(); } }),
-            stMenuCell(36, 0xFFF5C35A, L("المهام", "Tasks"), new Runnable() { @Override public void run() { openJourney(); } }) };
+            stMenuCell(45, 0xFFA678FF, L("الاشتراكات", "Plans"), new Runnable() { @Override public void run() { openSubscriptions(); } }) };
         for (int q = 0; q < cells.length; q += 2) {
             LinearLayout row = new LinearLayout(this);
             row.addView(cells[q]);

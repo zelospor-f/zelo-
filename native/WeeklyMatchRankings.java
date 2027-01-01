@@ -247,24 +247,26 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
         String[] sl = { L("صحيح", "Correct"), L("أخطاء", "Wrong"), L("انتظار", "Pending") };
         int[] sn = { correct, wrong, pending };
         int[] si = { 54, 55, 53 };
-        int[] sc = { 0xFF14F195, 0xFFFF8A8A, GOLD };
         for (int i = 0; i < 3; i++) {
             LinearLayout b = new LinearLayout(this);
-            b.setOrientation(LinearLayout.VERTICAL);
-            b.setPadding(dp(8), dp(12), dp(8), dp(10));
+            b.setGravity(Gravity.CENTER_VERTICAL);
+            b.setPadding(dp(8), dp(8), dp(8), dp(8));
             b.setBackground(wmCard(14));
-            LinearLayout h = new LinearLayout(this);
-            h.setGravity(Gravity.CENTER_VERTICAL);
+            FrameLayout ib = new FrameLayout(this);
+            GradientDrawable og = new GradientDrawable();
+            og.setShape(GradientDrawable.OVAL); og.setColor(0xFF0A103C); og.setStroke(dp(1) + 1, GOLD);
+            ib.setBackground(og);
             ImageView ic = new ImageView(this);
-            ic.setImageDrawable(new Ic(si[i], sc[i], false, dp(22)));
-            h.addView(ic, new LinearLayout.LayoutParams(dp(22), dp(22)));
-            TextView lb = txt(sl[i], sc[i], 14, true);
-            lb.setPadding(dp(6), 0, 0, 0);
-            h.addView(lb);
-            b.addView(h);
-            TextView n = txt(String.valueOf(sn[i]), Color.WHITE, 34, true);
-            n.setGravity(Gravity.CENTER);
-            b.addView(n);
+            ic.setImageDrawable(new Ic(si[i], GOLD, false, dp(18)));
+            ib.addView(ic, new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
+            b.addView(ib, new LinearLayout.LayoutParams(dp(34), dp(34)));
+            LinearLayout tx = new LinearLayout(this);
+            tx.setOrientation(LinearLayout.VERTICAL);
+            tx.setPadding(dp(8), 0, dp(4), 0);
+            TextView n = txt(String.valueOf(sn[i]), Color.WHITE, 22, true);
+            tx.addView(n);
+            tx.addView(txt(sl[i], 0xB3FFFFFF, 12, false));
+            b.addView(tx, lpw(1f));
             LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             bp.setMargins(dp(4), 0, dp(4), 0);
             st.addView(b, bp);
@@ -279,11 +281,11 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
         LinearLayout rows = new LinearLayout(this);
         rows.setOrientation(LinearLayout.VERTICAL);
         rows.setBackground(wmCard(18));
+        rows.addView(wmRowH(26, 0xFFF5C35A, L("مسابقة المهام", "Tasks contest"), L("أنجز مهام كل أسبوع واحصل على كورة، وتنافس على الجائزة الكبرى", "Finish weekly tasks, earn Kora and compete for the grand prize"), L("جوائز أسبوعية", "Weekly prizes"), false, true, new Runnable() { @Override public void run() { openJourney(); } }));
+        rows.addView(wmRow(25, 0xFF50AAFF, L("انشر واستقبل الدعم", "Post and receive support"), L("فيديوهاتك ومنشوراتك يدعمها المتابعون بالنقاط", "Followers support your posts with points"), L("من المتابعين", "From followers"), false, new Runnable() { @Override public void run() { pgClose(); } }));
         rows.addView(wmRow(7, 0xFFF5C35A, L("تنبّأ بنتائج المباريات", "Predict match results"), L("احصل على نقاط لكل توقع صحيح", "Earn points for each correct pick"), L("حتى 3 كورة", "Up to 3 Kora"), false, new Runnable() { @Override public void run() { openPredictList(); } }));
         rows.addView(wmRow(13, 0xFF14F195, L("شاهد إعلانًا", "Watch an ad"), L("نقاط مكافأة بعد كل إعلان", "Bonus points after each ad"), L("مكافأة", "Bonus"), false, new Runnable() { @Override public void run() { openAdsPage(); } }));
-        rows.addView(wmRow(49, 0xFFA678FF, L("خمّن اللاعب", "Guess the player"), L("لغز جديد كل يوم واكسب نقاطاً", "A new puzzle every day"), L("كل يوم", "Daily"), false, new Runnable() { @Override public void run() { openGuessPlayer(); } }));
-        rows.addView(wmRow(46, 0xFFFF7A59, L("ادعُ أصدقاءك", "Invite friends"), L("لكل صديق ينضم ويتنبأ، احصل على نقاط", "Earn points for each friend who joins"), L("لكل صديق", "Per friend"), false, new Runnable() { @Override public void run() { drInvite(); } }));
-        rows.addView(wmRow(25, 0xFF50AAFF, L("انشر واستقبل الدعم", "Post and receive support"), L("فيديوهاتك ومنشوراتك يدعمها المتابعون بالنقاط", "Followers support your posts with points"), L("من المتابعين", "From followers"), true, new Runnable() { @Override public void run() { pgClose(); } }));
+        rows.addView(wmRow(46, 0xFFFF7A59, L("ادعُ أصدقاءك", "Invite friends"), L("لكل صديق ينضم ويتنبأ، احصل على نقاط", "Earn points for each friend who joins"), L("لكل صديق", "Per friend"), true, new Runnable() { @Override public void run() { drInvite(); } }));
         body.addView(rows);
         // استخدم نقاطك
         LinearLayout uh = new LinearLayout(this);
@@ -305,13 +307,18 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
     }
 
     protected View wmRow(int icon, int icol, String title, String sub, String chip, boolean last, final Runnable go) {
+        return wmRowH(icon, icol, title, sub, chip, last, false, go);
+    }
+
+    protected View wmRowH(int icon, int icol, String title, String sub, String chip, boolean last, boolean hi, final Runnable go) {
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(dp(14), dp(13), dp(14), dp(13));
         FrameLayout ic = new FrameLayout(this);
-        ic.setBackground(rbg((icol & 0x00FFFFFF) | 0x29000000, (icol & 0x00FFFFFF) | 0x80000000, 16));
+        ic.setBackground(rbg(hi ? GOLD : 0xFF0A103C, GOLD, 16));
         ImageView icv = new ImageView(this);
-        icv.setImageDrawable(new Ic(icon, icol, false, dp(26)));
+        icv.setImageDrawable(new Ic(icon, hi ? NAVY : GOLD, false, dp(26)));
+        if (hi) r.setBackground(rbg(0x1AF5C35A, GOLD, 16));
         ic.addView(icv, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
         r.addView(ic, new LinearLayout.LayoutParams(dp(50), dp(50)));
         LinearLayout tx = new LinearLayout(this);
@@ -330,7 +337,7 @@ abstract class WeeklyMatchRankings extends WalletWithdraw {
         r.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { go.run(); } });
         LinearLayout w = new LinearLayout(this);
         w.setOrientation(LinearLayout.VERTICAL);
-        w.addView(r);
+        if (hi) { LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); hp.setMargins(dp(4), dp(4), dp(4), dp(4)); w.addView(r, hp); } else w.addView(r);
         if (!last) { View l = new View(this); l.setBackgroundColor(0x24F5C35A); w.addView(l, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))); }
         return w;
     }
