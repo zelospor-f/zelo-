@@ -18,6 +18,9 @@ import org.json.JSONObject;
 // رحلة 30 يومًا: مهام يومية وأسبوعية وجوائز بالكورة وجائزة كبرى لأول ثلاثة
 abstract class Journey extends Base {
     protected abstract boolean isAdmin();
+    protected abstract void pgClose();
+    protected abstract void openCompose();
+    private Dialog jDlg;
     private long jLastSync = 0;
     protected boolean jHasUnclaimed = false;
     private JSONObject jLast = null;
@@ -84,7 +87,8 @@ abstract class Journey extends Base {
         return t;
     }
     // صف مهمة: دائرة/علامة على اليمين، اسم ووصف، وكبسولة ذهبية على اليسار
-    private View jRow(String name, String sub, boolean done, String trail) {
+    private View jRow(String name, String sub, boolean done, String trail) { return jRow(name, sub, done, trail, null); }
+    private View jRow(String name, String sub, boolean done, String trail, final Runnable go) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -109,6 +113,20 @@ abstract class Journey extends Base {
             t.setBackground(jbg(0x00000000, 0xAAF5C35A, 12));
             t.setPadding(dp(10), dp(3), dp(10), dp(3));
             row.addView(t);
+        }
+        if (go != null && !done) {
+            TextView g = tv(GOLD, 24, true);
+            g.setText(isRtlLang() ? "‹" : "›");
+            g.setGravity(Gravity.CENTER);
+            g.setBackground(oval(0xFF141E5A, GOLD));
+            g.setContentDescription(L("اذهب", "Go"));
+            g.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+                try { if (jDlg != null) jDlg.dismiss(); } catch (Throwable ignore) {}
+                try { go.run(); } catch (Throwable ignore) {}
+            } });
+            LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(dp(40), dp(40));
+            gl.setMarginStart(dp(10));
+            row.addView(g, gl);
         }
         return row;
     }
@@ -196,6 +214,7 @@ abstract class Journey extends Base {
     // ---------- الصفحة ----------
     protected void openJourney() {
         final Dialog d = sheetDialog(true);
+        jDlg = d;
         final LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(NAVY);
@@ -240,7 +259,7 @@ abstract class Journey extends Base {
             @Override public void run() {
                 try {
                     JSONObject st0 = new JSONObject(rpc("journey_sync", "{}"));
-                    final boolean prev = isAdmin() && !"running".equals(st0.optString("state"));
+                    final boolean prev = false;
                     if (prev) st0 = jSample();
                     final JSONObject st = st0;
                     if (!prev) { jLast = st; jLastSync = System.currentTimeMillis(); }
@@ -272,6 +291,114 @@ abstract class Journey extends Base {
             + "\"prizes\":{\"p1\":5000,\"p2\":3000,\"p3\":2000},\"winners\":[]}");
     }
 
+    private void jShareInvite() {
+        try {
+            String lk = referralLink();
+            if (lk == null || lk.length() == 0) { toast(L("أكمل إنشاء حسابك أولاً", "Finish creating your account first")); return; }
+            android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            it.setType("text/plain");
+            it.putExtra(android.content.Intent.EXTRA_TEXT, L("انضم إلي في ZELO Sport", "Join me on ZELO Sport") + "\n" + lk);
+            startActivity(android.content.Intent.createChooser(it, L("ادعُ صديقًا", "Invite a friend")));
+        } catch (Throwable ignore) {}
+    }
+
+    // قفل ذهبي
+    protected static class JLock extends android.graphics.drawable.Drawable {
+        final int px, color; final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        JLock(int px, int color) { this.px = px; this.color = color; }
+        @Override public int getIntrinsicWidth() { return px; }
+        @Override public int getIntrinsicHeight() { return px; }
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(android.graphics.ColorFilter f) {}
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        @Override public void draw(Canvas c) {
+            c.save(); c.translate(getBounds().left, getBounds().top); float sc = px / 24f; c.scale(sc, sc);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.8f); p.setStrokeJoin(Paint.Join.ROUND); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(color);
+            c.drawRoundRect(new RectF(5, 11, 19, 20), 2, 2, p);
+            android.graphics.Path a = new android.graphics.Path();
+            a.moveTo(8, 11); a.lineTo(8, 8); a.cubicTo(8, 5.8f, 9.8f, 4, 12, 4); a.cubicTo(14.2f, 4, 16, 5.8f, 16, 8); a.lineTo(16, 11);
+            c.drawPath(a, p); c.restore();
+        }
+    }
+
+    private void jReload(final LinearLayout body) {
+        body.removeAllViews();
+        TextView ld = tv(0xB3FFFFFF, 14, false);
+        ld.setText(L("جارٍ التحميل…", "Loading…"));
+        ld.setGravity(Gravity.CENTER);
+        body.addView(ld, jlp(0, 40, 0, 0));
+        pool.execute(new Runnable() { @Override public void run() {
+            try {
+                final JSONObject st = new JSONObject(rpc("journey_sync", "{}"));
+                jLast = st; jLastSync = System.currentTimeMillis();
+                runOnUiThread(new Runnable() { @Override public void run() { try { body.removeAllViews(); fillJourney(body, st); loadBalance(); } catch (Throwable e) { jFail(body); } } });
+            } catch (Throwable e) { runOnUiThread(new Runnable() { @Override public void run() { jFail(body); } }); }
+        } });
+    }
+
+    // عدّ تنازلي قبل بدء الرحلة
+    private void jCountdown(final LinearLayout body, JSONObject st) {
+        final long startMs = st.optJSONObject("round").optLong("start_ts", 0) * 1000L;
+        LinearLayout c = jCard();
+        c.setBackground(jbg(0xFF141E5A, GOLD, 18));
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView lock = new TextView(this);
+        lock.setBackground(oval(0x00000000, GOLD));
+        lock.setCompoundDrawablesWithIntrinsicBounds(new JLock(dp(36), GOLD), null, null, null);
+        lock.setPadding(dp(21), dp(21), dp(21), dp(21));
+        c.addView(lock, new LinearLayout.LayoutParams(dp(78), dp(78)));
+        TextView a = tv(GOLD, 20, true);
+        a.setText(L("الرحلة ستبدأ قريبًا", "The journey starts soon"));
+        a.setGravity(Gravity.CENTER);
+        c.addView(a, jlp(0, 10, 0, 0));
+        TextView dt = tv(0xCCFFFFFF, 15, false);
+        try {
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("EEEE d MMMM", new java.util.Locale(isRtlLang() ? "ar" : "en"));
+            f.setTimeZone(java.util.TimeZone.getTimeZone("Asia/Riyadh"));
+            dt.setText(f.format(new java.util.Date(startMs)));
+        } catch (Throwable ignore) {}
+        dt.setGravity(Gravity.CENTER);
+        c.addView(dt, jlp(0, 2, 0, 10));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        final TextView[] nums = new TextView[4];
+        String[] lab = { L("ثانية", "Seconds"), L("دقيقة", "Minutes"), L("ساعة", "Hours"), L("أيام", "Days") };
+        for (int i = 0; i < 4; i++) {
+            LinearLayout u = new LinearLayout(this);
+            u.setOrientation(LinearLayout.VERTICAL);
+            u.setGravity(Gravity.CENTER);
+            u.setBackground(jbg(0x33000000, 0x88F5C35A, 14));
+            u.setPadding(dp(2), dp(10), dp(2), dp(8));
+            nums[i] = tv(0xFFFFFFFF, 26, true); nums[i].setGravity(Gravity.CENTER); nums[i].setText("00");
+            TextView l = tv(0xB3FFFFFF, 11, false); l.setText(lab[i]); l.setGravity(Gravity.CENTER);
+            u.addView(nums[i]); u.addView(l);
+            LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            up.setMargins(dp(3), 0, dp(3), 0);
+            row.addView(u, up);
+        }
+        c.addView(row, jlp(0, 0, 0, 0));
+        TextView n = tv(0xB3FFFFFF, 12, false);
+        n.setText(L("تفتح صفحة المهام تلقائيًا عند انتهاء العدّ التنازلي", "The tasks page opens automatically when the countdown ends"));
+        n.setGravity(Gravity.CENTER);
+        c.addView(n, jlp(0, 10, 0, 0));
+        body.addView(c, jlp(0, 0, 0, 4));
+        final Runnable[] tick = new Runnable[1];
+        tick[0] = new Runnable() { @Override public void run() {
+            try {
+                if (!body.isAttachedToWindow()) return;
+                long left = (startMs - System.currentTimeMillis()) / 1000L;
+                if (left <= 0) { jReload(body); return; }
+                nums[0].setText(String.format(java.util.Locale.US, "%02d", left % 60));
+                nums[1].setText(String.format(java.util.Locale.US, "%02d", (left / 60) % 60));
+                nums[2].setText(String.format(java.util.Locale.US, "%02d", (left / 3600) % 24));
+                nums[3].setText(String.format(java.util.Locale.US, "%02d", left / 86400));
+                body.postDelayed(tick[0], 1000);
+            } catch (Throwable ignore) {}
+        } };
+        body.post(tick[0]);
+    }
+
     private void jFail(LinearLayout body) {
         body.removeAllViews();
         TextView t = tv(0xB3FFFFFF, 14, false);
@@ -282,6 +409,11 @@ abstract class Journey extends Base {
 
     private void fillJourney(LinearLayout body, JSONObject st) {
         String state = st.optString("state", "none");
+        if ("upcoming".equals(state) && st.optJSONObject("round") != null && st.optJSONObject("round").optLong("start_ts", 0) > 0) {
+            jCountdown(body, st);
+            jEarn(body, st);
+            return;
+        }
         if (!"running".equals(state) && !"ended".equals(state)) {
             LinearLayout c = jCard();
             TextView a = tv(GOLD, 17, true);
@@ -340,11 +472,12 @@ abstract class Journey extends Base {
 
         body.addView(jHead(L("ماذا فعلت اليوم", "What you did today")));
         body.addView(jRow(L("دخول يومي", "Daily check-in"), L("تم احتسابه", "Counted"), dLogin, ""));
-        body.addView(jRow(L("علّق على 3 منشورات", "Comment on 3 posts"), L("أنجزت", "Done") + " " + Math.min(tComment, 3) + " " + L("من أصل", "out of") + " 3", dComment, Math.min(tComment, 3) + "/3"));
-        body.addView(jRow(L("توقّع مباراتين", "Predict 2 matches"), L("أنجزت", "Done") + " " + Math.min(tPred, 2) + " " + L("من أصل", "out of") + " 2", dPred, Math.min(tPred, 2) + "/2"));
-        body.addView(jRow(L("انشر منشورًا أو فيديو", "Post something or a video"), dPost ? L("نشرت اليوم", "You posted today") : L("لم تنشر اليوم بعد", "You haven't posted yet"), dPost, Math.min(tPost, 1) + "/1"));
+        body.addView(jRow(L("علّق على 3 منشورات", "Comment on 3 posts"), L("أنجزت", "Done") + " " + Math.min(tComment, 3) + " " + L("من أصل", "out of") + " 3", dComment, Math.min(tComment, 3) + "/3", new Runnable() { @Override public void run() { pgClose(); } }));
+        body.addView(jRow(L("توقّع مباراتين", "Predict 2 matches"), L("أنجزت", "Done") + " " + Math.min(tPred, 2) + " " + L("من أصل", "out of") + " 2", dPred, Math.min(tPred, 2) + "/2", new Runnable() { @Override public void run() { openMatchesPage(); } }));
+        body.addView(jRow(L("انشر منشورًا أو فيديو", "Post something or a video"), dPost ? L("نشرت اليوم", "You posted today") : L("لم تنشر اليوم بعد", "You haven't posted yet"), dPost, Math.min(tPost, 1) + "/1", new Runnable() { @Override public void run() { openCompose(); } }));
         body.addView(jRow(L("ادعُ صديقًا", "Invite a friend"), L("تُحتسب عندما يشارك فعلًا", "Counts once they really take part"), dInv,
-            have == null || req == null ? "" : L("هذا الأسبوع", "This week") + " " + have.optInt("invites") + "/" + req.optInt("invites")));
+            have == null || req == null ? "" : L("هذا الأسبوع", "This week") + " " + have.optInt("invites") + "/" + req.optInt("invites"),
+            new Runnable() { @Override public void run() { jShareInvite(); } }));
 
         // تقدّمك هذا الأسبوع
         body.addView(jHead(L("تقدّمك هذا الأسبوع", "Your progress this week")));
