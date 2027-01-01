@@ -65,7 +65,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 
-abstract class Support extends Base {
+abstract class Support extends Journey {
     // ---------------- الدعم ----------------
     protected static final String[][] GIFTS = {
         { "ball", "5", "كرة", "⚽", "#FFFFFF" },

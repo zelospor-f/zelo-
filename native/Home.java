@@ -414,6 +414,7 @@ public class Home extends VideoEngine {
 
     @Override protected void onResume() {
         super.onResume();
+        try { journeyTick(); } catch (Throwable ignore) {}
         try { if (vDlg != null && vDlg.isShowing() && vVv != null && !vPaused && !vAdOn && !vRwBusy) vVv.start(); } catch (Throwable ignore) {}
         try {
             if (vDlg != null && vDlg.isShowing() && vVv != null) vH.postDelayed(new Runnable() { @Override public void run() { try { if (vVv != null) vVv.refreshFrame(); } catch (Throwable ignore) {} } }, 350);
