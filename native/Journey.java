@@ -405,55 +405,111 @@ abstract class Journey extends Base {
             body.addView(jRow(L("دعوات ناجحة (تراكمية)", "Successful invites (cumulative)"), null, have.optInt("invites") >= req.optInt("invites"), have.optInt("invites") + " / " + req.optInt("invites")));
         }
 
-        // جوائز الأسابيع
-        body.addView(jHead(L("جوائز الأسابيع", "Weekly prizes")));
-        JSONArray weeks = st.optJSONArray("weeks");
-        LinearLayout wc = jCard();
-        if (weeks != null) {
-            for (int i = 0; i < weeks.length(); i++) {
-                JSONObject w = weeks.optJSONObject(i);
-                boolean cl = w.optBoolean("claimed");
-                LinearLayout r = new LinearLayout(this);
-                r.setOrientation(LinearLayout.HORIZONTAL);
-                r.setGravity(Gravity.CENTER_VERTICAL);
-                TextView a = tv(cl ? GOLD : 0xCCFFFFFF, 14, true);
-                a.setText(L("جائزة الأسبوع", "Week prize") + " " + w.optInt("n"));
-                r.addView(a, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                TextView b = tv(cl ? GOLD : 0xB3FFFFFF, 14, true);
-                b.setText((cl ? "✓ " : "") + w.optInt("prize") + " " + L("كورة", "Kora"));
-                r.addView(b);
-                wc.addView(r, jlp(0, 3, 0, 3));
-            }
-        }
-        TextView note = tv(0xB3FFFFFF, 12, false);
-        note.setText(L("تُصرف جائزة الأسبوع تلقائيًا عند اكتمال كل شروطه، ولا تُعوَّض إن فاتت", "A week's prize is paid automatically when all its goals are met, and can't be made up later"));
-        wc.addView(note, jlp(0, 8, 0, 0));
-        TextView extra1 = tv(GOLD, 12, true);
-        extra1.setText(L("جوائز إضافية فوق الكورة التي تكسبها من نشاطك داخل التطبيق", "Extra prizes on top of the Kora you earn from your activity in the app"));
-        wc.addView(extra1, jlp(0, 6, 0, 0));
-        body.addView(wc, jlp(0, 0, 0, 4));
-
         jPrizes(body, st);
     }
 
-    private void jPrizes(LinearLayout body, JSONObject st) {
-        body.addView(jHead(L("الجائزة الكبرى", "Grand prize")));
+    private View jLine() {
+        View v = new View(this);
+        v.setBackgroundColor(0x40F5C35A);
+        v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        return v;
+    }
+    private void jPair(LinearLayout c, String a, String b, boolean bold, int col) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        TextView x = tv(bold ? col : 0xD9FFFFFF, bold ? 15 : 13, bold); x.setText(a);
+        r.addView(x, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView y = tv(bold ? col : 0xFFFFFFFF, bold ? 15 : 13, bold); y.setText("\u2066" + b + "\u2069");
+        r.addView(y);
+        c.addView(r, jlp(bold ? 0 : 10, bold ? 6 : 2, bold ? 0 : 10, bold ? 2 : 2));
+    }
+
+    // ماذا ستكسب: جوائز الأسابيع + المراكز + الدعوات
+    private void jEarn(LinearLayout body, JSONObject st) {
+        body.addView(jHead(L("ماذا ستكسب في 30 يومًا", "What you can earn in 30 days")));
         LinearLayout c = jCard();
-        TextView n = tv(0xCCFFFFFF, 13, false);
-        n.setText(L("لأكثر ثلاثة جمعوا كورة من الرحلة (جوائز الأسابيع والدعوات) عند نهاية اليوم 30. جوائز أسابيعك ودعواتك حتى 50 دعوة تكتمل إلى المبلغ المكتوب لمركزك، والدعوات الزائدة فوقه، وتُدفع التكملة على أربع دفعات أسبوعية. يدخل الترتيب من أخذ جائزة أسبوع واحد على الأقل", "For the three who collect the most Kora from the journey (weekly prizes and invites) by day 30. Your weekly prizes and invites up to 50 are topped up to your place's amount, extra invites on top, and the top-up is paid in four weekly parts. You enter the ranking after earning at least one weekly prize"));
-        c.addView(n, jlp(0, 0, 0, 6));
-        JSONObject p = st.optJSONObject("prizes");
-        String[] lab = { L("المركز الأول", "1st place"), L("المركز الثاني", "2nd place"), L("المركز الثالث", "3rd place") };
-        String[] ks = { "p1", "p2", "p3" };
-        for (int i = 0; i < 3; i++) {
+        c.setBackground(jbg(0xFF141E5A, GOLD, 18));
+        TextView n = tv(0xCCFFFFFF, 12, false);
+        n.setText(L("أكمل مهام كل أسبوع لتأخذ جائزته", "Finish each week's tasks to earn its prize"));
+        c.addView(n, jlp(0, 0, 0, 4));
+        JSONArray weeks = st.optJSONArray("weeks");
+        int[] wp = { 100, 150, 200, 250 };
+        for (int i = 0; i < 4; i++) {
+            boolean cl = false;
+            if (weeks != null && i < weeks.length()) { JSONObject w = weeks.optJSONObject(i); cl = w != null && w.optBoolean("claimed"); }
             LinearLayout r = new LinearLayout(this);
             r.setOrientation(LinearLayout.HORIZONTAL);
-            TextView a = tv(0xFFFFFFFF, 14, true); a.setText(lab[i]);
-            r.addView(a, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView b = tv(GOLD, 14, true); b.setText((p == null ? 0 : p.optInt(ks[i])) + " " + L("كورة", "Kora"));
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            TextView dot = new TextView(this);
+            dot.setBackground(cl ? oval(GOLD, 0) : oval(0x00000000, 0x99F5C35A));
+            r.addView(dot, new LinearLayout.LayoutParams(dp(14), dp(14)));
+            TextView a = tv(0xFFFFFFFF, 14, false); a.setText(L("الأسبوع", "Week") + " " + (i + 1));
+            LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            al.setMarginStart(dp(10));
+            r.addView(a, al);
+            TextView b = tv(GOLD, 14, false); b.setText(wp[i] + " " + L("كورة", "Kora"));
             r.addView(b);
-            c.addView(r, jlp(0, 3, 0, 3));
+            c.addView(r, jlp(0, 7, 0, 7));
+            c.addView(jLine());
         }
+        jPair(c, L("مجموع جوائز الأسابيع", "Weekly prizes total"), "700 " + L("كورة", "Kora"), true, 0xFFFFFFFF);
+        TextView sub = tv(GOLD, 14, true);
+        sub.setText(L("بعد نهاية الأسبوع الرابع، حسب مركزك", "After week 4, by your place"));
+        c.addView(sub, jlp(0, 12, 0, 2));
+        String[] pl = { L("المركز الأول", "1st place"), L("المركز الثاني", "2nd place"), L("المركز الثالث", "3rd place") };
+        int[] tot = { 5000, 3000, 2000 };
+        int[] inv = { 50, 40, 30 };
+        JSONObject pz = st.optJSONObject("prizes");
+        if (pz != null) { tot[0] = pz.optInt("p1", 5000); tot[1] = pz.optInt("p2", 3000); tot[2] = pz.optInt("p3", 2000); }
+        for (int i = 0; i < 3; i++) {
+            jPair(c, pl[i], L("الإجمالي", "Total") + " " + tot[i], true, GOLD);
+            jPair(c, L("جوائز الأسابيع", "Weekly prizes"), "700", false, 0);
+            jPair(c, inv[i] + " " + L("دعوة ناجحة", "successful invites"), String.valueOf(inv[i] * 20), false, 0);
+            jPair(c, L("جائزة النهاية", "Final prize"), String.valueOf(Math.max(0, tot[i] - 700 - inv[i] * 20)), false, 0);
+            if (i < 2) c.addView(jLine());
+        }
+        TextView e1 = tv(GOLD, 12, false);
+        e1.setText(L("وكل دعوة ناجحة زائدة عن 50 تُضاف إلى إجمالي مركزك (20 كورة للدعوة)", "Every successful invite above 50 is added to your place's total (20 Kora each)"));
+        c.addView(e1, jlp(0, 10, 0, 0));
+        TextView e2 = tv(0xFFFFFFFF, 12, false);
+        e2.setText(L("المركز يعتمد على عدد الدعوات: من دعا أكثر يأخذ مركزًا أعلى، حتى لو تجاوز 50 دعوة. والأرقام أعلاه أمثلة.", "Your place depends on your invites: more invites means a higher place, even above 50. The numbers above are examples."));
+        e2.setBackground(jbg(0x22F5C35A, 0x80F5C35A, 12));
+        e2.setPadding(dp(12), dp(10), dp(12), dp(10));
+        c.addView(e2, jlp(0, 8, 0, 0));
+        body.addView(c, jlp(0, 0, 0, 4));
+
+        body.addView(jHead(L("الدعوات تزيد كسبك", "Invites boost your earnings")));
+        LinearLayout ic = jCard();
+        ic.setBackground(jbg(0xFF141E5A, GOLD, 18));
+        TextView it = tv(0xCCFFFFFF, 13, false);
+        it.setText(L("كل دعوة ناجحة 20 كورة، بلا حد أقصى، وليست قيمة ثابتة", "Each successful invite is 20 Kora, with no maximum - it's not a fixed amount"));
+        ic.addView(it, jlp(0, 0, 0, 8));
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        int[] cn = { 10, 50, 200 };
+        for (int i = 0; i < 3; i++) {
+            LinearLayout ch = new LinearLayout(this);
+            ch.setOrientation(LinearLayout.VERTICAL);
+            ch.setGravity(Gravity.CENTER);
+            ch.setBackground(jbg(0x33000000, 0x88F5C35A, 12));
+            ch.setPadding(dp(4), dp(10), dp(4), dp(10));
+            TextView x = tv(GOLD, 19, true); x.setText(String.valueOf(cn[i] * 20)); x.setGravity(Gravity.CENTER);
+            TextView y = tv(0xCCFFFFFF, 11, false); y.setText(L("كورة", "Kora")); y.setGravity(Gravity.CENTER);
+            TextView z = tv(0xCCFFFFFF, 11, false); z.setText(L("لـ", "for") + " " + cn[i] + " " + L("دعوات", "invites")); z.setGravity(Gravity.CENTER);
+            ch.addView(x); ch.addView(y); ch.addView(z);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            cp.setMargins(dp(3), 0, dp(3), 0);
+            chips.addView(ch, cp);
+        }
+        ic.addView(chips);
+        body.addView(ic, jlp(0, 0, 0, 4));
+    }
+
+    private void jPrizes(LinearLayout body, JSONObject st) {
+        jEarn(body, st);
+        body.addView(jHead(L("الجائزة الكبرى", "Grand prize")));
+        LinearLayout c = jCard();
         JSONArray bd = st.optJSONArray("board");
         if (bd != null && bd.length() > 0) {
             TextView h0 = tv(GOLD, 13, true);
@@ -494,7 +550,7 @@ abstract class Journey extends Base {
         if (me != null) {
             TextView m = tv(GOLD, 14, true);
             m.setText(me.optBoolean("approved")
-                ? L("مبروك! أنت من الفائزين. تُصرف الدفعات أسبوعيًا", "Congrats! You're a winner. Parts are paid weekly")
+                ? L("مبروك! أنت من الفائزين. ستُضاف جائزتك إلى رصيدك", "Congrats! You're a winner. Your prize will be added to your balance")
                 : L("مبروك! أنت من الفائزين. جارٍ اعتماد جائزتك", "Congrats! You're a winner. Your prize is being approved"));
             m.setBackground(jbg(0x22F5C35A, GOLD, 12));
             m.setPadding(dp(10), dp(8), dp(10), dp(8));
