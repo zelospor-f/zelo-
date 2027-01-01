@@ -455,14 +455,6 @@ abstract class Profile extends WeeklyMatchRankings {
         userRow.addView(copyId, cil2);
         final boolean[] tfm = { false }; // هل هذا الشخص يتابعني؟
         final Runnable[] pfRef = { null };
-        final TextView fmPill = tv(GOLD, 11, true);
-        fmPill.setText(L("يتابعك", "Follows you"));
-        fmPill.setPadding(dp(8), dp(3), dp(8), dp(3));
-        fmPill.setBackground(rbg(0x1AF5C35A, 0x66F5C35A, 12));
-        fmPill.setVisibility(View.GONE);
-        LinearLayout.LayoutParams fpl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        fpl.setMarginStart(dp(8));
-        if (!mine) userRow.addView(fmPill, fpl);
         idb.addView(userRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         final LinearLayout chipsBox = new LinearLayout(this);
         chipsBox.setGravity(Gravity.CENTER);
@@ -546,7 +538,6 @@ abstract class Profile extends WeeklyMatchRankings {
                         if (fm.length() > 0) {
                             tfm[0] = true;
                             runOnUiThread(new Runnable() { @Override public void run() {
-                                fmPill.setVisibility(View.VISIBLE);
                                 if (pfRef[0] != null) pfRef[0].run();
                             } });
                         }
@@ -732,12 +723,9 @@ abstract class Profile extends WeeklyMatchRankings {
         root.setOrientation(LinearLayout.VERTICAL);
         root.addView(lv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         if (mine) {
-            View line = new View(this);
-            line.setBackgroundColor(0x2EF5C35A);
-            root.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+            root.addView(goldLine());
             LinearLayout nav = new LinearLayout(this);
             nav.setBackgroundColor(NAVY);
-            nav.setPadding(0, 0, 0, navH() - dp(8));
             View hm = navItem(6, L("الرئيسية", "Home"), null, false);
             hm.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { d.dismiss(); }
@@ -752,6 +740,10 @@ abstract class Profile extends WeeklyMatchRankings {
             nav.addView(navItem(9, L("الرسائل", "Messages"), "nav:messages", false), new LinearLayout.LayoutParams(0, dp(64), 1f));
             nav.addView(navItem(10, L("الملف الشخصي", "Profile"), null, true), new LinearLayout.LayoutParams(0, dp(64), 1f));
             root.addView(nav);
+            root.addView(goldLine());
+            View navGap = new View(this);
+            navGap.setBackgroundColor(NAVY);
+            root.addView(navGap, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, navH() - dp(8)));
         } else {
             root.setPadding(0, 0, 0, navH() - dp(8)); // مسافة فوق أزرار الهاتف حتى لا تغطي المنشور
         }

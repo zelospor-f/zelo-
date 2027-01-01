@@ -193,13 +193,10 @@ abstract class Matches extends Leaderboard {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        View line = new View(this);
-        line.setBackgroundColor(0x2EF5C35A);
-        root.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+        root.addView(goldLine());
         LinearLayout nav = new LinearLayout(this);
         nav.setBackgroundColor(NAVY);
         nav.setLayoutDirection(lDir());
-        nav.setPadding(0, 0, 0, navH() - dp(8));
         String[] lb = { L("الرئيسية", "Home"), L("المباريات", "Matches"), L("فيديو", "Video"), L("الرسائل", "Messages"), L("الملف الشخصي", "Profile") };
         for (int i = 0; i < 5; i++) {
             final int k = i;
@@ -216,6 +213,10 @@ abstract class Matches extends Leaderboard {
             nav.addView(it, new LinearLayout.LayoutParams(0, dp(64), 1f));
         }
         root.addView(nav);
+        root.addView(goldLine());
+        View navGap = new View(this);
+        navGap.setBackgroundColor(NAVY);
+        root.addView(navGap, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, navH() - dp(8)));
         pgActive = active;
         d.setContentView(root);
         pgDialog = d;

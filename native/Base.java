@@ -1314,8 +1314,26 @@ abstract class Base extends Activity {
         v.requestApplyInsets();
     }
 
+    // شريط أزرار الهاتف كحلي مثل التطبيق بدل الرمادي
+    protected void navBarNavy(android.view.Window w) {
+        try {
+            if (w == null) return;
+            w.setNavigationBarColor(NAVY);
+            if (android.os.Build.VERSION.SDK_INT >= 29) w.setNavigationBarContrastEnforced(false);
+        } catch (Exception ignoreNb) {}
+    }
+
+    // خط ذهبي رفيع فوق/تحت شريط التبويبات
+    protected View goldLine() {
+        View v = new View(this);
+        v.setBackgroundColor(GOLD);
+        v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+        return v;
+    }
+
     protected Dialog sheetDialog(boolean full) {
         Dialog d = new Dialog(this, android.R.style.Theme_Material_NoActionBar);
+        if (full) navBarNavy(d.getWindow());
         d.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, full ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT);
         d.getWindow().setGravity(full ? Gravity.TOP : Gravity.BOTTOM);
         d.getWindow().setBackgroundDrawable(new ColorDrawable(full ? NAVY : 0xCC000000));

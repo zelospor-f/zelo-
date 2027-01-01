@@ -3644,6 +3644,7 @@ public class Home extends VideoEngine {
         if (url == null || key == null) { url = SB_URL; key = SB_KEY; }
         if (linkTpl == null) linkTpl = "https://zelospor-f.github.io/zelo-/?post={id}";
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(NAVY));
+        navBarNavy(getWindow());
         ensureLangLoaded();
         if (uid != null && token != null) { buildHome(); return; }
         // بدون ويب: الجلسة من التخزين المحلي أو شاشة الدخول
@@ -3960,9 +3961,7 @@ public class Home extends VideoEngine {
         root.addView(listBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         // الشريط السفلي الأصلي
-        View line = new View(this);
-        line.setBackgroundColor(0x2EF5C35A);
-        root.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+        root.addView(goldLine());
         LinearLayout nav = new LinearLayout(this);
         nav.setBackgroundColor(NAVY);
         nav.addView(navItem(6, L("الرئيسية", "Home"), null, true), new LinearLayout.LayoutParams(0, dp(64), 1f));
@@ -3971,6 +3970,7 @@ public class Home extends VideoEngine {
         nav.addView(navItem(9, L("الرسائل", "Messages"), "nav:messages", false), new LinearLayout.LayoutParams(0, dp(64), 1f));
         nav.addView(navItem(10, L("الملف الشخصي", "Profile"), "nav:profile", false), new LinearLayout.LayoutParams(0, dp(64), 1f));
         root.addView(nav);
+        root.addView(goldLine());
 
         setContentView(outer);
         t0 = System.currentTimeMillis();
