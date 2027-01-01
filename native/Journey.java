@@ -440,7 +440,7 @@ abstract class Journey extends Base {
         body.addView(jHead(L("الجائزة الكبرى", "Grand prize")));
         LinearLayout c = jCard();
         TextView n = tv(0xCCFFFFFF, 13, false);
-        n.setText(L("لأول ثلاثة يكملون الأسابيع الأربعة بكل شروطها، وتُدفع على أربع دفعات أسبوعية فوق ما جمعوه", "For the first three to complete all four weeks, paid in four weekly parts on top of what they earned"));
+        n.setText(L("لأكثر ثلاثة جمعوا كورة من الرحلة (مهام ودعوات) عند نهاية اليوم 30، وتُدفع على أربع دفعات أسبوعية فوق ما جمعوه. يدخل الترتيب من أخذ جائزة أسبوع واحد على الأقل", "For the three who collect the most Kora from the journey (tasks and invites) by day 30, paid in four weekly parts on top of what they earned. You enter the ranking after earning at least one weekly prize"));
         c.addView(n, jlp(0, 0, 0, 6));
         TextView extra2 = tv(GOLD, 12, true);
         extra2.setText(L("جوائز إضافية فوق الكورة التي تكسبها من نشاطك داخل التطبيق", "Extra prizes on top of the Kora you earn from your activity in the app"));
@@ -456,6 +456,30 @@ abstract class Journey extends Base {
             TextView b = tv(GOLD, 14, true); b.setText((p == null ? 0 : p.optInt(ks[i])) + " " + L("كورة", "Kora"));
             r.addView(b);
             c.addView(r, jlp(0, 3, 0, 3));
+        }
+        JSONArray bd = st.optJSONArray("board");
+        if (bd != null && bd.length() > 0) {
+            TextView h0 = tv(GOLD, 13, true);
+            h0.setText(L("الترتيب الآن", "Current ranking"));
+            c.addView(h0, jlp(0, 10, 0, 2));
+            for (int i = 0; i < bd.length(); i++) {
+                JSONObject w = bd.optJSONObject(i);
+                LinearLayout r = new LinearLayout(this);
+                r.setOrientation(LinearLayout.HORIZONTAL);
+                TextView a = tv(0xFFFFFFFF, 13, false); a.setText(w.optInt("place") + ".  " + w.optString("name", ""));
+                r.addView(a, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                TextView b = tv(GOLD, 13, true); b.setText(w.optInt("score") + " " + L("كورة", "Kora"));
+                r.addView(b);
+                c.addView(r, jlp(0, 2, 0, 2));
+            }
+        }
+        JSONObject rk = st.optJSONObject("rank");
+        if (rk != null) {
+            TextView mr = tv(GOLD, 13, true);
+            mr.setText(rk.optBoolean("eligible")
+                ? L("ترتيبك", "Your rank") + " " + rk.optInt("place") + "  ·  " + rk.optInt("score") + " " + L("كورة", "Kora")
+                : L("لم تدخل الترتيب بعد. أكمل شروط أسبوع واحد", "You're not ranked yet. Complete one week's goals"));
+            c.addView(mr, jlp(0, 8, 0, 0));
         }
         JSONArray ws = st.optJSONArray("winners");
         if (ws != null && ws.length() > 0) {
